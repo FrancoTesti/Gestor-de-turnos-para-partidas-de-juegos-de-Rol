@@ -103,3 +103,11 @@ export interface Objeto {
   numInventario: number | null; // CF -> Inventario(idPersonaje, numInventario) (opcional)
   posicion: number;
 }
+
+export interface BaseDetailProps<T = void> {
+  onVolver?: () => void;
+  onCerrar?: () => void;
+  onEditar?: (item: T) => void;
+  cargando?: boolean;
+  error?: string | null;
+}

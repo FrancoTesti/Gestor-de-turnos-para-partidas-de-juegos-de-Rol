@@ -123,7 +123,9 @@ describe('cuentas y sesión', () => {
 
     const login = await pedir(base, '/login', { nickname: 'ema', contrasena: 'PruebaSegura123' });
     expect(login.status).toBe(200);
-    expect(await login.json()).toEqual({
+    const loginData = await login.json();
+    expect(loginData).toEqual({
+      token: expect.any(String),
       usuario: { idUsuario: 7, nombreUsuario: 'Emanuel', nickname: 'ema', imagen: '' },
       roles: { idUsuario: 7, anfitrion: false, jugador: false },
     });
@@ -131,9 +133,17 @@ describe('cuentas y sesión', () => {
     expect(cookie).toMatch(/^rpg_session=/);
     expect(login.headers.get('set-cookie')).toContain('HttpOnly');
 
+    // Recupera la sesión con la cookie
     const yo = await pedir(base, '/me', undefined, cookie);
     expect(yo.status).toBe(200);
     expect((await cuerpoDe(yo)).usuario!.nickname).toBe('ema');
+
+    // Recupera la sesión con el header Authorization: Bearer <token>
+    const yoBearer = await fetch(`${base}/me`, {
+      headers: { Authorization: `Bearer ${loginData.token}` },
+    });
+    expect(yoBearer.status).toBe(200);
+    expect((await yoBearer.json()).usuario.nickname).toBe('ema');
 
     expect((await pedir(base, '/logout', {}, cookie)).status).toBe(204);
     expect((await pedir(base, '/me', undefined, cookie)).status).toBe(401);

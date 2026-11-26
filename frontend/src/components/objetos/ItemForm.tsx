@@ -34,7 +34,7 @@ const emptyForm: ItemFormData = {
 };
 
 export function ItemForm(props: ItemFormProps) {
-  return <ItemFormBody key={JSON.stringify(props.objeto ?? null)} {...props} />;
+  return <ItemFormBody key={props.objeto?.idObjeto ?? 'nuevo'} {...props} />;
 }
 
 function ItemFormBody({

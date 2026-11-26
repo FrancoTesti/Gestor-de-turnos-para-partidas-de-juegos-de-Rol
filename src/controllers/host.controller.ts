@@ -7,15 +7,9 @@ import {
 import { validatePayload } from '../shared/validate';
 import { createHostSchema } from '../schemas/host.schema';
 
+import { getId, obtenerId } from '../shared/id';
+
 type IdParams = { id: string };
-
-function getId(idParam: string): number | null {
-  if (!/^\d+$/.test(idParam)) return null;
-  const id = Number(idParam);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
-export const obtenerId = getId;
 
 export class HostController {
   private hostService: HostService;

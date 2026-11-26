@@ -1,15 +1,11 @@
 import { useState } from "react";
-import type { Usuario } from "../../interfaces";
+import type { Usuario, BaseDetailProps } from "../../interfaces";
 import Loading from "../ui/Loading";
 import { CloseIcon } from "../ui";
 import "./users.css";
 
-export interface UserDetailProps {
+export interface UserDetailProps extends BaseDetailProps<Usuario> {
   usuario?: Usuario | null;
-  cargando?: boolean;
-  error?: string | null;
-  onCerrar?: () => void;
-  onEditar?: (usuario: Usuario) => void;
   onEliminar?: (idUsuario: number) => void;
 }
 export type UsuarioDetalleProps = UserDetailProps;

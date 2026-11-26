@@ -59,24 +59,41 @@ export function SessionsPage() {
 
   useEffect(() => {
     let activo = true;
-    Promise.all([getSessions(), getMissions(), api<Partida[]>('/partidas'), api<Personaje[]>('/personajes')])
-      .then(([ses, mis, pts, pjs]) => { if (activo) { setSesiones(ses); setMisiones(mis); setPartidas(pts); setPersonajes(pjs); } })
-      .catch((e: unknown) => { if (activo) setErrorAvisoModal(getErrorMessage(e)); })
-      .finally(() => { if (activo) setLoading(false); });
-    return () => { activo = false; };
+    Promise.all([getSessions(), api<Partida[]>('/partidas')])
+      .then(([ses, pts]) => {
+        if (activo) {
+          setSesiones(ses);
+          setPartidas(pts);
+        }
+      })
+      .catch((e: unknown) => {
+        if (activo) setErrorAvisoModal(getErrorMessage(e));
+      })
+      .finally(() => {
+        if (activo) setLoading(false);
+      });
+    return () => {
+      activo = false;
+    };
   }, [revision]);
 
   function recargar() {
     setLoading(true);
     setErrorCrear('');
     setErrorAvisoModal(null);
-    setRevision(value => value + 1);
+    setRevision((value) => value + 1);
   }
 
   const handleVerDetalle = async (idPartida: number, numSesion: number) => {
     try {
-      const detalle = await getSession(idPartida, numSesion);
+      const [detalle, mis, pjs] = await Promise.all([
+        getSession(idPartida, numSesion),
+        misiones.length > 0 ? Promise.resolve(misiones) : getMissions(),
+        personajes.length > 0 ? Promise.resolve(personajes) : api<Personaje[]>('/personajes'),
+      ]);
       setSelected(detalle);
+      setMisiones(mis);
+      setPersonajes(pjs);
       setParticipantesIds([]);
     } catch (e: unknown) {
       setErrorAvisoModal(getErrorMessage(e));
@@ -185,8 +202,14 @@ export function SessionsPage() {
   const esHostDeSeleccionada = selected ? esAnfitrionDePartida(selected.idPartida) : false;
   const idsPartidasDelUsuario = new Set(
     partidas
-      .filter(p => Number(p.idUsuarioAnfitrion) === userId || personajes.some(pj => Number(pj.idUsuarioJugador) === userId && Number(pj.idPartida) === Number(p.idPartida)))
-      .map(p => Number(p.idPartida))
+      .filter((p) => {
+        if (host) return Number(p.idUsuarioAnfitrion) === userId;
+        if (personajes.length > 0) {
+          return personajes.some((pj) => Number(pj.idUsuarioJugador) === userId && Number(pj.idPartida) === Number(p.idPartida));
+        }
+        return true;
+      })
+      .map((p) => Number(p.idPartida))
   );
   const sesionesVisibles = partidas.length > 0
     ? sesiones.filter(s => idsPartidasDelUsuario.has(Number(s.idPartida)))

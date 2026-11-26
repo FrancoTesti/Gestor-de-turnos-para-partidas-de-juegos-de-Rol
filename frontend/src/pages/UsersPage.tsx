@@ -16,6 +16,12 @@ export default function UsersPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (usuarios.length === 0) {
+      recargar();
+    }
+  }, [usuarios.length, recargar]);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && selected && !editing) {
         setSelected(undefined);

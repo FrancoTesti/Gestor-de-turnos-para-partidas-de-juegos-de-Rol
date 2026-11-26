@@ -7,6 +7,8 @@ import {
 import { validatePayload } from '../shared/validate';
 import { createMatchSchema, updateMatchSchema } from '../schemas/match.schema';
 
+import { getId, obtenerId } from '../shared/id';
+
 type IdParams = { id: string };
 
 export class MatchController {
@@ -38,8 +40,8 @@ export class MatchController {
 
   // GET /api/partidas/:id
   async getById(req: Request<IdParams>, res: Response): Promise<void> {
-    const id = Number(req.params.id);
-    if (!Number.isSafeInteger(id) || id <= 0) {
+    const id = getId(req.params.id);
+    if (id === null) {
       res.status(400).json({ message: 'ID inválido' });
       return;
     }
@@ -69,8 +71,8 @@ export class MatchController {
 
   // PUT /api/partidas/:id
   async updateMatch(req: Request<IdParams>, res: Response): Promise<void> {
-    const id = Number(req.params.id);
-    if (!Number.isSafeInteger(id) || id <= 0) {
+    const id = getId(req.params.id);
+    if (id === null) {
       res.status(400).json({ message: 'ID inválido' });
       return;
     }
@@ -90,8 +92,8 @@ export class MatchController {
 
   // DELETE /api/partidas/:id
   async deleteMatch(req: Request<IdParams>, res: Response): Promise<void> {
-    const id = Number(req.params.id);
-    if (!Number.isSafeInteger(id) || id <= 0) {
+    const id = getId(req.params.id);
+    if (id === null) {
       res.status(400).json({ message: 'ID inválido' });
       return;
     }
@@ -110,9 +112,4 @@ export class MatchController {
 }
 
 export const PartidaController = MatchController;
-export function obtenerId(idParam: string): number | null {
-  if (!/^\d+$/.test(idParam)) return null;
-  const id = Number(idParam);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
 export const responderError = (error: unknown, res: Response, msg: string) => handleControllerError(error, res, msg);

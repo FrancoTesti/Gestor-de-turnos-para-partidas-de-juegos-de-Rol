@@ -133,9 +133,9 @@ export function CharacterList({
         <div className="personaje-grid">
           {personajesFiltrados.map((p) => {
             const esSeleccionado = personajeSeleccionadoId === p.idPersonaje;
-            const nombreClase = (p as any).claseNombre || getClassName(p.idClase);
-            const jugadorNombre = (p as any).jugadorNombre || `Jugador #${p.idUsuarioJugador}`;
-            const nombrePartida = (p as any).partidaNombre || getMatchName(p.idPartida);
+            const nombreClase = p.claseNombre || getClassName(p.idClase);
+            const jugadorNombre = p.jugadorNombre || `Jugador #${p.idUsuarioJugador}`;
+            const nombrePartida = p.partidaNombre || getMatchName(p.idPartida);
 
             return (
               <div

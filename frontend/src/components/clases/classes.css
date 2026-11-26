@@ -26,12 +26,19 @@
   gap: 1.25rem;
 }
 
-.clase-card {
+/* Estilos de tarjetas base unificados */
+.clase-card,
+.clase-form,
+.clase-detalle-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.clase-card {
   border-radius: var(--radius-lg);
   padding: 1.5rem;
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: var(--shadow);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
@@ -42,7 +49,7 @@
 
 .clase-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: var(--shadow-lg);
   border-color: var(--accent);
 }
 
@@ -91,9 +98,6 @@
 }
 
 .clase-form {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   padding: 1.75rem;
   box-shadow: var(--shadow-lg);
 }
@@ -132,30 +136,37 @@
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
 }
 
-.mensaje-error {
-  background-color: var(--error-bg);
-  color: var(--error-text);
-  border: 1px solid var(--error-border);
+/* Mensajes y alertas unificados */
+.mensaje-alerta,
+.mensaje-error,
+.mensaje-exito {
   padding: 0.85rem 1rem;
   border-radius: var(--radius-sm);
   margin-bottom: 1rem;
   font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.mensaje-error {
+  background-color: var(--error-bg);
+  color: var(--error-text);
+  border-color: var(--error-border);
 }
 
 .mensaje-exito {
   background-color: var(--success-bg);
   color: var(--success-text);
-  border: 1px solid var(--success-border);
-  padding: 0.85rem 1rem;
-  border-radius: var(--radius-sm);
-  margin-bottom: 1rem;
+  border-color: var(--success-border);
+}
+
+.campo-error {
+  color: var(--error-text, #ef4444);
+  font-size: 0.825rem;
+  margin-top: 0.25rem;
   font-weight: 500;
 }
 
 .clase-detalle-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   padding: 1.5rem;
   box-shadow: var(--shadow);
 }
@@ -165,4 +176,24 @@
   border: none;
   box-shadow: none;
   padding: 0.5rem;
+}
+
+/* Clases auxiliares para ClassList */
+.clase-header-loading {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 1.5rem;
+}
+
+.clase-contador {
+  color: var(--text);
+  font-size: 1rem;
+  margin: 0;
+}
+
+.clase-lista-vacia {
+  text-align: center;
+  padding: 2rem;
+  background: var(--social-bg);
+  border-radius: var(--radius-md);
 }

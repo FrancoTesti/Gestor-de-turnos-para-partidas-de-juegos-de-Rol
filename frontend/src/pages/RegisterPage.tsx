@@ -2,34 +2,25 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { Alert } from '../components/ui';
+import { EyeClosedIcon, EyeOpenIcon } from '../components/ui/Icons';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import './AuthPages.css';
-
-function EyeClosedIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-      <line x1="1" y1="1" x2="23" y2="23" />
-    </svg>
-  );
-}
-
-function EyeOpenIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
-}
 
 // Las reglas repiten las del backend (schemas/usuario.schema.ts) para avisar antes
 // de mandar el formulario. El servidor vuelve a validar: esto no lo reemplaza.
 function validar(nombreUsuario: string, nickname: string, contrasena: string, repetida: string): string {
-  if (nombreUsuario.trim().length < 2) return 'El nombre y apellido debe tener al menos 2 caracteres.';
-  if (nickname.trim().length < 3) return 'El nickname debe tener al menos 3 caracteres.';
-  if (contrasena.length < 6) return 'La contraseña debe tener al menos 6 caracteres.';
-  if (contrasena !== repetida) return 'Las dos contraseñas no coinciden.';
+  if (nombreUsuario.trim().length < 2) {
+    return 'El nombre y apellido debe tener al menos 2 caracteres.';
+  }
+  if (nickname.trim().length < 3) {
+    return 'El nickname debe tener al menos 3 caracteres.';
+  }
+  if (contrasena.length < 6) {
+    return 'La contraseña debe tener al menos 6 caracteres.';
+  }
+  if (contrasena !== repetida) {
+    return 'Las dos contraseñas no coinciden.';
+  }
   return '';
 }
 
@@ -49,12 +40,21 @@ export default function RegisterPage() {
   const handleRegister = async (evento?: FormEvent) => {
     evento?.preventDefault();
     const problema = validar(nombreUsuario, nickname, contrasena, repetida);
-    if (problema) { setError(problema); return; }
+    if (problema) {
+      setError(problema);
+      return;
+    }
 
-    setBusy(true); setError('');
-    try { await registrarUsuario(nombreUsuario.trim(), nickname.trim(), contrasena, tipo); navigate('/login'); }
-    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo registrar'); }
-    finally { setBusy(false); }
+    setBusy(true);
+    setError('');
+    try {
+      await registrarUsuario(nombreUsuario.trim(), nickname.trim(), contrasena, tipo);
+      navigate('/login');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo registrar');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

@@ -8,8 +8,20 @@ import { PersonajeSesion } from '../entities/CharacterSession.entity';
 import { Objeto } from '../entities/Item.entity';
 import { Tienda } from '../entities/Shop.entity';
 import { Anfitrion } from '../entities/Host.entity';
+import { Player } from '../entities/Player.entity';
+import { ItemService } from './item.service';
 import { HttpError, hostedGame, ownedCharacter, idSchema } from '../security/authorization';
 import { saleRange } from './sale.rules';
+
+/**
+ * Nota respecto al modelado de recompensas de misión:
+ * El diagrama entidad-relación (DER) oficial provisto por la cátedra no define una entidad separada
+ * para 'Recompensa', sino que los premios en dinero y XP de las misiones se distribuyen directamente
+ * a los personajes participantes (impactando en 'personaje.dinero' y 'personaje.xp') y registrando los
+ * acumulados 'dineroOtorgadoAJugadores' y 'xpOtorgadoJugadores' en la tabla 'misiones'.
+ * Para preservar el detalle por personaje sin alterar las tablas de la BD fijadas por la consigna,
+ * se almacena el desglose de reparto de forma estructurada en la misión.
+ */
 
 const amount = z.number().int().min(0).max(2147483647);
 export const sessionSchema = z.object({ idPartida: idSchema, numSesion: idSchema, duracionSesion: amount }).strict();
@@ -259,6 +271,82 @@ export class JuegoService {
       await tx.flush();
       return { idObjeto: object.idObjeto, idPersonaje: p.idPersonaje, dineroRestante: p.dinero, precio: precioVenta };
     });
+  }
+
+  async getSessions() {
+    const sessions = await this.em.find(Sesion, {}, { populate: ['partida'] });
+    return sessions.map(sessionDTO);
+  }
+
+  async getSessionDetail(gameId: number, sessionNum: number) {
+    const s = await this.em.findOne(
+      Sesion,
+      { partida: { idPartida: gameId }, numSesion: sessionNum },
+      { populate: ['partida'] }
+    );
+    if (!s) throw new HttpError(404, 'Sesión no encontrada');
+    const participants = await this.em.find(PersonajeSesion, { sesion: s }, { populate: ['personaje'] });
+    return {
+      ...sessionDTO(s),
+      participantes: participants.map(p => ({
+        idPersonaje: p.personaje.idPersonaje,
+        nombre: p.personaje.nombreFicticio,
+        dioKarma: p.dioKarma,
+      })),
+    };
+  }
+
+  async getMissions() {
+    const missions = await this.em.find(Mision, {}, { populate: ['sesion.partida'] });
+    return missions.map(missionDTO);
+  }
+
+  async getMissionDetail(gameId: number, sessionNum: number, missionNum: number) {
+    const m = await this.em.findOne(
+      Mision,
+      {
+        sesion: { partida: { idPartida: gameId }, numSesion: sessionNum },
+        numMision: missionNum,
+      },
+      { populate: ['sesion.partida'] }
+    );
+    if (!m) throw new HttpError(404, 'Misión no encontrada');
+    return missionDTO(m);
+  }
+
+  async getInventories(userId: number) {
+    const jugador = await this.em.findOne(Player, { usuario: { idUsuario: userId } });
+    if (!jugador) return [];
+    const personajes = await this.em.find(Personaje, { jugador });
+    if (!personajes.length) return [];
+    const inventories = await this.em.find(
+      Inventario,
+      { personaje: { $in: personajes } },
+      { populate: ['personaje'] }
+    );
+    return inventories.map(inventoryDTO);
+  }
+
+  async getInventoryDetail(userId: number, characterId: number, inventoryNum: number) {
+    const p = await ownedCharacter(this.em, characterId, userId);
+    const i = await this.em.findOne(Inventario, { personaje: p, numInventario: inventoryNum });
+    if (!i) throw new HttpError(404, 'Inventario no encontrado');
+    const objetos = await this.em.find(Objeto, { inventario: i });
+    return {
+      ...inventoryDTO(i),
+      objetos: objetos.map(o => ({
+        idObjeto: o.idObjeto,
+        nombre: o.nombre,
+        posicion: o.posicion,
+        valor: o.valor,
+        ...saleRange(o.valor),
+      })),
+    };
+  }
+
+  async getSuggestedItems(userId: number, characterId: number) {
+    const p = await ownedCharacter(this.em, characterId, userId);
+    return new ItemService(this.em).getSuggestedItems(p.clase.idClase);
   }
 }
 

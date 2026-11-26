@@ -17,7 +17,7 @@ import {
 import { getCharacters } from '../../services/character.service';
 import { getShops } from '../../services/shop.service';
 import PurchaseItemForm from './PurchaseItemForm';
-import ItemDetail from './ItemDetail';
+import { ItemDetail } from './ItemDetail';
 import ItemForm from './ItemForm';
 import ItemList from './ItemList';
 import './items.css';

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useUser } from '../context/UserContext';
 import { useTheme, type Theme, type AccentColor } from '../context/ThemeContext';
 import { UsuarioFormulario, type UsuarioFormData } from '../components/usuarios/UserForm';
@@ -10,6 +10,41 @@ import { updatePlayer, createPlayer, deletePlayer } from '../services/player.ser
 import { createHost, deleteHost } from '../services/host.service';
 import '../components/usuarios/users.css';
 import './ProfilesPage.css';
+
+// Estilos extraídos fuera del componente para mejorar la legibilidad del JSX
+const perfilNotaStyle: CSSProperties = { marginBottom: '1rem' };
+const modeSubheadingStyle: CSSProperties = { fontSize: '1rem', fontWeight: 700, margin: '1.25rem 0 0.5rem', color: 'var(--text-h)' };
+const accentSubheadingStyle: CSSProperties = { fontSize: '1rem', fontWeight: 700, margin: '1.75rem 0 0.5rem', color: 'var(--text-h)' };
+const checkIconStyle: CSSProperties = { display: 'inline-block', verticalAlign: 'text-bottom', marginRight: 4 };
+const accentHeaderStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem' };
+const themeOptionTitleResetStyle: CSSProperties = { margin: 0 };
+const buttonPreviewWrapperStyle: CSSProperties = {
+  marginTop: '1.25rem',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '1rem',
+  flexWrap: 'wrap',
+  background: 'var(--bg-card-secondary)',
+  padding: '0.85rem 1.15rem',
+  borderRadius: 'var(--radius-md)',
+  border: '1px solid var(--border-subtle)',
+};
+const previewLabelStyle: CSSProperties = { fontSize: '0.85rem', color: 'var(--text-muted)' };
+const previewButtonStyle: CSSProperties = { pointerEvents: 'none' };
+const accountHeaderStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '1.5rem', flexWrap: 'wrap' };
+const avatarWrapperStyle: CSSProperties = { width: '76px', height: '76px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' };
+const avatarBadgeStyle: CSSProperties = { fontSize: '0.75rem', display: 'inline-block' };
+
+function getColorDotStyle(hex: string): CSSProperties {
+  return {
+    display: 'inline-block',
+    width: 14,
+    height: 14,
+    borderRadius: '50%',
+    background: hex,
+    boxShadow: `0 0 8px ${hex}88`,
+  };
+}
 
 // Pantalla de cuenta propia: datos del usuario y los dos perfiles que puede tener.
 // El servidor solo autoriza operar sobre la cuenta de la sesión, así que acá no se
@@ -84,11 +119,11 @@ export default function ProfilesPage() {
       {/* Configuración de Apariencia / Tema */}
       <article className="perfil-card">
         <h2>Apariencia y Tema</h2>
-        <p className="perfil-nota" style={{ marginBottom: '1rem' }}>
+        <p className="perfil-nota" style={perfilNotaStyle}>
           Personalizá el aspecto visual de la aplicación. Los cambios se guardan automáticamente en tu dispositivo.
         </p>
 
-        <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '1.25rem 0 0.5rem', color: 'var(--text-h)' }}>
+        <h3 style={modeSubheadingStyle}>
           Modo de Iluminación
         </h3>
         <div className="theme-options-grid">
@@ -109,7 +144,7 @@ export default function ProfilesPage() {
               <div className="theme-option-desc">{desc}</div>
               {theme === t && (
                 <span className="theme-option-check">
-                  <CheckIcon size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: 4 }} />
+                  <CheckIcon size={14} style={checkIconStyle} />
                   Activo
                 </span>
               )}
@@ -117,10 +152,10 @@ export default function ProfilesPage() {
           ))}
         </div>
 
-        <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: '1.75rem 0 0.5rem', color: 'var(--text-h)' }}>
+        <h3 style={accentSubheadingStyle}>
           Color de Botones y Acentos
         </h3>
-        <p className="perfil-nota" style={{ marginBottom: '1rem' }}>
+        <p className="perfil-nota" style={perfilNotaStyle}>
           Elegí el tono característico para botones principales, badges activos y resaltados de combate.
         </p>
         <div className="accent-options-grid">
@@ -139,23 +174,14 @@ export default function ProfilesPage() {
               className={`accent-option-card ${accentColor === c ? 'active' : ''}`}
               onClick={() => setAccentColor(c)}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem' }}>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    width: 14,
-                    height: 14,
-                    borderRadius: '50%',
-                    background: hex,
-                    boxShadow: `0 0 8px ${hex}88`,
-                  }}
-                />
-                <span className="theme-option-title" style={{ margin: 0 }}>{label}</span>
+              <div style={accentHeaderStyle}>
+                <span style={getColorDotStyle(hex)} />
+                <span className="theme-option-title" style={themeOptionTitleResetStyle}>{label}</span>
               </div>
               <div className="theme-option-desc">{desc}</div>
               {accentColor === c && (
                 <span className="theme-option-check">
-                  <CheckIcon size={14} style={{ display: 'inline-block', verticalAlign: 'text-bottom', marginRight: 4 }} />
+                  <CheckIcon size={14} style={checkIconStyle} />
                   Activo
                 </span>
               )}
@@ -163,9 +189,9 @@ export default function ProfilesPage() {
           ))}
         </div>
 
-        <div style={{ marginTop: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', background: 'var(--bg-card-secondary)', padding: '0.85rem 1.15rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)' }}>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Vista previa del botón:</span>
-          <button type="button" className="btn-primary" style={{ pointerEvents: 'none' }}>
+        <div style={buttonPreviewWrapperStyle}>
+          <span style={previewLabelStyle}>Vista previa del botón:</span>
+          <button type="button" className="btn-primary" style={previewButtonStyle}>
             Botón de Acción ({accentColor === 'violet' ? 'Violeta' : accentColor === 'amber' ? 'Ámbar' : accentColor === 'emerald' ? 'Esmeralda' : accentColor === 'blue' ? 'Azul' : 'Carmesí'})
           </button>
         </div>
@@ -181,12 +207,12 @@ export default function ProfilesPage() {
           />
         ) : (
           <>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
-              <div style={{ width: '76px', height: '76px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={accountHeaderStyle}>
+              <div style={avatarWrapperStyle}>
                 <AvatarUsuario imagen={usuarioLogueado.imagen} nickname={usuarioLogueado.nickname} />
               </div>
               <div>
-                <span className="badge badge-primary" style={{ fontSize: '0.75rem', display: 'inline-block' }}>
+                <span className="badge badge-primary" style={avatarBadgeStyle}>
                   Avatar de usuario
                 </span>
               </div>

@@ -2,14 +2,7 @@ import { type Request, type Response } from 'express';
 import { handleControllerError } from '../shared/error-handler';
 import { UserService, UsuarioService } from '../services/user.service';
 
-function getId(idParam: string | string[] | undefined): number | null {
-  const str = Array.isArray(idParam) ? idParam[0] : idParam;
-  if (!str || !/^\d+$/.test(str)) return null;
-  const id = Number(str);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
-export const obtenerId = getId;
+import { getId, obtenerId } from '../shared/id';
 
 export class UserController {
   private userService: UserService;

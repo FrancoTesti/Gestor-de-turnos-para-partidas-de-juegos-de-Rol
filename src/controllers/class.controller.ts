@@ -4,17 +4,11 @@ import { ClassService, ClaseService } from '../services/class.service';
 import { validatePayload } from '../shared/validate';
 import { createClassSchema, updateClassSchema } from '../schemas/class.schema';
 
+import { getId, obtenerId } from '../shared/id';
+
 type IdParams = {
   id: string;
 };
-
-function getId(idParam: string): number | null {
-  if (!/^\d+$/.test(idParam)) return null;
-  const id = Number(idParam);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-
-export const obtenerId = getId;
 
 export class ClassController {
   private classService: ClassService;
@@ -32,7 +26,7 @@ export class ClassController {
     }
   }
 
-  async getById(req: Request<IdParams>, res: Response): Promise<void> {
+  async getById(req: Request, res: Response): Promise<void> {
     const id = getId(req.params.id);
     if (id === null) {
       res.status(400).json({ message: 'ID inválido' });
@@ -61,7 +55,7 @@ export class ClassController {
     }
   }
 
-  async updateClass(req: Request<IdParams>, res: Response): Promise<void> {
+  async updateClass(req: Request, res: Response): Promise<void> {
     const id = getId(req.params.id);
     if (id === null) {
       res.status(400).json({ message: 'ID inválido' });
@@ -81,7 +75,7 @@ export class ClassController {
     }
   }
 
-  async deleteClass(req: Request<IdParams>, res: Response): Promise<void> {
+  async deleteClass(req: Request, res: Response): Promise<void> {
     const id = getId(req.params.id);
     if (id === null) {
       res.status(400).json({ message: 'ID inválido' });

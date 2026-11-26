@@ -10,9 +10,10 @@ export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 export const idSchema = z.number().int().positive().max(2147483647);
-export const routeId = (value: string) => {
-  if (!/^\d+$/.test(value)) throw new HttpError(400, 'ID inválido');
-  return idSchema.parse(Number(value));
+export const routeId = (value: string | string[] | undefined) => {
+  const str = Array.isArray(value) ? value[0] : value;
+  if (!str || !/^\d+$/.test(str)) throw new HttpError(400, 'ID inválido');
+  return idSchema.parse(Number(str));
 };
 export async function ownedCharacter(em: EntityManager, id: number, userId: number) {
   const p = await em.findOne(Personaje, { idPersonaje: id }, { populate: ['jugador.usuario', 'partida', 'clase'] });

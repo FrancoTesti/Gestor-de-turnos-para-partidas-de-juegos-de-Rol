@@ -1,15 +1,12 @@
 import { Link, useInRouterContext } from 'react-router-dom';
-import type { Personaje, Clase } from '../../interfaces';
+import type { Personaje, Clase, BaseDetailProps } from '../../interfaces';
 import { CoinIcon, UserIcon, SwordsIcon, ShieldIcon, PackageIcon } from '../ui/Icons';
 import './characters.css';
 
-export interface CharacterDetailProps {
+export interface CharacterDetailProps extends BaseDetailProps<Personaje> {
   personaje: Personaje | null;
   clases?: Clase[];
   partidas?: Array<{ idPartida: number; nombre: string }>;
-  onVolver?: () => void;
-  onCerrar?: () => void;
-  onEditar?: (personaje: Personaje) => void;
 }
 export type PersonajeDetalleProps = CharacterDetailProps;
 
@@ -37,12 +34,12 @@ export function CharacterDetail({
     );
   }
 
-  const nombreClase = (personaje as any).claseNombre ||
+  const nombreClase = personaje.claseNombre ||
     clases.find((c) => c.idClase === personaje.idClase)?.nombreClase ||
     `Clase #${personaje.idClase}`;
 
-  const jugadorNombre = (personaje as any).jugadorNombre || `Jugador #${personaje.idUsuarioJugador}`;
-  const partidaNombre = (personaje as any).partidaNombre ||
+  const jugadorNombre = personaje.jugadorNombre || `Jugador #${personaje.idUsuarioJugador}`;
+  const partidaNombre = personaje.partidaNombre ||
     partidas.find((pt) => pt.idPartida === personaje.idPartida)?.nombre ||
     `Partida #${personaje.idPartida}`;
 

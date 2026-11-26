@@ -76,14 +76,14 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: var(--shadow);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .objeto-card:hover {
   transform: translateY(-3px);
   border-color: var(--accent);
-  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: var(--shadow-lg);
 }
 
 .objeto-card.seleccionado {
@@ -208,6 +208,51 @@
 .compra-precio {
   margin: 0;
   color: var(--text-h);
+}
+
+.compra-precio-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.saldo-resumen {
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  margin: 0.75rem 0;
+}
+
+.saldo-resumen.saldo-insuficiente {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.saldo-resumen.saldo-suficiente {
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+}
+
+.saldo-linea {
+  margin: 0 0 0.25rem 0;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.saldo-linea.saldo-error {
+  color: var(--error-text, #ef4444);
+}
+
+.saldo-linea.saldo-ok {
+  color: var(--success-text, #22c55e);
+}
+
+.saldo-alerta {
+  margin: 0.25rem 0 0 0;
+  color: var(--error-text, #ef4444);
+  font-weight: 600;
+  font-size: 0.85rem;
 }
 
 .compra-formulario label {

@@ -131,39 +131,44 @@ export class PartidaService {
         t.partida = null;
       }
 
-      // 2. Sesiones de la partida y sus hijas (misiones y asistencias)
+      // 2. Sesiones de la partida y sus hijas (misiones y asistencias) en batch (evita N+1)
       const sesiones = await tx.find(Sesion, { partida });
-      for (const sesion of sesiones) {
-        const misiones = await tx.find(Mision, { sesion });
+      if (sesiones.length > 0) {
+        const misiones = await tx.find(Mision, { sesion: { $in: sesiones } });
         for (const m of misiones) {
           tx.remove(m);
         }
-        const asistencias = await tx.find(PersonajeSesion, { sesion });
+        const asistencias = await tx.find(PersonajeSesion, { sesion: { $in: sesiones } });
         for (const a of asistencias) {
           tx.remove(a);
         }
-        tx.remove(sesion);
+        for (const sesion of sesiones) {
+          tx.remove(sesion);
+        }
       }
 
-      // 3. Personajes de la partida y sus inventarios / objetos
+      // 3. Personajes de la partida y sus inventarios / objetos en batch (evita N+1)
       const personajes = await tx.find(Personaje, { partida });
-      for (const pj of personajes) {
-        // Asistencias restantes que pertenezcan a este personaje
-        const asistenciasPj = await tx.find(PersonajeSesion, { personaje: pj });
+      if (personajes.length > 0) {
+        // Asistencias restantes que pertenezcan a estos personajes
+        const asistenciasPj = await tx.find(PersonajeSesion, { personaje: { $in: personajes } });
         for (const a of asistenciasPj) {
           tx.remove(a);
         }
 
-        const inventarios = await tx.find(Inventario, { personaje: pj });
-        for (const inv of inventarios) {
-          // Desasociar objetos que estén en ese inventario
-          const objetosEnInv = await tx.find(Objeto, { inventario: inv });
+        const inventarios = await tx.find(Inventario, { personaje: { $in: personajes } });
+        if (inventarios.length > 0) {
+          const objetosEnInv = await tx.find(Objeto, { inventario: { $in: inventarios } });
           for (const obj of objetosEnInv) {
             obj.inventario = null;
           }
-          tx.remove(inv);
+          for (const inv of inventarios) {
+            tx.remove(inv);
+          }
         }
-        tx.remove(pj);
+        for (const pj of personajes) {
+          tx.remove(pj);
+        }
       }
 
       // 4. Eliminar la partida

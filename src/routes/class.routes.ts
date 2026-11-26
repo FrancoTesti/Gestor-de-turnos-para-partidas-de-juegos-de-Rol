@@ -9,11 +9,11 @@ export function createClassRouter(em: EntityManager): Router {
   const service = new ClassService(em);
   const controller = new ClassController(service);
 
-  router.get('/', (req: any, res: any) => controller.getAll(req, res));
-  router.get('/:id', (req: any, res: any) => controller.getById(req, res));
-  router.post('/', requireAnfitrion, (req: any, res: any) => controller.createClass(req, res));
-  router.put('/:id', requireAnfitrion, (req: any, res: any) => controller.updateClass(req, res));
-  router.delete('/:id', requireAnfitrion, (req: any, res: any) => controller.deleteClass(req, res));
+  router.get('/', (req, res) => controller.getAll(req, res));
+  router.get('/:id', (req, res) => controller.getById(req, res));
+  router.post('/', requireAnfitrion, (req, res) => controller.createClass(req, res));
+  router.put('/:id', requireAnfitrion, (req, res) => controller.updateClass(req, res));
+  router.delete('/:id', requireAnfitrion, (req, res) => controller.deleteClass(req, res));
 
   return router;
 }

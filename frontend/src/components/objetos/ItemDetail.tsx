@@ -1,17 +1,15 @@
 import type { ItemPublic, ObjetoPublico } from '../../services/item.service';
+import type { BaseDetailProps } from '../../interfaces';
 import Loading from '../ui/Loading';
 import { CoinIcon, StarIcon } from '../ui';
 import './items.css';
 
-export interface ItemDetailProps {
+export interface ItemDetailProps extends BaseDetailProps<never> {
   objeto: ItemPublic | ObjetoPublico | null;
   nombreTienda?: string;
-  cargando?: boolean;
-  error?: string | null;
   onComprar?: () => void;
   deshabilitarCompra?: boolean;
   motivoDeshabilitado?: string;
-  onCerrar?: () => void;
 }
 export type ObjetoDetalleProps = ItemDetailProps;
 
@@ -93,4 +91,3 @@ export function ItemDetail({
 }
 
 export const ObjetoDetalle = ItemDetail;
-export default ItemDetail;

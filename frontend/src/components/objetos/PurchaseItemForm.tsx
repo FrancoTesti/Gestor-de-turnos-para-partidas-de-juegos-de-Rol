@@ -58,7 +58,7 @@ export default function PurchaseItemForm({
   return (
     <form className="compra-formulario" onSubmit={(evento) => void handleSubmit(evento)}>
       <h3>Comprar {objeto.nombre}</h3>
-      <p className="compra-precio" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+      <p className="compra-precio compra-precio-display">
         Precio del objeto: <strong><CoinIcon size={14} /> ${objeto.valor}</strong>
       </p>
 
@@ -83,26 +83,20 @@ export default function PurchaseItemForm({
             </select>
           </label>
 
-          <div className="saldo-resumen" style={{
-            background: saldoInsuficiente ? 'rgba(239, 68, 68, 0.12)' : 'rgba(34, 197, 94, 0.12)',
-            padding: '0.6rem 0.8rem',
-            borderRadius: '6px',
-            margin: '0.75rem 0',
-            border: `1px solid ${saldoInsuficiente ? 'rgba(239, 68, 68, 0.35)' : 'rgba(34, 197, 94, 0.35)'}`
-          }}>
-            <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+          <div className={`saldo-resumen ${saldoInsuficiente ? 'saldo-insuficiente' : 'saldo-suficiente'}`}>
+            <p className="saldo-linea">
               Saldo actual: <strong><CoinIcon size={14} />${saldoActual}</strong>
             </p>
-            <p style={{ margin: '0 0 0.25rem 0', fontSize: '0.9rem', color: saldoInsuficiente ? 'var(--error-text, #ef4444)' : 'var(--success-text, #22c55e)', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+            <p className={`saldo-linea ${saldoInsuficiente ? 'saldo-error' : 'saldo-ok'}`}>
               Saldo después de la compra: <strong><CoinIcon size={14} />${saldoRestante}</strong>
             </p>
             {saldoInsuficiente && (
-              <p role="alert" style={{ margin: '0.25rem 0 0 0', color: 'var(--error-text, #ef4444)', fontWeight: 600, fontSize: '0.85rem' }}>
+              <p role="alert" className="saldo-alerta">
                 Saldo insuficiente. Te faltan ${objeto.valor - saldoActual} monedas.
               </p>
             )}
             {nivelInsuficiente && (
-              <p role="alert" style={{ margin: '0.25rem 0 0 0', color: 'var(--error-text, #ef4444)', fontWeight: 600, fontSize: '0.85rem' }}>
+              <p role="alert" className="saldo-alerta">
                 Nivel insuficiente: tu personaje es nivel {personajeSeleccionado?.nivel} y el objeto requiere nivel {objeto.nivelObjeto}.
               </p>
             )}

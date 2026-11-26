@@ -36,6 +36,11 @@ export default function App() {
 
                 {/* Clases — Alejandro Ciesco */}
                 <Route path="/classes" element={<ClassesPage />} />
+                <Route path="/classes/new" element={<ClassesPage modo="nueva" />} />
+                <Route path="/classes/:id/edit" element={<ClassesPage modo="editar" />} />
+                <Route path="/clases" element={<Navigate to="/classes" replace />} />
+                <Route path="/clases/nueva" element={<Navigate to="/classes/new" replace />} />
+                <Route path="/clases/:id/editar" element={<ClassesPage modo="editar" />} />
 
                 {/* Tiendas — Octavio Gudiño */}
                 <Route path="/stores" element={<ShopsPage />} />

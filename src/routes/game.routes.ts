@@ -1,66 +1,44 @@
 import { Router } from 'express';
 import { EntityManager } from '@mikro-orm/core';
-import { GameService, JuegoService, inventoryDTO, missionDTO, sessionDTO } from '../services/game.service';
-import { Inventory, Inventario } from '../entities/Inventory.entity';
-import { Session, Sesion } from '../entities/Session.entity';
-import { Mission, Mision } from '../entities/Mission.entity';
-import { CharacterSession, PersonajeSesion } from '../entities/CharacterSession.entity';
-import { Item, Objeto } from '../entities/Item.entity';
-import { HttpError, ownedCharacter, routeId } from '../security/authorization';
-import { ItemService, ObjetoService } from '../services/item.service';
-import { Character, Personaje } from '../entities/Character.entity';
-import { Player, Jugador } from '../entities/Player.entity';
-import { saleRange, rangoVenta } from '../services/sale.rules';
+import { GameService } from '../services/game.service';
+import { GameController } from '../controllers/game.controller';
 
-export function createGameRouter(em: EntityManager) {
-  const r = Router();
+export function createGameRouter(em: EntityManager): Router {
+  const router = Router();
   const service = new GameService(em);
-  r.get('/sesiones', async (_req, res) => res.json((await em.find(Session, {}, { populate: ['partida'] })).map(sessionDTO)));
-  r.get('/sesiones/:game/:number', async (req: any, res: any) => {
-    const s = await em.findOne(Session, { partida: { idPartida: routeId(req.params.game) }, numSesion: routeId(req.params.number) }, { populate: ['partida'] });
-    if (!s) throw new HttpError(404, 'Sesión no encontrada');
-    const participants = await em.find(CharacterSession, { sesion: s }, { populate: ['personaje'] });
-    res.json({ ...sessionDTO(s), participantes: participants.map(p => ({ idPersonaje: p.personaje.idPersonaje, nombre: p.personaje.nombreFicticio, dioKarma: p.dioKarma })) });
-  });
-  r.post('/sesiones', async (req: any, res: any) => res.status(201).json(await service.saveSession(req.identity!.idUsuario, req.body)));
-  r.put('/sesiones/:game/:number', async (req: any, res: any) => res.json(await service.saveSession(req.identity!.idUsuario, { ...req.body, idPartida: routeId(req.params.game), numSesion: routeId(req.params.number) }, true)));
-  r.delete('/sesiones/:game/:number', async (req: any, res: any) => { await service.deleteSession(req.identity!.idUsuario, routeId(req.params.game), routeId(req.params.number)); res.sendStatus(204); });
-  r.post('/sesiones/:game/:number/jugar', async (req: any, res: any) => res.json(await service.play(req.identity!.idUsuario, routeId(req.params.game), routeId(req.params.number), req.body)));
-  r.post('/sesiones/:game/:number/finalizar', async (req: any, res: any) => res.json(await service.finish(req.identity!.idUsuario, routeId(req.params.game), routeId(req.params.number))));
-  r.post('/sesiones/:game/:number/calificar', async (req: any, res: any) => res.json(await service.rate(req.identity!.idUsuario, routeId(req.params.game), routeId(req.params.number), req.body)));
-  r.get('/misiones', async (_req, res) => res.json((await em.find(Mission, {}, { populate: ['sesion.partida'] })).map(missionDTO)));
-  r.get('/misiones/:game/:number/:mission', async (req: any, res: any) => {
-    const m = await em.findOne(Mission, { sesion: { partida: { idPartida: routeId(req.params.game) }, numSesion: routeId(req.params.number) }, numMision: routeId(req.params.mission) }, { populate: ['sesion.partida'] });
-    if (!m) throw new HttpError(404, 'Misión no encontrada'); res.json(missionDTO(m));
-  });
-  r.post('/misiones', async (req: any, res: any) => res.status(201).json(await service.saveMission(req.identity!.idUsuario, req.body)));
-  r.put('/misiones/:game/:number/:mission', async (req: any, res: any) => res.json(await service.saveMission(req.identity!.idUsuario, { ...req.body, idPartida: routeId(req.params.game), numSesion: routeId(req.params.number), numMision: routeId(req.params.mission) }, true)));
-  r.delete('/misiones/:game/:number/:mission', async (req: any, res: any) => { await service.deleteMission(req.identity!.idUsuario, routeId(req.params.game), routeId(req.params.number), routeId(req.params.mission)); res.sendStatus(204); });
-  r.post('/misiones/:game/:number/:mission/completar', async (req: any, res: any) => res.json(await service.completeMission(req.identity!.idUsuario, routeId(req.params.game), routeId(req.params.number), routeId(req.params.mission), req.body)));
-  r.get('/inventarios', async (req: any, res: any) => {
-    const jugador = await em.findOne(Player, { usuario: { idUsuario: req.identity!.idUsuario } });
-    if (!jugador) { res.json([]); return; }
-    const personajes = await em.find(Character, { jugador });
-    if (!personajes.length) { res.json([]); return; }
-    res.json((await em.find(Inventory, { personaje: { $in: personajes } }, { populate: ['personaje'] })).map(inventoryDTO));
-  });
-  r.get('/inventarios/:character/:number', async (req: any, res: any) => {
-    const p = await ownedCharacter(em, routeId(req.params.character), req.identity!.idUsuario);
-    const i = await em.findOne(Inventory, { personaje: p, numInventario: routeId(req.params.number) });
-    if (!i) throw new HttpError(404, 'Inventario no encontrado');
-    const objetos = await em.find(Item, { inventario: i });
-    res.json({ ...inventoryDTO(i), objetos: objetos.map(o => ({ idObjeto: o.idObjeto, nombre: o.nombre, posicion: o.posicion, valor: o.valor, ...saleRange(o.valor) })) });
-  });
-  r.post('/inventarios', async (req: any, res: any) => res.status(201).json(await service.saveInventory(req.identity!.idUsuario, req.body)));
-  r.put('/inventarios/:character/:number', async (req: any, res: any) => res.json(await service.saveInventory(req.identity!.idUsuario, { ...req.body, idPersonaje: routeId(req.params.character), numInventario: routeId(req.params.number) }, true)));
-  r.delete('/inventarios/:character/:number', async (req: any, res: any) => { await service.deleteInventory(req.identity!.idUsuario, routeId(req.params.character), routeId(req.params.number)); res.sendStatus(204); });
-  r.post('/inventarios/:character/:number/mover', async (req: any, res: any) => res.json(await service.moveObject(req.identity!.idUsuario, routeId(req.params.character), routeId(req.params.number), req.body)));
-  r.post('/objetos/:id/vender', async (req: any, res: any) => res.json(await service.sell(req.identity!.idUsuario, routeId(req.params.id), req.body)));
-  r.get('/objetos/sugeridos/:character', async (req: any, res: any) => {
-    const p = await ownedCharacter(em, routeId(req.params.character), req.identity!.idUsuario);
-    res.json(await new ItemService(em).getSuggestedItems(p.clase.idClase));
-  });
-  return r;
+  const controller = new GameController(service);
+
+  // Sesiones
+  router.get('/sesiones', (req, res, next) => controller.getSessions(req, res, next));
+  router.get('/sesiones/:game/:number', (req, res, next) => controller.getSessionDetail(req, res, next));
+  router.post('/sesiones', (req, res, next) => controller.createSession(req, res, next));
+  router.put('/sesiones/:game/:number', (req, res, next) => controller.updateSession(req, res, next));
+  router.delete('/sesiones/:game/:number', (req, res, next) => controller.deleteSession(req, res, next));
+  router.post('/sesiones/:game/:number/jugar', (req, res, next) => controller.playSession(req, res, next));
+  router.post('/sesiones/:game/:number/finalizar', (req, res, next) => controller.finishSession(req, res, next));
+  router.post('/sesiones/:game/:number/calificar', (req, res, next) => controller.rateSession(req, res, next));
+
+  // Misiones
+  router.get('/misiones', (req, res, next) => controller.getMissions(req, res, next));
+  router.get('/misiones/:game/:number/:mission', (req, res, next) => controller.getMissionDetail(req, res, next));
+  router.post('/misiones', (req, res, next) => controller.createMission(req, res, next));
+  router.put('/misiones/:game/:number/:mission', (req, res, next) => controller.updateMission(req, res, next));
+  router.delete('/misiones/:game/:number/:mission', (req, res, next) => controller.deleteMission(req, res, next));
+  router.post('/misiones/:game/:number/:mission/completar', (req, res, next) => controller.completeMission(req, res, next));
+
+  // Inventarios
+  router.get('/inventarios', (req, res, next) => controller.getInventories(req, res, next));
+  router.get('/inventarios/:character/:number', (req, res, next) => controller.getInventoryDetail(req, res, next));
+  router.post('/inventarios', (req, res, next) => controller.createInventory(req, res, next));
+  router.put('/inventarios/:character/:number', (req, res, next) => controller.updateInventory(req, res, next));
+  router.delete('/inventarios/:character/:number', (req, res, next) => controller.deleteInventory(req, res, next));
+  router.post('/inventarios/:character/:number/mover', (req, res, next) => controller.moveObject(req, res, next));
+
+  // Objetos
+  router.post('/objetos/:id/vender', (req, res, next) => controller.sellObject(req, res, next));
+  router.get('/objetos/sugeridos/:character', (req, res, next) => controller.getSuggestedItems(req, res, next));
+
+  return router;
 }
 
 export const crearJuegoRouter = createGameRouter;

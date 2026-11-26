@@ -54,22 +54,55 @@ export function traducirErrorEspanol(msg: string): string {
 
 export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
   let response: Response;
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null;
+  const headers: Record<string, string> = {};
+  if (data !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const hasHeaders = Object.keys(headers).length > 0;
+
   try {
     response = await fetch(`/api${path}`, {
-    method, credentials: 'same-origin',
-    ...(data !== undefined ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : {}),
+      method,
+      credentials: 'same-origin',
+      ...(hasHeaders ? { headers } : {}),
+      ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
     });
   } catch {
     throw new ApiError(0, 'No se pudo conectar con el servidor. Revisá tu conexión e intentá nuevamente.');
   }
+
   if (!response.ok) {
     if (response.status === 401 && path !== '/auth/login' && path !== '/auth/register') {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
-    const body = await response.json().catch(() => null);
-    const detail = Array.isArray(body?.errors) ? body.errors
-      .filter((e: unknown): e is { campo: string; mensaje: string } => !!e && typeof e === 'object' && 'campo' in e && 'mensaje' in e && typeof e.campo === 'string' && typeof e.mensaje === 'string')
-      .map((e: { campo: string; mensaje: string }) => `${e.campo}: ${e.mensaje}`).join('; ') : '';
+
+    let body: any = null;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+
+    const detail = Array.isArray(body?.errors)
+      ? body.errors
+          .filter(
+            (e: unknown): e is { campo: string; mensaje: string } =>
+              !!e &&
+              typeof e === 'object' &&
+              'campo' in e &&
+              'mensaje' in e &&
+              typeof e.campo === 'string' &&
+              typeof e.mensaje === 'string'
+          )
+          .map((e: { campo: string; mensaje: string }) => `${e.campo}: ${e.mensaje}`)
+          .join('; ')
+      : '';
+
     // 502/503/504 los devuelve el proxy o el servidor caído, no la API: el cuerpo no es
     // JSON nuestro, así que sin este caso la pantalla mostraría "Error HTTP 502" a secas.
     const caido = [502, 503, 504].includes(response.status)
@@ -78,6 +111,7 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     const rawMessage = detail || (typeof body?.message === 'string' ? body.message : caido);
     throw new ApiError(response.status, traducirErrorEspanol(rawMessage));
   }
+
   if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+  return await response.json() as T;
 }

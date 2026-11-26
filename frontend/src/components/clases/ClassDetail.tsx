@@ -1,12 +1,9 @@
-import type { Clase } from '../../interfaces';
+import type { Clase, BaseDetailProps } from '../../interfaces';
 import { ShieldIcon } from '../ui';
 import './classes.css';
 
-export interface ClassDetailProps {
+export interface ClassDetailProps extends BaseDetailProps<Clase> {
   clase: Clase | null;
-  onVolver?: () => void;
-  onCerrar?: () => void;
-  onEditar?: (clase: Clase) => void;
 }
 export type ClaseDetalleProps = ClassDetailProps;
 

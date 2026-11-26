@@ -10,6 +10,7 @@
  * backend). El mensaje se muestra al usuario sin recargar la página.
  */
 import { useEffect, useState } from 'react';
+import { useNavigate, useParams, useInRouterContext } from 'react-router-dom';
 import type { Clase } from '../interfaces';
 import { useUser } from '../context/UserContext';
 import { useToast } from '../context/ToastContext';
@@ -32,14 +33,39 @@ function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Error inesperado';
 }
 
-export function ClassesPage() {
+import type { NavigateFunction } from 'react-router-dom';
+
+export interface ClassesPageProps {
+  modo?: 'nueva' | 'editar';
+}
+
+interface ClassesPageContentProps extends ClassesPageProps {
+  navigate?: NavigateFunction;
+  params?: { id?: string };
+}
+
+function ClassesPageWithNav(props: ClassesPageProps) {
+  const navigate = useNavigate();
+  const params = useParams<{ id?: string }>();
+  return <ClassesPageContent {...props} navigate={navigate} params={params} />;
+}
+
+export function ClassesPage(props: ClassesPageProps) {
+  const inRouter = useInRouterContext();
+  if (inRouter) {
+    return <ClassesPageWithNav {...props} />;
+  }
+  return <ClassesPageContent {...props} />;
+}
+
+function ClassesPageContent({ modo, navigate, params }: ClassesPageContentProps) {
   const { usuarioLogueado, rolDe } = useUser();
   const esAnfitrion = usuarioLogueado ? rolDe(usuarioLogueado.idUsuario) === 'anfitrion' : false;
 
   const [clases, setClases] = useState<Clase[]>([]);
   const [seleccionada, setSeleccionada] = useState<Clase | null>(null);
   const [enEdicion, setEnEdicion] = useState<Clase | null>(null);
-  const [vista, setVista] = useState<ViewMode>('listado');
+  const [vista, setVista] = useState<ViewMode>(modo ? 'formulario' : 'listado');
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,26 +76,43 @@ export function ClassesPage() {
   useEffect(() => {
     let activo = true;
     getClasses()
-      .then((data) => { if (activo) { setClases(data); } })
-      .catch((e) => { if (activo) setError(getErrorMessage(e)); })
-      .finally(() => { if (activo) setCargando(false); });
-    return () => { activo = false; };
+      .then((data) => {
+        if (activo) {
+          setClases(data);
+        }
+      })
+      .catch((e) => {
+        if (activo) setError(getErrorMessage(e));
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+    return () => {
+      activo = false;
+    };
   }, [revision]);
 
+  // Si se ingresa por ruta /classes/new o /classes/:id/edit, ajustar vista y elemento en edición
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && seleccionada) {
-        setSeleccionada(null);
+    if (modo === 'nueva') {
+      setVista('formulario');
+      setEnEdicion(null);
+    } else if (modo === 'editar' && params?.id && clases.length > 0) {
+      const encontrada = clases.find((c) => c.idClase === Number(params.id));
+      if (encontrada) {
+        setEnEdicion(encontrada);
+        setVista('formulario');
       }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [seleccionada]);
+    } else if (!modo) {
+      setVista('listado');
+      setEnEdicion(null);
+    }
+  }, [modo, params?.id, clases]);
 
   function reload() {
     setCargando(true);
     setError(null);
-    setRevision(value => value + 1);
+    setRevision((value) => value + 1);
   }
 
   const { showToast } = useToast();
@@ -81,7 +124,7 @@ export function ClassesPage() {
     try {
       if (enEdicion) {
         const actualizada = await updateClass(enEdicion.idClase, data as UpdateClassData);
-        setClases((prev) => prev.map((c) => c.idClase === actualizada.idClase ? actualizada : c));
+        setClases((prev) => prev.map((c) => (c.idClase === actualizada.idClase ? actualizada : c)));
         setSeleccionada(actualizada);
         setMensaje('Clase actualizada correctamente.');
         showToast('Clase actualizada correctamente', 'success');
@@ -94,6 +137,9 @@ export function ClassesPage() {
       }
       setVista('listado');
       setEnEdicion(null);
+      if (navigate) {
+        navigate('/classes');
+      }
     } catch (e) {
       const msg = getErrorMessage(e);
       setError(msg);
@@ -141,7 +187,14 @@ export function ClassesPage() {
           <button
             type="button"
             className="btn-primary"
-            onClick={() => { setEnEdicion(null); setVista('formulario'); }}
+            onClick={() => {
+              if (navigate) {
+                navigate('/classes/new');
+              } else {
+                setEnEdicion(null);
+                setVista('formulario');
+              }
+            }}
           >
             + Nueva Clase
           </button>
@@ -169,7 +222,13 @@ export function ClassesPage() {
           <ClassForm
             claseInicial={enEdicion}
             onGuardar={handleSave}
-            onCancelar={() => { setEnEdicion(null); setVista('listado'); }}
+            onCancelar={() => {
+              setEnEdicion(null);
+              setVista('listado');
+              if (navigate) {
+                navigate('/classes');
+              }
+            }}
           />
           {guardando && <p role="status" style={{ marginTop: '0.75rem', color: 'var(--text-muted)' }}>Guardando…</p>}
         </div>
@@ -205,7 +264,14 @@ export function ClassesPage() {
             claseSeleccionadaId={claseSeleccionada?.idClase}
             cargando={cargando}
             onSeleccionar={(c) => setSeleccionada(c)}
-            onEditar={esAnfitrion ? (c) => { setEnEdicion(c); setVista('formulario'); } : undefined}
+            onEditar={esAnfitrion ? (c) => {
+              if (navigate) {
+                navigate(`/classes/${c.idClase}/edit`);
+              } else {
+                setEnEdicion(c);
+                setVista('formulario');
+              }
+            } : undefined}
             onEliminar={esAnfitrion ? (id) => void handleDelete(id) : undefined}
           />
 
@@ -224,7 +290,15 @@ export function ClassesPage() {
                   clase={claseSeleccionada}
                   onVolver={() => setSeleccionada(null)}
                   onCerrar={() => setSeleccionada(null)}
-                  onEditar={esAnfitrion ? (c) => { setEnEdicion(c); setVista('formulario'); setSeleccionada(null); } : undefined}
+                  onEditar={esAnfitrion ? (c) => {
+                    setSeleccionada(null);
+                    if (navigate) {
+                      navigate(`/classes/${c.idClase}/edit`);
+                    } else {
+                      setEnEdicion(c);
+                      setVista('formulario');
+                    }
+                  } : undefined}
                 />
                 <button
                   type="button"
