@@ -170,4 +170,23 @@ describe('cuentas y sesión', () => {
     expect((await pedir(base, '/me')).status).toBe(401);
     expect((await pedir(base, '/me', undefined, 'rpg_session=inventado')).status).toBe(401);
   });
+
+  it('invalida la sesión cuando cambia la contraseña del usuario', async () => {
+    const { em, usuarios } = emSimulado();
+    usuarios.push({ idUsuario: 7, nombreUsuario: 'Emanuel', nickname: 'ema', imagen: '', contrasena: await hashPassword('PruebaSegura123') });
+    const base = levantar(em);
+
+    const login = await pedir(base, '/login', { nickname: 'ema', contrasena: 'PruebaSegura123' });
+    expect(login.status).toBe(200);
+    const cookie = login.headers.get('set-cookie')!.split(';')[0];
+
+    const yoAntes = await pedir(base, '/me', undefined, cookie);
+    expect(yoAntes.status).toBe(200);
+
+    usuarios[0].contrasena = await hashPassword('NuevaClave456');
+
+    const yoDespues = await pedir(base, '/me', undefined, cookie);
+    expect(yoDespues.status).toBe(401);
+    expect((await cuerpoDe(yoDespues)).message).toBe('La sesión expiró');
+  });
 });

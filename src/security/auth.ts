@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { createHash } from 'node:crypto';
 import { Router, type Request, type RequestHandler } from 'express';
 import { EntityManager, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { z } from 'zod';
@@ -26,6 +27,7 @@ export interface TokenPayload {
   sub: string;
   idUsuario: number;
   nickname: string;
+  pwh?: string;
 }
 
 const JWT_SECRET = process.env.JWT_SECRET || 'rpg-jwt-secret-gestor-turnos-catedra-2026';
@@ -33,10 +35,12 @@ const JWT_EXPIRES_IN = '8h';
 const cookieName = 'rpg_session';
 const nicknameEnUso = 'Ese nickname ya está en uso. Elegí otro para poder iniciar sesión.';
 const sessionDuration = 8 * 60 * 60 * 1000;
+const digest = (s: string) => createHash('sha256').update(s).digest('hex');
 
-export function emitirToken(idUsuario: number, nickname: string): string {
+export function emitirToken(idUsuario: number, nickname: string, contrasena?: string): string {
+  const pwh = contrasena ? digest(contrasena) : undefined;
   return jwt.sign(
-    { sub: String(idUsuario), idUsuario, nickname },
+    { sub: String(idUsuario), idUsuario, nickname, ...(pwh ? { pwh } : {}) },
     JWT_SECRET,
     { expiresIn: JWT_EXPIRES_IN }
   );
@@ -103,7 +107,8 @@ export function createAuth(em: EntityManager) {
       identity(payload.idUsuario),
     ]);
 
-    if (!user) {
+    if (!user || (payload.pwh && digest(user.contrasena) !== payload.pwh)) {
+      revokedTokens.add(token);
       res.status(401).json({ message: 'La sesión expiró' });
       return;
     }
@@ -190,7 +195,7 @@ export function createAuth(em: EntityManager) {
       return;
     }
 
-    const token = emitirToken(u.idUsuario, u.nickname);
+    const token = emitirToken(u.idUsuario, u.nickname, u.contrasena);
     const roles = await identity(u.idUsuario);
 
     res.setHeader('Authorization', `Bearer ${token}`);
