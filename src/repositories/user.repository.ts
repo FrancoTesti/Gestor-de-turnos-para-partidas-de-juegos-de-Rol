@@ -7,7 +7,8 @@ service maneja las reglas y el Repository es el único que sabe cómo guardar lo
 */
 import { EntityManager } from '@mikro-orm/core';
 /* nota: el entitymanager es el gestor central de MikroORM que
-controla todas las operaciones con la base de datos ( crear, leer,actualizar, borrar). Lo inyectamos en el constructor para poder usarlo */
+controla todas las operaciones con la base de datos (crear, leer, actualizar, borrar).
+Lo inyectamos en el constructor para poder usarlo */
 
 import { Usuario } from '../entities/User.entity';
 import { Jugador } from '../entities/Player.entity';
@@ -47,8 +48,13 @@ export class UsuarioRepository {
   // borra un usuario de la base de datos definitivamente
   async delete(usuario: Usuario): Promise<void> {
     await this.em.transactional(async tx => {
-      const roles = [...await tx.find(Jugador, { usuario }), ...await tx.find(Anfitrion, { usuario })];
-      tx.remove(roles);
+      // Las dos búsquedas van una detrás de la otra a propósito: dentro de una transacción hay una sola
+      // conexión y el driver de PostgreSQL no admite consultas simultáneas sobre ella (Promise.all).
+      // Los roles se borran con tx.remove (no con un DELETE directo) para que MikroORM los quite de su
+      // caché: si quedaran cargados, al hacer flush volvería a insertar el usuario al que apuntan.
+      const jugadores = await tx.find(Jugador, { usuario });
+      const anfitriones = await tx.find(Anfitrion, { usuario });
+      tx.remove([...jugadores, ...anfitriones]);
       tx.remove(usuario);
       await tx.flush();
     });

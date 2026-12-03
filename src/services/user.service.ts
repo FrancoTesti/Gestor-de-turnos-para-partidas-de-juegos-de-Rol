@@ -67,7 +67,11 @@ export class UsuarioService {
     if (data.nickname !== undefined) {
       await this.checkNicknameAvailable(data.nickname, id);
     }
-    this.repo.assign(usuario, { ...data, ...(data.contrasena !== undefined ? { contrasena: await hashPassword(data.contrasena) } : {}) });
+    const cambios: Partial<Usuario> = { ...data };
+    if (data.contrasena !== undefined) {
+      cambios.contrasena = await hashPassword(data.contrasena);
+    }
+    this.repo.assign(usuario, cambios);
     try {
       await this.repo.saveChanges();
     } catch (error) {
@@ -97,7 +101,12 @@ export class UsuarioService {
 
   // Filtra los datos sensibles (como la contraseña) antes de mandarlos al controlador
   private toPublicUser(usuario: Usuario): UsuarioPublicoDTO {
-    return { idUsuario: usuario.idUsuario, nombreUsuario: usuario.nombreUsuario, imagen: usuario.imagen, nickname: usuario.nickname };
+    return {
+      idUsuario: usuario.idUsuario,
+      nombreUsuario: usuario.nombreUsuario,
+      imagen: usuario.imagen,
+      nickname: usuario.nickname,
+    };
   }
 }
 

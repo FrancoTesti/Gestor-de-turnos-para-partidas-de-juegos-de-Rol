@@ -36,15 +36,15 @@ describe('ObjetoService.comprarObjeto', () => {
     });
   });
 
-  function crearServicio(options?: { cantidad?: number; posicionOcupada?: Objeto | null; errorFlush?: Error }) {
+  // objetosEnInventario: lo que ya hay guardado en el inventario destino (una sola consulta lo trae todo)
+  function crearServicio(options?: { objetosEnInventario?: Partial<Objeto>[]; errorFlush?: Error }) {
     const tx = {
       findOne: vi.fn()
         .mockResolvedValueOnce(objeto)
         .mockResolvedValueOnce(personaje)
-        .mockResolvedValueOnce(inventario)
-        .mockResolvedValueOnce(options?.posicionOcupada ?? null),
-      find: vi.fn().mockResolvedValue([]),
-      count: vi.fn().mockResolvedValue(options?.cantidad ?? 0),
+        .mockResolvedValueOnce(inventario),
+      find: vi.fn().mockResolvedValue(options?.objetosEnInventario ?? []),
+      count: vi.fn(),
       create: vi.fn((_cls, data) => Object.assign(new Objeto(), { idObjeto: 999, ...data })),
       flush: options?.errorFlush ? vi.fn().mockRejectedValue(options.errorFlush) : vi.fn().mockResolvedValue(undefined),
     };
@@ -83,7 +83,7 @@ describe('ObjetoService.comprarObjeto', () => {
   });
 
   it('rechaza la compra si el inventario está lleno', async () => {
-    const { service, tx } = crearServicio({ cantidad: 2 });
+    const { service, tx } = crearServicio({ objetosEnInventario: [{ posicion: 0 }, { posicion: 1 }] });
 
     await expect(service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }))
       .rejects.toThrow(InventarioLlenoError);
@@ -94,8 +94,8 @@ describe('ObjetoService.comprarObjeto', () => {
   });
 
   it('rechaza la compra si la posición ya está ocupada', async () => {
-    const ocupado = Object.assign(new Objeto(), { idObjeto: 8 });
-    const { service, tx } = crearServicio({ posicionOcupada: ocupado });
+    const ocupado = Object.assign(new Objeto(), { idObjeto: 8, posicion: 1 });
+    const { service, tx } = crearServicio({ objetosEnInventario: [ocupado] });
 
     await expect(service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }))
       .rejects.toThrow(PosicionOcupadaError);
@@ -140,13 +140,15 @@ describe('ObjetoService.comprarObjeto', () => {
 
   it('asigna automáticamente la primera posición libre cuando no se envía posicion', async () => {
     objeto.esUnico = true;
-    const { service, tx } = crearServicio();
-    tx.find = vi.fn().mockResolvedValue([{ posicion: 0 }]);
+    const { service, tx } = crearServicio({ objetosEnInventario: [{ posicion: 0 }] });
 
     const resultado = await service.buyItem(5, { idPersonaje: 10, numInventario: 1 });
 
     expect(objeto.posicion).toBe(1);
     expect(resultado.objeto.posicion).toBe(1);
+    // el cupo y la posición libre salen de una única consulta al inventario (sin COUNT aparte)
+    expect(tx.find).toHaveBeenCalledOnce();
+    expect(tx.count).not.toHaveBeenCalled();
   });
 
   it('rechaza la compra si el nivel del personaje es inferior al nivel del objeto', async () => {

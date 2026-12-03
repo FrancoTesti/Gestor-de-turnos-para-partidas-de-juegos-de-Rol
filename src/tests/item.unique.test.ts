@@ -90,9 +90,8 @@ describe('ObjetoService - Objeto Único (esUnico)', () => {
         .mockResolvedValueOnce(objetoUnico) // Objeto a comprar
         .mockResolvedValueOnce(personaje) // Personaje comprador
         .mockResolvedValueOnce(null) // No existe objeto único previo en la partida
-        .mockResolvedValueOnce(inventario) // Inventario
-        .mockResolvedValueOnce(null), // Posición vacía
-      count: vi.fn().mockResolvedValue(0),
+        .mockResolvedValueOnce(inventario), // Inventario
+      find: vi.fn().mockResolvedValue([]), // Inventario vacío: la posición pedida está libre
       flush: vi.fn().mockResolvedValue(undefined),
     };
 
@@ -119,9 +118,8 @@ describe('ObjetoService - Objeto Único (esUnico)', () => {
         .mockResolvedValueOnce(objetoUnico) // Objeto a comprar en la tienda
         .mockResolvedValueOnce(personaje) // Personaje comprador
         .mockResolvedValueOnce(null) // COUNT en inventarios = 0 (ningún personaje lo posee actualmente)
-        .mockResolvedValueOnce(inventario) // Inventario destino
-        .mockResolvedValueOnce(null), // Posición vacía en inventario
-      count: vi.fn().mockResolvedValue(0),
+        .mockResolvedValueOnce(inventario), // Inventario destino
+      find: vi.fn().mockResolvedValue([]), // Inventario vacío: la posición pedida está libre
       flush: vi.fn().mockResolvedValue(undefined),
     };
 
