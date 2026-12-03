@@ -9,8 +9,8 @@
 -- chequeo falla se deshace todo, backup incluido. Pegar el script completo y ejecutarlo una vez,
 -- sin texto seleccionado (el SQL Editor de Supabase corre solo la selección).
 --
--- Aplicado en producción el 3/12/2026 sin cambios en filas (0 marcadores y montos ya correctos,
--- ver docs/migracionRender.md). Queda para bases con datos anteriores al PR #89.
+-- Revisado en producción el 3/12/2026: no se aplicó porque no hacía falta (0 marcadores y montos
+-- ya correctos, ver docs/migracionRender.md). Queda para bases con datos anteriores al PR #89.
 
 BEGIN;
 

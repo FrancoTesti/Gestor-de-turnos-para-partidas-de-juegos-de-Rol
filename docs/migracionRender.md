@@ -1,11 +1,10 @@
 # Pasos para desplegar el PR #89 en Render
 
 > **Estado al 3/12/2026: hecho.** `JWT_SECRET` cargada en Render, PR #89 mergeado y desplegado. La
-> migración de recompensas se aplicó en Supabase (en una transacción, con backup y chequeos) y **no
-> cambió filas**: había 0 marcadores `RECOMPENSAS` y las 5 misiones completadas ya tenían el monto
-> por jugador correcto (una de ellas, completada después del deploy, confirmó el reparto derivado:
-> 10000 de oro entre 2 → 5000). Queda pendiente borrar el backup en unos días:
-> `DROP TABLE misiones_backup_20261203;`
+> migración de recompensas se revisó en Supabase y **no se aplicó porque no hacía falta**: había 0
+> marcadores `RECOMPENSAS` y las 5 misiones completadas ya tenían el monto por jugador correcto (una
+> de ellas, completada después del deploy, confirmó el reparto derivado: 10000 de oro entre 2 → 5000).
+> No se creó la tabla de backup. El script queda en el repo para bases con datos anteriores al PR #89.
 
 Para quien administra el servicio de Render y la base de Supabase. Lleva unos 15 minutos.
 
