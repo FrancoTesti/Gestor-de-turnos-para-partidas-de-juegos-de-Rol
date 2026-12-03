@@ -249,8 +249,8 @@ export function SessionsPage() {
                   <th>Sesión</th>
                   <th>Duración (min)</th>
                   <th>Misión Realizada</th>
-                  <th>Oro Entregado</th>
-                  <th>XP Entregado</th>
+                  <th>Oro por participante</th>
+                  <th>XP por participante</th>
                   <th>Jugadores</th>
                   <th>Estado</th>
                   <th>Acciones</th>
@@ -496,7 +496,7 @@ export function SessionsPage() {
                 <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.5rem 0' }}>Resumen de Recompensas</h3>
                 <div style={{ background: 'var(--bg-card-secondary)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', marginBottom: '1rem' }}>
                   <p style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                    <strong>Total entregado:</strong>{' '}
+                    <strong>Cada participante recibió:</strong>{' '}
                     <span style={{ color: 'var(--success-text)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                       <CoinIcon size={14} />
                       {misiones.filter(m => m.idPartida === selected.idPartida && m.numSesion === selected.numSesion && m.estado).reduce((acc, m) => acc + m.dineroOtorgadoAJugadores, 0)} Monedas

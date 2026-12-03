@@ -7,6 +7,7 @@ import { Sesion } from './Session.entity';
 export class Mision {
   @ManyToOne({
     entity: () => Sesion,
+    inversedBy: (sesion) => sesion.misiones,
     primary: true,
     fieldNames: ['idPartida', 'numSesion'],
   })

@@ -5,7 +5,7 @@ import { buyItemSchema, updateItemSchema } from '../schemas/item.schema';
 const validarCompraObjeto = (body: unknown) => validatePayload(buyItemSchema, body);
 const validarActualizacionObjeto = (body: unknown) => validatePayload(updateItemSchema, body);
 import { rangoVenta } from '../services/sale.rules';
-import { inventorySchema, participationSchema, rewardSchema, saleSchema } from '../services/game.service';
+import { inventorySchema, participationSchema, saleSchema } from '../services/game.service';
 import { requireOwnedCharacterForCompra } from '../security/authorization';
 describe('contratos y seguridad', () => {
   it('hash con sal distinta, conserva espacios y cabe en columna actual', async () => {
@@ -35,7 +35,6 @@ describe('contratos y seguridad', () => {
   it('no admite inventarios ilimitados ni participantes/recompensas repetidos', () => {
     expect(inventorySchema.safeParse({ idPersonaje: 1, numInventario: 1, cantidadEspacio: 1001 }).success).toBe(false);
     expect(participationSchema.safeParse({ idPersonajes: [1, 1] }).success).toBe(false);
-    expect(rewardSchema.safeParse({ recompensas: [{ idPersonaje: 1, xp: 1, dinero: 1 }, { idPersonaje: 1, xp: 1, dinero: 1 }] }).success).toBe(false);
   });
   it('inhabilita a los anfitriones de poder comprar objetos en la tienda', async () => {
     const em = {} as any;

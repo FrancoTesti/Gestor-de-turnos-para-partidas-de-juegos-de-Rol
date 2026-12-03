@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MissionsPage } from '../MissionsPage';
 import * as misionService from '../../services/mission.service';
 import * as apiModule from '../../services/api';
+import * as sessionService from '../../services/session.service';
 import * as userContextModule from '../../context/UserContext';
 
 vi.mock('../../services/mission.service');
@@ -39,7 +40,37 @@ describe('MissionsPage - Interfaz y Validaciones', () => {
     render(<MissionsPage />);
     await waitFor(() => expect(screen.getByText('Gestión de Misiones')).toBeInTheDocument());
     expect(screen.getByText('Pendiente')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Repartir/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Completar' })).toBeInTheDocument();
+  });
+
+  it('confirma mostrando el reparto en partes iguales y completa sin enviar montos', async () => {
+    vi.mocked(sessionService.getSession).mockResolvedValue({
+      participantes: [
+        { idPersonaje: 1, nombre: 'Arwen', dioKarma: false },
+        { idPersonaje: 2, nombre: 'Gimli', dioKarma: false },
+        { idPersonaje: 3, nombre: 'Frodo', dioKarma: false },
+      ],
+    } as any);
+    vi.mocked(misionService.completeMission).mockResolvedValue({} as any);
+    render(<MissionsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Completar' }));
+
+    // floor(100 / 3) = 33 de oro y floor(50 / 3) = 16 de XP.
+    expect(await screen.findByText(/Cada uno recibe 33 de oro y 16 de XP/)).toBeInTheDocument();
+    expect(screen.getByText('Gimli')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Completar misión' }));
+    await waitFor(() => expect(misionService.completeMission).toHaveBeenCalledWith(1, 1, 1));
+  });
+
+  it('advierte y no llama al backend si la sesión no tiene participantes', async () => {
+    vi.mocked(sessionService.getSession).mockResolvedValue({ participantes: [] } as any);
+    render(<MissionsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Completar' }));
+
+    expect(await screen.findByText(/no tiene participantes/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+    expect(misionService.completeMission).not.toHaveBeenCalled();
   });
 
   it('muestra cartel de advertencia en español abajo al intentar crear misión sin seleccionar sesión', async () => {

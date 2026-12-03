@@ -123,8 +123,7 @@ export class GameController {
       req.identity!.idUsuario,
       routeId(req.params.game),
       routeId(req.params.number),
-      routeId(req.params.mission),
-      req.body
+      routeId(req.params.mission)
     );
     res.json(resultado);
   }

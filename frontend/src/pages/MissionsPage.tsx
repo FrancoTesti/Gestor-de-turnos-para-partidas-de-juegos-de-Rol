@@ -3,9 +3,8 @@ import { useUser } from '../context/UserContext';
 import { api } from '../services/api';
 import type { Mision, Sesion, Partida, Personaje } from '../interfaces';
 import { getMissions, createMission, updateMission, deleteMission, completeMission } from '../services/mission.service';
-import type { Reward } from '../services/mission.service';
 import { getSession } from '../services/session.service';
-import type { SessionDetailDTO } from '../services/session.service';
+import type { SessionParticipant } from '../services/session.service';
 import { Alert } from '../components/ui/Alert';
 import { Loading } from '../components/ui/Loading';
 import { Modal } from '../components/ui/Modal';
@@ -68,8 +67,8 @@ export function MissionsPage() {
 
   const [selectedMision, setSelectedMision] = useState<Mision | null>(null);
   const [misionDetalleReparto, setMisionDetalleReparto] = useState<Mision | null>(null);
-  const [participantes, setParticipantes] = useState<SessionDetailDTO['participantes']>([]);
-  const [recompensas, setRecompensas] = useState<Reward[]>([]);
+  // null = todavía cargando los participantes de la sesión de la misión abierta.
+  const [participantes, setParticipantes] = useState<SessionParticipant[] | null>(null);
 
   useEffect(() => {
     let activo = true;
@@ -210,28 +209,37 @@ export function MissionsPage() {
     }
   };
 
-  const handleSeleccionar = async (mision: Mision) => {
-    setSelectedMision(mision);
+  const cargarParticipantes = async (mision: Mision) => {
+    setParticipantes(null);
     try {
       const sesionDetalle = await getSession(mision.idPartida, mision.numSesion);
       setParticipantes(sesionDetalle.participantes ?? []);
-      setRecompensas((sesionDetalle.participantes ?? []).map(p => ({ idPersonaje: p.idPersonaje, dinero: 0, xp: 0 })));
     } catch (e: unknown) {
+      setParticipantes([]);
       setErrorAvisoModal(getErrorMessage(e));
     }
   };
 
-  const handleChangeRecompensa = (idPersonaje: number, campo: 'dinero' | 'xp', valor: number) => {
-    setRecompensas(prev => prev.map(r => r.idPersonaje === idPersonaje ? { ...r, [campo]: valor } : r));
+  const handleSeleccionar = (mision: Mision) => {
+    setSelectedMision(mision);
+    void cargarParticipantes(mision);
+  };
+
+  const handleVerReparto = (mision: Mision) => {
+    setMisionDetalleReparto(mision);
+    void cargarParticipantes(mision);
   };
 
   const handleCompletar = async () => {
     if (!selectedMision) return;
+    const mision = selectedMision;
+    setSelectedMision(null);
+    // Sin participantes no hay a quién repartir (el backend respondería 409).
+    if (participantes?.length === 0) return;
     try {
-      await completeMission(selectedMision.idPartida, selectedMision.numSesion, selectedMision.numMision, recompensas);
+      await completeMission(mision.idPartida, mision.numSesion, mision.numMision);
       recargar();
       setAviso('Misión completada y recompensas acreditadas.');
-      setSelectedMision(null);
     } catch (e: unknown) {
       setErrorAvisoModal(getErrorMessage(e));
     }
@@ -266,9 +274,11 @@ export function MissionsPage() {
     return p ? Number(p.idUsuarioAnfitrion) === Number(userId) : true;
   };
 
-  const sumaDinero = recompensas.reduce((acc, r) => acc + r.dinero, 0);
-  const sumaXp = recompensas.reduce((acc, r) => acc + r.xp, 0);
-  const esCorrecto = selectedMision && sumaDinero === selectedMision.dineroTotal && sumaXp === selectedMision.xpTotal;
+  // Reparto derivado (igual que el backend): partes iguales enteras entre los participantes.
+  const cantParticipantes = participantes?.length ?? 0;
+  const sinParticipantes = participantes !== null && cantParticipantes === 0;
+  const dineroPorParticipante = selectedMision && cantParticipantes > 0 ? Math.floor(selectedMision.dineroTotal / cantParticipantes) : 0;
+  const xpPorParticipante = selectedMision && cantParticipantes > 0 ? Math.floor(selectedMision.xpTotal / cantParticipantes) : 0;
 
   if (loading) return <Loading />;
 
@@ -328,15 +338,6 @@ export function MissionsPage() {
               </thead>
               <tbody>
                 {misionesFiltradas.map(m => {
-                  const miPjEnPartida = misPersonajes.find(p => Number(p.idPartida) === Number(m.idPartida));
-                  const sesionDeMision = sesiones.find(s => Number(s.idPartida) === Number(m.idPartida) && Number(s.numSesion) === Number(m.numSesion));
-                  const miRecompensa = m.estado && miPjEnPartida
-                    ? (m.recompensas?.find(r => Number(r.idPersonaje) === Number(miPjEnPartida.idPersonaje))
-                      ?? (sesionDeMision?.cantJugadores === 1
-                        ? { idPersonaje: miPjEnPartida.idPersonaje, dinero: m.dineroOtorgadoAJugadores ?? m.dineroTotal, xp: m.xpOtorgadoJugadores ?? m.xpTotal }
-                        : undefined))
-                    : undefined;
-
                   return (
                     <tr key={`${m.idPartida}-${m.numSesion}-${m.numMision}`}>
                       <td style={{ fontWeight: 600, color: 'var(--text-h)' }}>{partidas.find(p => p.idPartida === m.idPartida)?.nombre || `Partida #${m.idPartida}`}</td>
@@ -359,31 +360,12 @@ export function MissionsPage() {
                           ) : (
                             <span className="badge badge-warning">Pendiente</span>
                           )}
-                          {miRecompensa && (
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.35rem',
-                                fontSize: '0.8rem',
-                                fontWeight: 700,
-                                padding: '0.2rem 0.55rem',
-                                borderRadius: 'var(--radius-sm)',
-                                background: 'var(--bg-card-secondary)',
-                                border: '1px solid var(--border-subtle)',
-                                color: 'var(--text-h)',
-                                whiteSpace: 'nowrap',
-                              }}
-                              title={`Recompensa obtenida con ${miPjEnPartida?.nombreFicticio ?? 'tu personaje'}`}
-                            >
-                              <span>Ganaste:</span>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem', color: 'var(--success-text)' }}>
-                                <CoinIcon size={12} /> +${miRecompensa.dinero}
-                              </span>
-                              <span style={{ color: 'var(--text-muted)' }}>|</span>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.15rem', color: 'var(--accent-text)' }}>
-                                <ZapIcon size={12} /> +{miRecompensa.xp} XP
-                              </span>
+                          {m.estado && (
+                            <span className="recompensa-chip" title="Monto que recibió cada personaje participante de la sesión">
+                              <span>Por participante:</span>
+                              <span className="monto-oro"><CoinIcon size={12} /> +${m.dineroOtorgadoAJugadores}</span>
+                              <span className="monto-separador">|</span>
+                              <span className="monto-xp"><ZapIcon size={12} /> +{m.xpOtorgadoJugadores} XP</span>
                             </span>
                           )}
                         </div>
@@ -391,18 +373,18 @@ export function MissionsPage() {
                       <td>
                         {!m.estado && esAnfitrionDePartida(m.idPartida) && (
                           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                            <button className="btn-primary btn-small" onClick={() => void handleSeleccionar(m)}>Repartir</button>
+                            <button className="btn-primary btn-small" onClick={() => handleSeleccionar(m)}>Completar</button>
                             <button className="btn-secondary btn-small" onClick={() => handleEditar(m)}>Editar</button>
                             <button className="btn-danger btn-small" onClick={() => void handleEliminar(m)} aria-label="Eliminar misión" title="Eliminar misión">
                               <CloseIcon size={13} />
                             </button>
                           </div>
                         )}
-                        {m.estado && m.recompensas && m.recompensas.length > 0 && (
+                        {m.estado && (
                           <button
                             type="button"
                             className="btn-secondary btn-small"
-                            onClick={() => setMisionDetalleReparto(m)}
+                            onClick={() => handleVerReparto(m)}
                           >
                             Ver reparto
                           </button>
@@ -496,234 +478,79 @@ export function MissionsPage() {
           )}
       </div>
 
-      {selectedMision && !selectedMision.estado && (
-        <div
-          className="usuario-modal-overlay"
-          onClick={() => setSelectedMision(null)}
-          role="dialog"
-          aria-modal="true"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.75)',
-            backdropFilter: 'blur(6px)',
-            WebkitBackdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '1.25rem',
-            boxSizing: 'border-box',
-          }}
-        >
-          <div
-            className="usuario-modal-content"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              maxWidth: '580px',
-              width: '100%',
-              padding: '1.75rem',
-              borderRadius: 'var(--radius-lg)',
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              boxShadow: '0 20px 45px rgba(0, 0, 0, 0.6)',
-              boxSizing: 'border-box',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.75rem' }}>
-              <div>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em' }}>
-                  Completar y Repartir
-                </p>
-                <h2 style={{ margin: '0.2rem 0 0', fontSize: '1.4rem' }}>Misión #{selectedMision.numMision}</h2>
-              </div>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setSelectedMision(null)}
-                aria-label="Cerrar"
-                style={{ padding: '0.4rem 0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}
-              >
-                <CloseIcon size={16} />
-              </button>
-            </div>
-
-            <div style={{ background: 'var(--bg-card-secondary)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', marginBottom: '1.25rem' }}>
-              <p style={{ margin: 0, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <strong>Recompensa Total a Repartir:</strong>
-                <span style={{ color: 'var(--success-text)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                  <CoinIcon size={14} /> {selectedMision.dineroTotal} Monedas
-                </span>
-                <span>|</span>
-                <span style={{ color: 'var(--accent-text)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                  <ZapIcon size={14} /> {selectedMision.xpTotal} XP
-                </span>
-              </p>
-            </div>
-
-            <h4 style={{ margin: '0 0 0.75rem 0', fontSize: '0.95rem' }}>Asignación a participantes:</h4>
-            <div style={{ maxHeight: '220px', overflowY: 'auto', marginBottom: '1rem' }}>
-              {participantes?.map(p => {
-                const rec = recompensas.find(r => r.idPersonaje === p.idPersonaje);
-                return (
-                  <div key={p.idPersonaje} style={{ background: 'var(--bg-card-secondary)', border: '1px solid var(--border-subtle)', padding: '0.75rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '0.5rem', display: 'flex', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-                    <strong style={{ minWidth: '120px', color: 'var(--text-h)' }}>{p.nombre}</strong>
-                    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                      <label style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.85rem' }}>
-                        <CoinIcon size={13} /> Oro:
-                        <input aria-label="$$:" type="number" min="0" max="2147483647" style={{ width: '85px', padding: '0.35rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }} value={rec?.dinero ?? 0} onChange={e => handleChangeRecompensa(p.idPersonaje, 'dinero', Number(e.target.value))} />
-                      </label>
-                      <label style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.85rem' }}>
-                        <ZapIcon size={13} /> XP:
-                        <input aria-label="XP:" type="number" min="0" max="2147483647" style={{ width: '85px', padding: '0.35rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }} value={rec?.xp ?? 0} onChange={e => handleChangeRecompensa(p.idPersonaje, 'xp', Number(e.target.value))} />
-                      </label>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div style={{ padding: '0.85rem 1rem', background: esCorrecto ? 'var(--success-bg)' : 'var(--error-bg)', border: '1px solid', borderColor: esCorrecto ? 'var(--success-border)' : 'var(--error-border)', borderRadius: 'var(--radius-sm)', marginBottom: '1.25rem' }}>
-              <p style={{ margin: 0, fontWeight: 600, color: esCorrecto ? 'var(--success-text)' : 'var(--error-text)', fontSize: '0.9rem' }}>
-                Suma asignada: Dinero ({sumaDinero} / {selectedMision.dineroTotal}) | XP ({sumaXp} / {selectedMision.xpTotal})
-              </p>
-              {!esCorrecto && <p style={{ color: 'var(--error-text)', margin: '0.25rem 0 0', fontSize: '0.825rem' }}>El reparto debe coincidir exactamente con los totales de la misión.</p>}
-            </div>
-
-            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setSelectedMision(null)}
-              >
-                Cancelar Reparto
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => void handleCompletar()}
-                disabled={!esCorrecto}
-              >
-                Confirmar y Completar Misión
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {misionDetalleReparto && (
-        <div
-          className="usuario-modal-overlay"
-          onClick={() => setMisionDetalleReparto(null)}
-          role="dialog"
-          aria-modal="true"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.75)',
-            backdropFilter: 'blur(6px)',
-            WebkitBackdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '1.25rem',
-            boxSizing: 'border-box',
-          }}
-        >
-          <div
-            className="usuario-modal-content"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              maxWidth: '520px',
-              width: '100%',
-              padding: '1.75rem',
-              borderRadius: 'var(--radius-lg)',
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              boxShadow: '0 20px 45px rgba(0, 0, 0, 0.6)',
-              boxSizing: 'border-box',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.75rem' }}>
-              <div>
-                <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em' }}>
-                  Recompensas Otorgadas
-                </p>
-                <h2 style={{ margin: '0.2rem 0 0', fontSize: '1.4rem' }}>
-                  Misión #{misionDetalleReparto.numMision} (S{misionDetalleReparto.numSesion})
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setMisionDetalleReparto(null)}
-                aria-label="Cerrar"
-                style={{ padding: '0.4rem 0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}
-              >
-                <CloseIcon size={16} />
-              </button>
-            </div>
-            <p style={{ marginTop: 0, marginBottom: '1rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-              {misionDetalleReparto.descripcion}
+      <Modal
+        isOpen={selectedMision !== null}
+        title={`Completar misión #${selectedMision?.numMision ?? ''}`}
+        confirmText={sinParticipantes ? 'Entendido' : 'Completar misión'}
+        type={sinParticipantes ? 'info' : 'confirm'}
+        onConfirm={() => void handleCompletar()}
+        onCancel={() => setSelectedMision(null)}
+      >
+        {selectedMision && (
+          <>
+            <p>
+              La recompensa total ({selectedMision.dineroTotal} de oro y {selectedMision.xpTotal} XP) se reparte
+              en partes iguales entre los participantes de la sesión.
             </p>
-            <div style={{ display: 'grid', gap: '0.6rem' }}>
-              {misionDetalleReparto.recompensas?.map(r => {
-                const pj = personajes.find(p => Number(p.idPersonaje) === Number(r.idPersonaje));
-                const esMio = Number(pj?.idUsuarioJugador) === Number(userId);
+            {participantes === null && <p>Cargando participantes…</p>}
+            {sinParticipantes && (
+              <Alert type="warning" message="La sesión no tiene participantes: no se puede completar la misión." />
+            )}
+            {cantParticipantes > 0 && (
+              <>
+                <p>
+                  <strong>
+                    Cada uno recibe {dineroPorParticipante} de oro y {xpPorParticipante} de XP
+                  </strong>{' '}
+                  ({cantParticipantes} {cantParticipantes === 1 ? 'participante' : 'participantes'}).
+                </p>
+                <ul className="reparto-lista">
+                  {participantes?.map(p => (
+                    <li key={p.idPersonaje} className="reparto-fila">{p.nombre}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={misionDetalleReparto !== null}
+        title={`Reparto de la misión #${misionDetalleReparto?.numMision ?? ''} (S${misionDetalleReparto?.numSesion ?? ''})`}
+        message={misionDetalleReparto?.descripcion}
+        confirmText="Cerrar"
+        type="info"
+        onConfirm={() => setMisionDetalleReparto(null)}
+        onCancel={() => setMisionDetalleReparto(null)}
+      >
+        {misionDetalleReparto && (
+          <>
+            <p>
+              Cada participante recibió{' '}
+              <strong>
+                {misionDetalleReparto.dineroOtorgadoAJugadores} de oro y {misionDetalleReparto.xpOtorgadoJugadores} de XP
+              </strong>.
+            </p>
+            {participantes === null && <p>Cargando participantes…</p>}
+            <ul className="reparto-lista">
+              {participantes?.map(p => {
+                const esMio = personajes.some(pj => Number(pj.idPersonaje) === Number(p.idPersonaje) && Number(pj.idUsuarioJugador) === Number(userId));
                 return (
-                  <div
-                    key={r.idPersonaje}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '0.75rem 1rem',
-                      borderRadius: 'var(--radius-sm)',
-                      background: esMio ? 'rgba(16, 185, 129, 0.1)' : 'var(--bg-card-secondary)',
-                      border: esMio ? '1px solid var(--success-border, #10b981)' : '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    <div>
-                      <strong style={{ color: 'var(--text-h)' }}>
-                        {pj?.nombreFicticio || `Personaje #${r.idPersonaje}`}
-                      </strong>
-                      {esMio && (
-                        <span style={{ marginLeft: '0.5rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--success-text)' }}>
-                          (Tu personaje)
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700 }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--success-text)' }}>
-                        <CoinIcon size={14} /> +${r.dinero}
-                      </span>
-                      <span style={{ color: 'var(--text-muted)' }}>|</span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--accent-text)' }}>
-                        <ZapIcon size={14} /> +{r.xp} XP
-                      </span>
-                    </div>
-                  </div>
+                  <li key={p.idPersonaje} className={esMio ? 'reparto-fila reparto-fila-propia' : 'reparto-fila'}>
+                    <span>{p.nombre}{esMio && ' (Tu personaje)'}</span>
+                    <span className="reparto-montos">
+                      <span className="monto-oro"><CoinIcon size={14} /> +${misionDetalleReparto.dineroOtorgadoAJugadores}</span>
+                      <span className="monto-separador">|</span>
+                      <span className="monto-xp"><ZapIcon size={14} /> +{misionDetalleReparto.xpOtorgadoJugadores} XP</span>
+                    </span>
+                  </li>
                 );
               })}
-            </div>
-            <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ minWidth: '110px' }}
-                onClick={() => setMisionDetalleReparto(null)}
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </ul>
+          </>
+        )}
+      </Modal>
 
       <Modal
         isOpen={misionAEliminar !== null}

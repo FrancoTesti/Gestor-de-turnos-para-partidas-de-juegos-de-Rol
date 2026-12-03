@@ -410,14 +410,8 @@ test('sesión, rechaza suma distinta al total y sesión concurrente', async () =
   const concurrent = await request(`/sesiones/${ids.game}/3/jugar`, 'POST', { idPersonajes: [ids.character] });
   assert.equal(concurrent.status, 409); // rechaza porque la sesión 2 está en curso
 
-  // Suma distinta
-  const badRewards = { recompensas: [{ idPersonaje: ids.character, dinero: 5, xp: 20 }] };
-  const badReq = await request(`/misiones/${ids.game}/2/1/completar`, 'POST', badRewards);
-  assert.equal(badReq.status, 409);
-
-  // Limpieza y completar bien
-  const goodRewards = { recompensas: [{ idPersonaje: ids.character, dinero: 10, xp: 20 }] };
-  assert.equal((await request(`/misiones/${ids.game}/2/1/completar`, 'POST', goodRewards)).status, 200);
+  // Completar: el reparto se deriva de los totales de la misión
+  assert.equal((await request(`/misiones/${ids.game}/2/1/completar`, 'POST')).status, 200);
   assert.equal((await request(`/sesiones/${ids.game}/2/finalizar`, 'POST')).status, 200);
   assert.equal((await request(`/sesiones/${ids.game}/3`, 'DELETE')).status, 204);
 });
@@ -429,11 +423,19 @@ test('sesión, misión, recompensas una sola vez, cierre y karma una sola vez', 
   assert.equal((await request(`${session}/jugar`, 'POST', { idPersonajes: [ids.character, ids.otherCharacter] })).status, 200);
   assert.equal((await request(`${session}/finalizar`, 'POST')).status, 409);
   const path = `/misiones/${ids.game}/1/1/completar`;
-  const rewards = { recompensas: [{ idPersonaje: ids.character, dinero: 10, xp: 20 }] };
-  assert.equal((await request(path, 'POST', rewards, playerCookie)).status, 403);
-  const results = await Promise.all([request(path, 'POST', rewards), request(path, 'POST', rewards)]);
+  assert.equal((await request(path, 'POST', undefined, playerCookie)).status, 403);
+  const results = await Promise.all([request(path, 'POST'), request(path, 'POST')]);
   assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
-  const p = await orm.em.fork().findOneOrFail(Personaje, { idPersonaje: ids.character }); assert.equal(p.dinero, 110); assert.equal(p.xp, 20);
+  // 2 participantes: 10 de oro y 20 de XP se reparten en partes iguales (5 y 10 cada uno)
+  const fork = orm.em.fork();
+  const character = await fork.findOneOrFail(Personaje, { idPersonaje: ids.character });
+  assert.equal(character.dinero, 105);
+  assert.equal(character.xp, 10);
+  const other = await fork.findOneOrFail(Personaje, { idPersonaje: ids.otherCharacter });
+  assert.equal(other.xp, 10);
+  const mission = (await request(path.replace('/completar', ''))).body;
+  assert.equal(mission.dineroOtorgadoAJugadores, 5);
+  assert.equal(mission.xpOtorgadoJugadores, 10);
   assert.equal((await request(`${session}/finalizar`, 'POST')).status, 200);
   assert.equal((await request(`${session}/calificar`, 'POST', { valor: 1 }, playerCookie)).status, 200);
   assert.equal((await request(`${session}/calificar`, 'POST', { valor: 1 }, playerCookie)).status, 409);

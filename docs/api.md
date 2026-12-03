@@ -90,7 +90,10 @@ Las clases y tiendas están disponibles para lectura para todo usuario autentica
   omite `asistenciaGrupoGrande`, vuelve a `0`. Devuelve la misión actualizada. **409** si la misión está completada o la sesión finalizada.
 - `DELETE /misiones/:idPartida/:numSesion/:numMision` — devuelve **204** sin cuerpo. Solo si sigue pendiente y la sesión no finalizó.
 - `POST /misiones/:idPartida/:numSesion/:numMision/completar` —
-  recibe `{ "recompensas": [{ "idPersonaje": 1, "dinero": 100, "xp": 50 }] }`.
+  sin cuerpo. Reparte `dineroTotal` y `xpTotal` en partes iguales (parte entera) entre los
+  participantes de la sesión y guarda el monto por jugador en `dineroOtorgadoAJugadores` /
+  `xpOtorgadoJugadores`. Responde 409 si la sesión no está en curso, la misión ya se completó o
+  no hay participantes.
   Devuelve la misión actualizada.
   Acredita a cada participante y marca la misión completada en **una sola transacción**.
   **400** si hay personajes repetidos. **409** si la misión ya estaba completada, si la sesión no está en curso, si hay personajes ajenos a la sesión, o si las sumas no coinciden con `dineroTotal` y `xpTotal`.

@@ -41,7 +41,7 @@ Compra, venta y movimientos usan transacciones y bloqueos de filas. Las pruebas 
 
 Sesión: `0 = planificada`, `1 = en curso`, `2 = finalizada`. Crear y editar planifica; **Iniciar sesión** fija la asistencia. Solo se admite una sesión en curso por partida, sin personajes ajenos ni dos personajes del mismo jugador. Después de comenzar no se borra el historial.
 
-El anfitrión crea misiones con dinero y XP totales. Al completarlas distribuye esos totales explícitamente entre participantes de la sesión. La suma debe coincidir exactamente; se pueden asignar ceros a participantes. No se inventó una fórmula automática de reparto o subida de nivel. `asistenciaGrupoGrande` se conserva como dato, sin aplicar multiplicadores no definidos por el grupo.
+El anfitrión crea misiones con dinero y XP totales. Al completarlas, los totales se reparten en partes iguales (parte entera) entre los participantes de la sesión: el reparto es derivable de la misión, que es entidad débil de la sesión, así que no se guarda aparte. El monto por jugador queda en `dineroOtorgadoAJugadores` y `xpOtorgadoJugadores`. No se inventó una fórmula de subida de nivel. `asistenciaGrupoGrande` se conserva como dato, sin aplicar multiplicadores no definidos por el grupo.
 
 Completar marca la misión y acredita recompensas en una única transacción. No puede repetirse, incluso con solicitudes simultáneas. Para finalizar la sesión no deben quedar misiones pendientes. Las misiones completadas no se editan ni borran.
 

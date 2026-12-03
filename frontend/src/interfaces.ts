@@ -40,11 +40,11 @@ export interface Mision {
   descripcion: string;
   dineroTotal: number;
   xpTotal: number;
+  // Monto que recibió CADA participante al completarse (reparto en partes iguales).
   xpOtorgadoJugadores: number;
   dineroOtorgadoAJugadores: number;
   asistenciaGrupoGrande: number;
   estado: boolean;          // true = completada
-  recompensas?: { idPersonaje: number; dinero: number; xp: number }[];
 }
 
 export interface Clase {

@@ -12,7 +12,7 @@ async function crearPersonaje(page: Page, base: CatalogoBase, nombre: string) {
   return (await respuesta.json()).idPersonaje as number;
 }
 
-test('el servidor rechaza reparto incorrecto, doble calificación y segunda sesión en curso', async ({ page, browser }) => {
+test('el servidor rechaza completar dos veces una misión, doble calificación y segunda sesión en curso', async ({ page, browser }) => {
   await registrar(page, 'host_rechazos');
   await ingresar(page, 'host_rechazos');
   const base = await crearCatalogoBase(page, 'rechazos');
@@ -38,32 +38,22 @@ test('el servidor rechaza reparto incorrecto, doble calificación y segunda sesi
     });
     expect(mision.status()).toBe(201);
 
-    // En la interfaz, un reparto que no coincide con los totales mantiene el botón deshabilitado.
+    // La interfaz muestra el reparto derivado (partes iguales) antes de confirmar; cancelar no completa nada.
     await page.goto('/missions');
     const filaMision = page.getByRole('row').filter({ hasText: 'Misión de rechazos' });
-    await filaMision.getByRole('button', { name: 'Repartir' }).click();
-    await page.getByLabel(/^\$\$:/).fill('10');
-    await page.getByLabel(/^XP:/).fill('50');
-    await expect(page.getByRole('button', { name: 'Confirmar y Completar Misión', exact: true })).toBeDisabled();
-    await expect(page.getByText(/debe coincidir/i)).toBeVisible();
+    await filaMision.getByRole('button', { name: 'Completar', exact: true }).click();
+    await expect(page.getByText(/Cada uno recibe 100 de oro y 50 de XP/)).toBeVisible();
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(filaMision).toContainText('Pendiente');
 
-    const repartoIncorrecto = await page.request.post(`/api/misiones/${base.idPartida}/1/1/completar`, {
-      data: { recompensas: [{ idPersonaje, dinero: 10, xp: 50 }] },
-    });
-    // El backend responde 409 cuando el reparto no coincide con los totales de la misión.
-    expect(repartoIncorrecto.status()).toBe(409);
-    expect(await repartoIncorrecto.json()).toMatchObject({ message: expect.stringMatching(/coincidir exactamente/i) });
-
-    const repartoCorrecto = await page.request.post(`/api/misiones/${base.idPartida}/1/1/completar`, {
-      data: { recompensas: [{ idPersonaje, dinero: 100, xp: 50 }] },
-    });
-    expect(repartoCorrecto.status(), await repartoCorrecto.text()).toBe(200);
+    // Completar no lleva cuerpo: el backend reparte en partes iguales entre los participantes.
+    const completar = await page.request.post(`/api/misiones/${base.idPartida}/1/1/completar`);
+    expect(completar.status(), await completar.text()).toBe(200);
+    expect(await completar.json()).toMatchObject({ estado: true, dineroOtorgadoAJugadores: 100, xpOtorgadoJugadores: 50 });
 
     // No se puede completar dos veces la misma misión.
-    const repetido = await page.request.post(`/api/misiones/${base.idPartida}/1/1/completar`, {
-      data: { recompensas: [{ idPersonaje, dinero: 100, xp: 50 }] },
-    });
-    expect([400, 409]).toContain(repetido.status());
+    const repetido = await page.request.post(`/api/misiones/${base.idPartida}/1/1/completar`);
+    expect(repetido.status()).toBe(409);
 
     const finalizar = await page.request.post(`/api/sesiones/${base.idPartida}/1/finalizar`);
     expect(finalizar.status(), await finalizar.text()).toBe(200);

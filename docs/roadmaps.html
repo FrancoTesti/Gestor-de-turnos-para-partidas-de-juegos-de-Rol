@@ -665,24 +665,24 @@ import { getMissions, createMission, updateMission, deleteMission, completeMissi
       <p class="file"><code>handleCompletar</code> (línea 228) → <code>completeMission(game, session, mission, recompensas)</code> (<code>mission.service.ts:14</code>) → <code>POST /misiones/:game/:number/:mission/completar</code> con body <code>{ recompensas }</code> → <code>game.routes.ts:39</code> → <code>service.completeMission</code>.</p></li>
     <li><span class="layer">Servicio · transacción</span><h4><code>completeMission</code> (líneas 140-164)</h4>
 <figure class="src"><figcaption>src/services/game.service.ts:145-163 (resumen)</figcaption>
-<pre><code>const m = await tx.findOne(Mision, { sesion, numMision: mission }, lock);          // FOR UPDATE
-conflict(sesion.estadoSesion !== 1 || m.estado, 'La sesión debe estar en curso y la misión pendiente');
+<pre><code>const mission = await tx.findOne(Mision, { sesion, numMision: missionNumber }, lock);   // FOR UPDATE
+conflict(sesion.estadoSesion !== 1 || mission.estado, 'La sesión debe estar en curso y la misión pendiente');
 const attendees = await tx.find(PersonajeSesion, { sesion });
-const ids = new Set(attendees.map(a =&gt; a.personaje.idPersonaje));
-conflict(data.recompensas.some(r =&gt; !ids.has(r.idPersonaje)), 'Solo los participantes…');
-const money = data.recompensas.reduce((n, r) =&gt; n + r.dinero, 0);
-const xp    = data.recompensas.reduce((n, r) =&gt; n + r.xp, 0);
-conflict(money !== m.dineroTotal || xp !== m.xpTotal, 'El reparto debe coincidir exactamente…');
-const sortedRewards = [...data.recompensas].sort((a, b) =&gt; a.idPersonaje - b.idPersonaje);
-for (const reward of sortedRewards) {
-  const p = await tx.findOneOrFail(Personaje, { idPersonaje: reward.idPersonaje }, lock);
-  conflict(p.dinero + reward.dinero &gt; 2147483647 || p.xp + reward.xp &gt; 2147483647, '…límite de almacenamiento');
-  p.dinero += reward.dinero; p.xp += reward.xp;
+const characters = await tx.find(Personaje,
+  { idPersonaje: { $in: attendees.map(a =&gt; a.personaje.idPersonaje) } },
+  { ...lock, orderBy: { idPersonaje: 'asc' } });                                     // 1 consulta, sin N+1
+conflict(characters.length === 0, 'La sesión no tiene participantes…');
+const moneyPerCharacter = Math.floor(mission.dineroTotal / characters.length);   // reparto derivado
+const xpPerCharacter = Math.floor(mission.xpTotal / characters.length);
+for (const character of characters) {
+  conflict(character.dinero + moneyPerCharacter &gt; MAX_INT || character.xp + xpPerCharacter &gt; MAX_INT, '…límite');
+  character.dinero += moneyPerCharacter; character.xp += xpPerCharacter;
 }
-m.descripcion = `${cleanDesc}\n&lt;!--RECOMPENSAS:${JSON.stringify(sortedRewards)}--&gt;`;   // guarda el reparto
-m.estado = true; m.dineroOtorgadoAJugadores = money; m.xpOtorgadoJugadores = xp;
+mission.estado = true;
+mission.dineroOtorgadoAJugadores = moneyPerCharacter;   // atributo derivado: monto por jugador
+mission.xpOtorgadoJugadores = xpPerCharacter;
 await tx.flush();</code></pre></figure>
-      <p class="file">Puntos para remarcar: (a) el esquema <code>rewardSchema</code> (línea 23) ya rechaza personajes repetidos con <code>.refine(… new Set(…).size === …)</code>; (b) <b>el orden</b>: los personajes se bloquean ordenados por id para evitar <i>deadlocks</i> entre dos transacciones; (c) el chequeo contra 2.147.483.647 evita un desborde del <code>integer</code> de PostgreSQL, que terminaría en un 500; (d) todo ocurre en una transacción: si cualquier regla falla, no se acredita nada; (e) el reparto queda registrado dentro de la descripción de la misión como un comentario <code>&lt;!--RECOMPENSAS:[…]--&gt;</code> (línea 161), que <code>REWARDS_MARKER_REGEX</code> (línea 31) vuelve a leer para mostrarle a cada jugador lo que cobró.</p></li>
+      <p class="file">Puntos para remarcar: (a) la misión es entidad débil de la sesión (su clave incluye la de la sesión; en el ORM, <code>Sesion.misiones</code> es <code>@OneToMany</code>), así que su recompensa queda identificada por la clave de la misión y el reparto es derivable: total / participantes, sin tablas ni datos extra; (b) <b>el orden</b>: los personajes se bloquean ordenados por id en una sola consulta para evitar <i>deadlocks</i> y el N+1; (c) el chequeo contra 2.147.483.647 evita un desborde del <code>integer</code> de PostgreSQL; (d) todo ocurre en una transacción: si cualquier regla falla, no se acredita nada. Antes el reparto se guardaba como JSON en un comentario HTML dentro de la descripción; se eliminó porque era falsificable y no tenía integridad referencial.</p></li>
   </ol>
   <div class="say"><b class="t">Qué contarle al profesor</b>
     <ul>

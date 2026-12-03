@@ -109,13 +109,13 @@ test('dos usuarios completan juego, recompensas, karma y comercio con inventario
     await host.getByRole('button', { name: 'Crear Misión', exact: true }).click();
     await expect(host.getByRole('status')).toContainText('Misión creada');
     const missionRow = host.getByRole('row').filter({ hasText: 'Rescatar al mercader' });
-    await missionRow.getByRole('button', { name: 'Repartir' }).click();
-    await host.getByLabel(/^\$\$:/).fill('100');
-    await host.getByLabel(/^XP:/).fill('50');
-    await host.getByRole('button', { name: 'Confirmar y Completar Misión', exact: true }).click();
+    await missionRow.getByRole('button', { name: 'Completar', exact: true }).click();
+    // Un solo participante: recibe el total (100 / 1 y 50 / 1).
+    await expect(host.getByText(/Cada uno recibe 100 de oro y 50 de XP/)).toBeVisible();
+    await host.getByRole('button', { name: 'Completar misión', exact: true }).click();
     await expect(host.getByRole('status')).toContainText('Misión completada');
     await expect(missionRow).toContainText('Completada');
-    await expect(host.getByRole('button', { name: 'Confirmar y Completar Misión', exact: true })).toHaveCount(0);
+    await expect(host.getByRole('button', { name: 'Completar misión', exact: true })).toHaveCount(0);
 
     await player.reload();
     const stats = player.locator('.personaje-card').filter({ hasText: 'Arwen E2E' });

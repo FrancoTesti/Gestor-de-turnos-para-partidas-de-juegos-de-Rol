@@ -227,7 +227,7 @@ rama `renzo/semana-17-23`.
 | --- | --- |
 | Recorrido responsive en 375, 768 y 1280 px | `e2e/responsive.spec.ts`: 12 pantallas privadas × 3 anchos + login y registro en 375, con 38 capturas |
 | Revisión de accesibilidad | `e2e/accesibilidad.spec.ts`: axe-core con WCAG 2.0 A/AA en 13 pantallas, sin violaciones graves |
-| Recorridos negativos | `e2e/rechazos.spec.ts`: reparto con suma incorrecta, segunda sesión en curso, misión repetida, autocalificación y doble calificación |
+| Recorridos negativos | `e2e/rechazos.spec.ts`: misión sin participantes o ya completada, segunda sesión en curso, misión repetida, autocalificación y doble calificación |
 | Plantilla de PR | `.github/pull_request_template.md` con la lista de verificación que incluye el run de Actions en verde |
 | Cobertura de pruebas | `npm run test:coverage` en backend y frontend, con umbrales publicados como artefacto en Actions |
 | Verificador de enlaces | `npm run docs:check` recorre los `.md` y falla si un enlace relativo quedó roto |

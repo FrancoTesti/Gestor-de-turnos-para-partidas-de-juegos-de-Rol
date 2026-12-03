@@ -1,4 +1,4 @@
-import { EntityManager, LockMode, NotFoundError } from '@mikro-orm/core';
+import { EntityManager, LockMode } from '@mikro-orm/core';
 import { z } from 'zod';
 import { Sesion } from '../entities/Session.entity';
 import { Mision } from '../entities/Mission.entity';
@@ -14,13 +14,10 @@ import { HttpError, hostedGame, ownedCharacter, idSchema } from '../security/aut
 import { saleRange } from './sale.rules';
 
 /**
- * Nota respecto al modelado de recompensas de misión:
- * El diagrama entidad-relación (DER) oficial provisto por la cátedra no define una entidad separada
- * para 'Recompensa', sino que los premios en dinero y XP de las misiones se distribuyen directamente
- * a los personajes participantes (impactando en 'personaje.dinero' y 'personaje.xp') y registrando los
- * acumulados 'dineroOtorgadoAJugadores' y 'xpOtorgadoJugadores' en la tabla 'misiones'.
- * Para preservar el detalle por personaje sin alterar las tablas de la BD fijadas por la consigna,
- * se almacena el desglose de reparto de forma estructurada en la misión.
+ * Recompensas de misión: la misión es entidad débil de la sesión, así que su recompensa queda
+ * identificada por la clave de la misión (dineroTotal / xpTotal). El reparto es derivable: cada
+ * participante de la sesión recibe la parte entera de total / participantes, que se guarda en los
+ * atributos derivados dineroOtorgadoAJugadores / xpOtorgadoJugadores (monto por jugador).
  */
 
 const MAX_INT = 2147483647; // máximo de una columna INTEGER de PostgreSQL
@@ -54,13 +51,6 @@ export const participationSchema = z.object({
   idPersonajes: z.array(idSchema).min(1).max(1000).refine(sinRepetidos, 'Hay personajes repetidos'),
 }).strict();
 
-const rewardItemSchema = z.object({ idPersonaje: idSchema, dinero: amount, xp: amount }).strict();
-export const rewardSchema = z.object({
-  recompensas: z.array(rewardItemSchema).min(1).max(1000).refine(
-    (rewards) => sinRepetidos(rewards.map((reward) => reward.idPersonaje)),
-    'Hay personajes repetidos',
-  ),
-}).strict();
 
 export const saleSchema = z.object({ idPersonaje: idSchema, idTienda: idSchema, precio: amount.optional() }).strict();
 
@@ -81,30 +71,18 @@ export const sessionDTO = (session: Sesion) => ({
   estadoSesion: session.estadoSesion,
 });
 
-const REWARDS_MARKER_REGEX = /\n<!--RECOMPENSAS:(.*?)-->$/s;
 export const missionDTO = (mission: Mision) => {
-  const match = typeof mission.descripcion === 'string' ? mission.descripcion.match(REWARDS_MARKER_REGEX) : null;
-  let recompensas: { idPersonaje: number; dinero: number; xp: number }[] | undefined;
-  if (match) {
-    try {
-      recompensas = JSON.parse(match[1]);
-    } catch {
-      /* ignore */
-    }
-  }
-  const descripcion = match ? mission.descripcion.replace(REWARDS_MARKER_REGEX, '') : mission.descripcion;
   return {
     idPartida: mission.sesion.partida.idPartida,
     numSesion: mission.sesion.numSesion,
     numMision: mission.numMision,
-    descripcion,
+    descripcion: mission.descripcion,
     dineroTotal: mission.dineroTotal,
     xpTotal: mission.xpTotal,
     dineroOtorgadoAJugadores: mission.dineroOtorgadoAJugadores,
     xpOtorgadoJugadores: mission.xpOtorgadoJugadores,
     asistenciaGrupoGrande: mission.asistenciaGrupoGrande,
     estado: mission.estado,
-    ...(recompensas ? { recompensas } : {}),
   };
 };
 
@@ -251,8 +229,7 @@ export class JuegoService {
     });
   }
 
-  async completeMission(user: number, game: number, number: number, missionNumber: number, body: unknown) {
-    const data = rewardSchema.parse(body);
+  async completeMission(user: number, game: number, number: number, missionNumber: number) {
     return this.em.transactional(async (tx) => {
       await hostedGame(tx, game, user);
       const sesion = await this.session(tx, game, number);
@@ -260,46 +237,31 @@ export class JuegoService {
       if (!mission) throw new HttpError(404, 'Misión no encontrada');
       conflict(sesion.estadoSesion !== 1 || mission.estado, 'La sesión debe estar en curso y la misión pendiente');
 
+      // Una sola consulta trae y bloquea a todos los participantes, en orden ascendente de id
+      // (igual que en play()) para que dos transacciones no se crucen.
       const attendees = await tx.find(PersonajeSesion, { sesion });
-      const attendeeIds = new Set(attendees.map((attendance) => attendance.personaje.idPersonaje));
-      conflict(
-        data.recompensas.some((reward) => !attendeeIds.has(reward.idPersonaje)),
-        'Solo los participantes de la sesión pueden recibir recompensas',
-      );
-
-      const money = data.recompensas.reduce((total, reward) => total + reward.dinero, 0);
-      const xp = data.recompensas.reduce((total, reward) => total + reward.xp, 0);
-      conflict(
-        money !== mission.dineroTotal || xp !== mission.xpTotal,
-        'El reparto debe coincidir exactamente con el dinero y XP de la misión',
-      );
-
-      // Una sola consulta trae y bloquea a todos los personajes premiados (antes: una consulta por personaje).
-      // Se bloquean en orden ascendente de id, igual que en play(), para que dos transacciones no se crucen.
-      const sortedRewards = [...data.recompensas].sort((a, b) => a.idPersonaje - b.idPersonaje);
       const characters = await tx.find(
         Personaje,
-        { idPersonaje: { $in: sortedRewards.map((reward) => reward.idPersonaje) } },
+        { idPersonaje: { $in: attendees.map((attendance) => attendance.personaje.idPersonaje) } },
         { ...lock, orderBy: { idPersonaje: 'asc' } },
       );
-      const charactersById = new Map(characters.map((character) => [character.idPersonaje, character]));
+      conflict(characters.length === 0, 'La sesión no tiene participantes para recibir la recompensa');
 
-      for (const reward of sortedRewards) {
-        const character = charactersById.get(reward.idPersonaje);
-        if (!character) throw NotFoundError.findOneFailed('Personaje', { idPersonaje: reward.idPersonaje });
+      // Reparto derivado: partes iguales (entero) entre los participantes de la sesión.
+      const moneyPerCharacter = Math.floor(mission.dineroTotal / characters.length);
+      const xpPerCharacter = Math.floor(mission.xpTotal / characters.length);
+      for (const character of characters) {
         conflict(
-          character.dinero + reward.dinero > MAX_INT || character.xp + reward.xp > MAX_INT,
+          character.dinero + moneyPerCharacter > MAX_INT || character.xp + xpPerCharacter > MAX_INT,
           'La recompensa excede el límite de almacenamiento',
         );
-        character.dinero += reward.dinero;
-        character.xp += reward.xp;
+        character.dinero += moneyPerCharacter;
+        character.xp += xpPerCharacter;
       }
 
-      const cleanDescription = mission.descripcion.replace(REWARDS_MARKER_REGEX, '');
-      mission.descripcion = `${cleanDescription}\n<!--RECOMPENSAS:${JSON.stringify(sortedRewards)}-->`;
       mission.estado = true;
-      mission.dineroOtorgadoAJugadores = money;
-      mission.xpOtorgadoJugadores = xp;
+      mission.dineroOtorgadoAJugadores = moneyPerCharacter;
+      mission.xpOtorgadoJugadores = xpPerCharacter;
       await tx.flush();
       return missionDTO(mission);
     });
