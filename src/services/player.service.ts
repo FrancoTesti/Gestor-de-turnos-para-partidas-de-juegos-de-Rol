@@ -36,12 +36,18 @@ export class JugadorService {
   async getAll(): Promise<JugadorPublicoDTO[]> {
     // populate: ['usuario'] le dice a MikroORM que también cargue los datos del Usuario asociado
     const jugadores = await this.em.find(Jugador, {}, { populate: ['usuario'] });
-    return jugadores.filter((j) => !!j.usuario).map((j) => this.toPublicPlayer(j));
+    return jugadores
+      .filter((jugador) => !!jugador.usuario)
+      .map((jugador) => this.toPublicPlayer(jugador));
   }
 
   // busca un jugador por el idUsuario (que es su clave primaria)
   async getById(idUsuario: number): Promise<JugadorPublicoDTO | null> {
-    const jugador = await this.em.findOne(Jugador, idUsuario as any, { populate: ['usuario'] });
+    const jugador = await this.em.findOne(
+      Jugador,
+      { usuario: { idUsuario } },
+      { populate: ['usuario'] },
+    );
     return jugador ? this.toPublicPlayer(jugador) : null;
   }
 
@@ -54,14 +60,16 @@ export class JugadorService {
     }
 
     // regla 2: no puede registrarse dos veces como Jugador
-    const jugadorExistente = await this.em.findOne(Jugador, data.idUsuario as any);
+    const jugadorExistente = await this.em.findOne(Jugador, {
+      usuario: { idUsuario: data.idUsuario },
+    });
     if (jugadorExistente) {
       throw new JugadorYaExisteError(data.idUsuario);
     }
 
     // creo el Jugador vinculado al Usuario encontrado
     const jugador = this.em.create(Jugador, {
-      usuario,           // la relacion OneToOne con el objeto Usuario completo
+      usuario, // la relacion OneToOne con el objeto Usuario completo
       estado: data.estado,
     });
 
@@ -70,8 +78,15 @@ export class JugadorService {
   }
 
   // actualiza el estado de un Jugador existente
-  async updatePlayer(idUsuario: number, data: ActualizarJugadorDTO): Promise<JugadorPublicoDTO | null> {
-    const jugador = await this.em.findOne(Jugador, idUsuario as any, { populate: ['usuario'] });
+  async updatePlayer(
+    idUsuario: number,
+    data: ActualizarJugadorDTO,
+  ): Promise<JugadorPublicoDTO | null> {
+    const jugador = await this.em.findOne(
+      Jugador,
+      { usuario: { idUsuario } },
+      { populate: ['usuario'] },
+    );
     if (!jugador) return null;
 
     // assign actualiza solo los campos que vienen en data (Partial)
@@ -82,7 +97,7 @@ export class JugadorService {
 
   // quita el rol de Jugador a un Usuario (no borra el Usuario, solo la fila de jugadores)
   async deletePlayer(idUsuario: number): Promise<boolean> {
-    const jugador = await this.em.findOne(Jugador, idUsuario as any);
+    const jugador = await this.em.findOne(Jugador, { usuario: { idUsuario } });
     if (!jugador) return false;
 
     await this.em.removeAndFlush(jugador);
@@ -90,14 +105,14 @@ export class JugadorService {
   }
 
   // convierte la entidad interna al DTO público (sin datos sensibles)
-  private toPublicPlayer(j: Jugador): JugadorPublicoDTO {
+  private toPublicPlayer(jugador: Jugador): JugadorPublicoDTO {
     return {
-      idUsuario: j.usuario.idUsuario,
-      estado: j.estado,
+      idUsuario: jugador.usuario.idUsuario,
+      estado: jugador.estado,
       // datos del Usuario asociado para mostrar en el frontend
-      nombreUsuario: j.usuario.nombreUsuario,
-      nickname: j.usuario.nickname,
-      imagen: j.usuario.imagen,
+      nombreUsuario: jugador.usuario.nombreUsuario,
+      nickname: jugador.usuario.nickname,
+      imagen: jugador.usuario.imagen,
     };
   }
 }

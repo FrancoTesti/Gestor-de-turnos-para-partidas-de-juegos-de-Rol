@@ -12,7 +12,9 @@ export interface CreateCharacterData {
   contrasenaPartida?: string;
 }
 
-export type UpdateCharacterData = Partial<Pick<CreateCharacterData, 'nombreFicticio' | 'raza' | 'idClase'>>;
+export type UpdateCharacterData = Partial<
+  Pick<CreateCharacterData, 'nombreFicticio' | 'raza' | 'idClase'>
+>;
 
 export async function getCharacters(idClase?: number): Promise<Personaje[]> {
   const path = idClase ? `${PERSONAJES_URL}?idClase=${idClase}` : PERSONAJES_URL;

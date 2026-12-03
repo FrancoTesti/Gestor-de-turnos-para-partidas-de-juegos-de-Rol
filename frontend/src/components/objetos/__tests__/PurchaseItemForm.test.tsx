@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { CompraObjetoFormulario } from '../PurchaseItemForm';
+import { PurchaseItemForm } from '../PurchaseItemForm';
 import type { Personaje } from '../../../interfaces';
 import type { ItemPublic } from '../../../services/item.service';
 
@@ -30,12 +30,12 @@ const personaje: Personaje = {
   idPartida: 1,
 };
 
-describe('CompraObjetoFormulario', () => {
+describe('PurchaseItemForm', () => {
   it('muestra saldo actual y proyectado y envía compra al confirmar', async () => {
     const onComprar = vi.fn().mockResolvedValue(undefined);
 
     const { container } = render(
-      <CompraObjetoFormulario
+      <PurchaseItemForm
         objeto={objeto}
         personajes={[personaje]}
         onComprar={onComprar}
@@ -47,7 +47,9 @@ describe('CompraObjetoFormulario', () => {
     expect(container.textContent).toContain('Saldo después de la compra: $60');
 
     fireEvent.change(screen.getByLabelText('Número de inventario'), { target: { value: '2' } });
-    fireEvent.change(screen.getByLabelText('Posición en el inventario'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Posición en el inventario'), {
+      target: { value: '3' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar compra' }));
 
     await waitFor(() => {
@@ -58,7 +60,7 @@ describe('CompraObjetoFormulario', () => {
   it('deshabilita el botón y muestra advertencia cuando el saldo es insuficiente', () => {
     const personajePobre = { ...personaje, dinero: 10 };
     render(
-      <CompraObjetoFormulario
+      <PurchaseItemForm
         objeto={objeto}
         personajes={[personajePobre]}
         onComprar={() => undefined}
@@ -72,7 +74,7 @@ describe('CompraObjetoFormulario', () => {
 
   it('impide comprar cuando no hay personajes', () => {
     render(
-      <CompraObjetoFormulario
+      <PurchaseItemForm
         objeto={objeto}
         personajes={[]}
         onComprar={() => undefined}
@@ -87,7 +89,7 @@ describe('CompraObjetoFormulario', () => {
   it('deshabilita el botón y muestra advertencia cuando el nivel del personaje es inferior al del objeto', () => {
     const objetoAltoNivel = { ...objeto, nivelObjeto: 5 };
     render(
-      <CompraObjetoFormulario
+      <PurchaseItemForm
         objeto={objetoAltoNivel}
         personajes={[personaje]}
         onComprar={() => undefined}

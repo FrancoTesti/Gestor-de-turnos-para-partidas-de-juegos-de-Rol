@@ -24,7 +24,9 @@ export class UsuarioService {
   private repo: UsuarioRepository;
   // Límite privado con validación (Demuestra la teoría de Clases y Setters)
   #limiteResultados = 100;
-  get limite() { return this.#limiteResultados; }
+  get limite() {
+    return this.#limiteResultados;
+  }
   set limite(valor: number) {
     if (valor <= 0) throw new Error('El límite debe ser un número positivo mayor a 0');
     this.#limiteResultados = valor;
@@ -47,12 +49,15 @@ export class UsuarioService {
 
   // Aplica la regla del nickname, manda a crearlo y lo guarda
   async createUser(data: CrearUsuarioDTO): Promise<UsuarioPublicoDTO> {
-    await this.checkNicknameAvailable(data.nickname); 
+    await this.checkNicknameAvailable(data.nickname);
     const usuario = this.repo.create({ ...data, contrasena: await hashPassword(data.contrasena) });
     try {
       await this.repo.saveChanges();
     } catch (error) {
-      if (error instanceof UniqueConstraintViolationException || (error as { code?: string }).code === '23505') {
+      if (
+        error instanceof UniqueConstraintViolationException ||
+        (error as { code?: string }).code === '23505'
+      ) {
         throw new NicknameEnUsoError();
       }
       throw error;
@@ -67,11 +72,18 @@ export class UsuarioService {
     if (data.nickname !== undefined) {
       await this.checkNicknameAvailable(data.nickname, id);
     }
-    this.repo.assign(usuario, { ...data, ...(data.contrasena !== undefined ? { contrasena: await hashPassword(data.contrasena) } : {}) });
+    const cambios: Partial<Usuario> = { ...data };
+    if (data.contrasena !== undefined) {
+      cambios.contrasena = await hashPassword(data.contrasena);
+    }
+    this.repo.assign(usuario, cambios);
     try {
       await this.repo.saveChanges();
     } catch (error) {
-      if (error instanceof UniqueConstraintViolationException || (error as { code?: string }).code === '23505') {
+      if (
+        error instanceof UniqueConstraintViolationException ||
+        (error as { code?: string }).code === '23505'
+      ) {
         throw new NicknameEnUsoError();
       }
       throw error;
@@ -97,7 +109,12 @@ export class UsuarioService {
 
   // Filtra los datos sensibles (como la contraseña) antes de mandarlos al controlador
   private toPublicUser(usuario: Usuario): UsuarioPublicoDTO {
-    return { idUsuario: usuario.idUsuario, nombreUsuario: usuario.nombreUsuario, imagen: usuario.imagen, nickname: usuario.nickname };
+    return {
+      idUsuario: usuario.idUsuario,
+      nombreUsuario: usuario.nombreUsuario,
+      imagen: usuario.imagen,
+      nickname: usuario.nickname,
+    };
   }
 }
 

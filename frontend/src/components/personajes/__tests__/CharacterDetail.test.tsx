@@ -1,10 +1,10 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
-import { PersonajeDetalle } from '../CharacterDetail';
+import { CharacterDetail } from '../CharacterDetail';
 import type { Personaje, Clase } from '../../../interfaces';
 
-describe('PersonajeDetalle', () => {
+describe('CharacterDetail', () => {
   const personajeMock: Personaje = {
     idPersonaje: 1,
     nombreFicticio: 'Thorin Escudo de Roble',
@@ -27,8 +27,8 @@ describe('PersonajeDetalle', () => {
   it('muestra los datos completos del personaje y botón "Ver inventarios"', () => {
     render(
       <MemoryRouter>
-        <PersonajeDetalle personaje={personajeMock} clases={clasesMock} />
-      </MemoryRouter>
+        <CharacterDetail personaje={personajeMock} clases={clasesMock} />
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Thorin Escudo de Roble')).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('PersonajeDetalle', () => {
     expect(linkInventarios).toHaveClass('btn-emerald');
     expect(linkInventarios).toHaveAttribute(
       'href',
-      '/inventory?personaje=Thorin%20Escudo%20de%20Roble'
+      '/inventory?personaje=Thorin%20Escudo%20de%20Roble',
     );
   });
 
@@ -51,8 +51,8 @@ describe('PersonajeDetalle', () => {
     const onEditarMock = vi.fn();
     render(
       <MemoryRouter>
-        <PersonajeDetalle personaje={personajeMock} onEditar={onEditarMock} />
-      </MemoryRouter>
+        <CharacterDetail personaje={personajeMock} onEditar={onEditarMock} />
+      </MemoryRouter>,
     );
 
     const btnEditar = screen.getByRole('button', { name: /editar este personaje/i });
@@ -62,13 +62,13 @@ describe('PersonajeDetalle', () => {
   });
 
   it('funciona correctamente fuera de un Router renderizando enlace estándar', () => {
-    render(<PersonajeDetalle personaje={personajeMock} />);
+    render(<CharacterDetail personaje={personajeMock} />);
 
     const linkInventarios = screen.getByRole('link', { name: /ver inventarios/i });
     expect(linkInventarios).toBeInTheDocument();
     expect(linkInventarios).toHaveAttribute(
       'href',
-      '/inventory?personaje=Thorin%20Escudo%20de%20Roble'
+      '/inventory?personaje=Thorin%20Escudo%20de%20Roble',
     );
   });
 });

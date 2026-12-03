@@ -4,7 +4,7 @@ interface LoadingProps {
   message?: string;
 }
 
-export default function Loading({ message = 'Cargando...' }: LoadingProps) {
+export function Loading({ message = 'Cargando...' }: LoadingProps) {
   return (
     <div className="loading-container" role="status" aria-live="polite">
       <div className="spinner"></div>

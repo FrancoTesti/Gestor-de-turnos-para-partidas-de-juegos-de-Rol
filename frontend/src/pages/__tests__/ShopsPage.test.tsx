@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
-import { TiendasPage } from '../ShopsPage';
+import { ShopsPage } from '../ShopsPage';
 import type { Tienda, Clase } from '../../interfaces';
 
 const mocks = vi.hoisted(() => {
@@ -9,9 +9,7 @@ const mocks = vi.hoisted(() => {
     { idTienda: 2, nombre: 'Boticario Mágico', claseTienda: 'Pociones', idClase: null },
   ];
 
-  const mockClases: Clase[] = [
-    { idClase: 1, nombreClase: 'Guerrero', descripcionClase: 'Fuerza' },
-  ];
+  const mockClases: Clase[] = [{ idClase: 1, nombreClase: 'Guerrero', descripcionClase: 'Fuerza' }];
 
   let currentRole = 'anfitrion';
 
@@ -113,14 +111,14 @@ vi.mock('../../services/item.service', () => {
   };
 });
 
-describe('TiendasPage', () => {
+describe('ShopsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.setRole('anfitrion');
   });
 
   it('muestra el listado de tiendas al cargar', async () => {
-    render(<TiendasPage />);
+    render(<ShopsPage />);
     expect(screen.getByText(/Cargando tiendas/i)).toBeInTheDocument();
 
     await waitFor(() => {
@@ -130,7 +128,7 @@ describe('TiendasPage', () => {
   });
 
   it('permite filtrar tiendas por búsqueda de texto y tipo', async () => {
-    render(<TiendasPage />);
+    render(<ShopsPage />);
     await waitFor(() => expect(screen.getByText(/Armería Real/i)).toBeInTheDocument());
 
     const inputSearch = screen.getByPlaceholderText('Nombre o tipo');
@@ -141,7 +139,7 @@ describe('TiendasPage', () => {
   });
 
   it('permite a un anfitrión abrir y crear una nueva tienda', async () => {
-    render(<TiendasPage />);
+    render(<ShopsPage />);
     await waitFor(() => expect(screen.getByText(/Armería Real/i)).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: /\+ Nueva Tienda/i }));
@@ -159,7 +157,7 @@ describe('TiendasPage', () => {
   });
 
   it('abre el catálogo de una tienda, muestra la plantilla con el nuevo diseño y no muestra instancias compradas', async () => {
-    render(<TiendasPage />);
+    render(<ShopsPage />);
     await waitFor(() => expect(screen.getByText(/Armería Real/i)).toBeInTheDocument());
 
     const verCatalogoBtns = screen.getAllByRole('button', { name: /Ver catálogo/i });
@@ -189,7 +187,7 @@ describe('TiendasPage', () => {
   it('no permite comprar objetos en la tienda ya que la compra es exclusiva de Catálogo > Objetos', async () => {
     // Probar tanto para anfitrión como para jugador
     mocks.setRole('jugador');
-    render(<TiendasPage />);
+    render(<ShopsPage />);
     await waitFor(() => expect(screen.getByText(/Armería Real/i)).toBeInTheDocument());
 
     const verCatalogoBtns = screen.getAllByRole('button', { name: /Ver catálogo/i });
@@ -203,6 +201,8 @@ describe('TiendasPage', () => {
     // No debe haber botón de Comprar ni selector de comprar como personaje
     expect(within(aside).queryByRole('button', { name: /Comprar/i })).not.toBeInTheDocument();
     expect(within(aside).queryByLabelText(/Comprar como/i)).not.toBeInTheDocument();
-    expect(within(aside).queryByText(/Los anfitriones administran las tiendas/i)).not.toBeInTheDocument();
+    expect(
+      within(aside).queryByText(/Los anfitriones administran las tiendas/i),
+    ).not.toBeInTheDocument();
   });
 });

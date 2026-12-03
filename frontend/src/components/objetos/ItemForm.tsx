@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { z } from 'zod';
 import type { Tienda } from '../../interfaces';
 import type { CreateItemData, ItemPublic, ObjetoPublico } from '../../services/item.service';
 import './items.css';
@@ -9,7 +10,6 @@ export interface ItemFormProps {
   onGuardar: (datos: CreateItemData) => Promise<void> | void;
   onCancelar: () => void;
 }
-export type ObjetoFormularioProps = ItemFormProps;
 
 interface ItemFormData {
   nombre: string;
@@ -23,6 +23,31 @@ interface ItemFormData {
 
 type Errors = Partial<Record<keyof ItemFormData, string>>;
 
+const valorInvalido = 'Ingresá un valor entero mayor o igual a cero.';
+const nivelInvalido = 'Ingresá un nivel entero mayor o igual a uno.';
+const posicionInvalida = 'Ingresá una posición entera mayor o igual a cero.';
+
+// Los inputs entregan texto: el esquema valida y convierte los numéricos.
+const objetoSchema = z.object({
+  nombre: z
+    .string()
+    .trim()
+    .min(1, 'El nombre es obligatorio.')
+    .max(100, 'No puede superar 100 caracteres.'),
+  descripcion: z.string().trim().min(1, 'La descripción es obligatoria.'),
+  tipoObjeto: z
+    .string()
+    .trim()
+    .min(1, 'El tipo es obligatorio.')
+    .max(50, 'No puede superar 50 caracteres.'),
+  valor: z.coerce.number({ error: valorInvalido }).int(valorInvalido).min(0, valorInvalido),
+  nivelObjeto: z.coerce.number({ error: nivelInvalido }).int(nivelInvalido).min(1, nivelInvalido),
+  posicion: z.coerce
+    .number({ error: posicionInvalida })
+    .int(posicionInvalida)
+    .min(0, posicionInvalida),
+});
+
 const emptyForm: ItemFormData = {
   nombre: '',
   descripcion: '',
@@ -34,21 +59,26 @@ const emptyForm: ItemFormData = {
 };
 
 export function ItemForm(props: ItemFormProps) {
-  return <ItemFormBody key={JSON.stringify(props.objeto ?? null)} {...props} />;
+  return <ItemFormBody key={props.objeto?.idObjeto ?? 'nuevo'} {...props} />;
 }
 
-function ItemFormBody({
-  objeto,
-  tiendas,
-  onGuardar,
-  onCancelar,
-}: ItemFormProps) {
-  const [form, setForm] = useState<ItemFormData>(() => objeto ? {
-    nombre: objeto.nombre, descripcion: objeto.descripcion, tipoObjeto: objeto.tipoObjeto,
-    valor: String(objeto.valor), nivelObjeto: String(objeto.nivelObjeto),
-    idTienda: objeto.idTienda === null ? '' : String(objeto.idTienda), posicion: String(objeto.posicion),
-  } : emptyForm);
-  const [esUnico, setEsUnico] = useState<boolean>(() => objeto ? (objeto.esUnico ?? false) : false);
+function ItemFormBody({ objeto, tiendas, onGuardar, onCancelar }: ItemFormProps) {
+  const [form, setForm] = useState<ItemFormData>(() =>
+    objeto
+      ? {
+          nombre: objeto.nombre,
+          descripcion: objeto.descripcion,
+          tipoObjeto: objeto.tipoObjeto,
+          valor: String(objeto.valor),
+          nivelObjeto: String(objeto.nivelObjeto),
+          idTienda: objeto.idTienda === null ? '' : String(objeto.idTienda),
+          posicion: String(objeto.posicion),
+        }
+      : emptyForm,
+  );
+  const [esUnico, setEsUnico] = useState<boolean>(() =>
+    objeto ? (objeto.esUnico ?? false) : false,
+  );
   const [errores, setErrores] = useState<Errors>({});
   const [guardando, setGuardando] = useState(false);
 
@@ -57,40 +87,25 @@ function ItemFormBody({
     setErrores((actuales) => ({ ...actuales, [campo]: undefined }));
   }
 
-  function validate(): boolean {
-    const nuevos: Errors = {};
-    const valor = Number(form.valor);
-    const nivel = Number(form.nivelObjeto);
-    const posicion = Number(form.posicion);
-
-    if (!form.nombre.trim()) nuevos.nombre = 'El nombre es obligatorio.';
-    else if (form.nombre.trim().length > 100) nuevos.nombre = 'No puede superar 100 caracteres.';
-    if (!form.descripcion.trim()) nuevos.descripcion = 'La descripción es obligatoria.';
-    if (!form.tipoObjeto.trim()) nuevos.tipoObjeto = 'El tipo es obligatorio.';
-    else if (form.tipoObjeto.trim().length > 50) nuevos.tipoObjeto = 'No puede superar 50 caracteres.';
-    if (!Number.isSafeInteger(valor) || valor < 0) nuevos.valor = 'Ingresá un valor entero mayor o igual a cero.';
-    if (!Number.isSafeInteger(nivel) || nivel < 1) nuevos.nivelObjeto = 'Ingresá un nivel entero mayor o igual a uno.';
-    if (!Number.isInteger(posicion) || posicion < 0) nuevos.posicion = 'Ingresá una posición entera mayor o igual a cero.';
-
-    setErrores(nuevos);
-    return Object.keys(nuevos).length === 0;
-  }
-
   async function handleSubmit(evento: React.FormEvent): Promise<void> {
     evento.preventDefault();
-    if (!validate()) return;
+    const validacion = objetoSchema.safeParse(form);
+    if (!validacion.success) {
+      const errs: Errors = {};
+      for (const issue of validacion.error.issues) {
+        const campo = issue.path[0] as keyof ItemFormData;
+        if (campo && !errs[campo]) errs[campo] = issue.message;
+      }
+      setErrores(errs);
+      return;
+    }
 
     setGuardando(true);
     try {
       await onGuardar({
-        nombre: form.nombre.trim(),
-        descripcion: form.descripcion.trim(),
-        tipoObjeto: form.tipoObjeto.trim(),
-        valor: Number(form.valor),
-        nivelObjeto: Number(form.nivelObjeto),
+        ...validacion.data,
         esUnico,
         idTienda: form.idTienda ? Number(form.idTienda) : null,
-        posicion: Number(form.posicion),
       });
     } finally {
       setGuardando(false);
@@ -102,18 +117,35 @@ function ItemFormBody({
       <h2>{objeto ? 'Editar objeto' : 'Nuevo objeto'}</h2>
 
       <FormField label="Nombre" error={errores.nombre}>
-        <input value={form.nombre} onChange={(e) => handleChange('nombre', e.target.value)} disabled={guardando} />
+        <input
+          value={form.nombre}
+          onChange={(e) => handleChange('nombre', e.target.value)}
+          disabled={guardando}
+        />
       </FormField>
 
       <FormField label="Descripción" error={errores.descripcion}>
-        <textarea rows={4} value={form.descripcion} onChange={(e) => handleChange('descripcion', e.target.value)} disabled={guardando} />
+        <textarea
+          rows={4}
+          value={form.descripcion}
+          onChange={(e) => handleChange('descripcion', e.target.value)}
+          disabled={guardando}
+        />
       </FormField>
 
       <FormField label="Tipo" error={errores.tipoObjeto}>
-        <input value={form.tipoObjeto} onChange={(e) => handleChange('tipoObjeto', e.target.value)} placeholder="Arma, armadura, poción..." disabled={guardando} />
+        <input
+          value={form.tipoObjeto}
+          onChange={(e) => handleChange('tipoObjeto', e.target.value)}
+          placeholder="Arma, armadura, poción..."
+          disabled={guardando}
+        />
       </FormField>
 
-      <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.5rem 0' }}>
+      <div
+        className="form-group"
+        style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.5rem 0' }}
+      >
         <input
           id="esUnicoCheck"
           type="checkbox"
@@ -128,16 +160,47 @@ function ItemFormBody({
 
       <div className="objeto-campos-numericos">
         <FormField label="Valor" error={errores.valor}>
-          <input type="number" min="0" step="0.01" value={form.valor} onChange={(e) => handleChange('valor', e.target.value)} disabled={guardando} />
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.valor}
+            onChange={(e) => handleChange('valor', e.target.value)}
+            disabled={guardando}
+          />
         </FormField>
         <FormField label="Nivel" error={errores.nivelObjeto}>
-          <input type="number" min="0" step="1" value={form.nivelObjeto} onChange={(e) => handleChange('nivelObjeto', e.target.value)} disabled={guardando} />
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={form.nivelObjeto}
+            onChange={(e) => handleChange('nivelObjeto', e.target.value)}
+            disabled={guardando}
+          />
         </FormField>
         <FormField label="Posición" error={errores.posicion}>
-          <input type="number" min="0" step="1" value={form.posicion} onChange={(e) => handleChange('posicion', e.target.value)} disabled={guardando} />
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={form.posicion}
+            onChange={(e) => handleChange('posicion', e.target.value)}
+            disabled={guardando}
+          />
         </FormField>
       </div>
-      <div style={{ margin: '0.25rem 0 0.75rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div
+        style={{
+          margin: '0.25rem 0 0.75rem 0',
+          fontSize: '0.8rem',
+          color: 'var(--text-muted)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.5rem',
+          flexWrap: 'wrap',
+        }}
+      >
         <span>💡 Progresión RPG: +25% de valor por nivel superior.</span>
         {Number(form.nivelObjeto) > (objeto?.nivelObjeto ?? 1) && (
           <button
@@ -154,37 +217,53 @@ function ItemFormBody({
               }
             }}
           >
-            ⚡ Calcular valor para Nivel {form.nivelObjeto} (+{((Number(form.nivelObjeto) - (objeto?.nivelObjeto ?? 1)) * 25)}%)
+            ⚡ Calcular valor para Nivel {form.nivelObjeto} (+
+            {(Number(form.nivelObjeto) - (objeto?.nivelObjeto ?? 1)) * 25}%)
           </button>
         )}
       </div>
 
       <FormField label="Tienda (opcional)">
-        <select value={form.idTienda} onChange={(e) => handleChange('idTienda', e.target.value)} disabled={guardando}>
+        <select
+          value={form.idTienda}
+          onChange={(e) => handleChange('idTienda', e.target.value)}
+          disabled={guardando}
+        >
           <option value="">Sin tienda</option>
           {tiendas.map((tienda) => (
-            <option key={tienda.idTienda} value={tienda.idTienda}>{tienda.nombre}</option>
+            <option key={tienda.idTienda} value={tienda.idTienda}>
+              {tienda.nombre}
+            </option>
           ))}
         </select>
       </FormField>
 
       <div className="form-actions">
-        <button className="btn-primary" type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
-        <button className="btn-secondary" type="button" onClick={onCancelar} disabled={guardando}>Cancelar</button>
+        <button className="btn-primary" type="submit" disabled={guardando}>
+          {guardando ? 'Guardando...' : 'Guardar'}
+        </button>
+        <button className="btn-secondary" type="button" onClick={onCancelar} disabled={guardando}>
+          Cancelar
+        </button>
       </div>
     </form>
   );
 }
 
-export function FormField({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+export function FormField({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="form-group">
       <span>{label}</span>
       {children}
-      {error && <span className="error-text">{error}</span>}
+      {error && <span className="campo-error">{error}</span>}
     </label>
   );
 }
-
-export const ObjetoFormulario = ItemForm;
-export default ItemForm;

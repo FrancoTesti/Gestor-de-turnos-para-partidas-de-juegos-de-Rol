@@ -30,7 +30,7 @@
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
-  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: var(--shadow-card);
   min-height: 230px;
   height: 100%;
   width: 100%;
@@ -40,7 +40,7 @@
 
 .usuario-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: var(--shadow-card-hover);
   border-color: var(--accent);
 }
 
@@ -192,13 +192,8 @@
   box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
 }
 
-.required,
-.error-text {
+.required {
   color: var(--error-text);
-}
-
-.error-text {
-  font-size: 0.875rem;
 }
 
 .hint {
@@ -213,9 +208,9 @@
   margin-top: 0.75rem;
 }
 
-
 /* Fix para imagenes gigantes */
-.usuario-avatar, .usuario-imagen {
+.usuario-avatar,
+.usuario-imagen {
   width: 72px;
   height: 72px;
   border-radius: 50%;
@@ -231,7 +226,6 @@
   color: var(--text-h);
 }
 
-
 /* Fix para el avatar en el detalle del usuario (para que no ocupe toda la pantalla) */
 .detalle-avatar-wrapper {
   width: 220px;
@@ -240,7 +234,7 @@
   border-radius: 50%;
   overflow: hidden;
   border: 4px solid var(--social-bg);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   background: var(--code-bg);
   display: flex;
   align-items: center;
@@ -255,7 +249,6 @@
   height: 100%;
   object-fit: cover;
 }
-
 
 /* Estilos para UsuarioDetalle */
 .usuario-detalle-card {
@@ -393,22 +386,30 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .lightbox-image {
   max-width: 90vw;
   max-height: 90vh;
   border-radius: 8px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   object-fit: contain;
   animation: scaleUp 0.2s ease-out forwards;
 }
 
 @keyframes scaleUp {
-  from { transform: scale(0.95); }
-  to { transform: scale(1); }
+  from {
+    transform: scale(0.95);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 
 .lightbox-close {
@@ -436,9 +437,11 @@
 
 /* Efecto hover sobre el avatar para indicar que es clickeable */
 .detalle-avatar-wrapper {
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 .detalle-avatar-wrapper:hover {
   transform: scale(1.02);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }

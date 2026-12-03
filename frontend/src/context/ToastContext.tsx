@@ -23,16 +23,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const showToast = useCallback((message: string, type: ToastType = 'success', durationMs = 4000) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev, { id, message, type }]);
+  const showToast = useCallback(
+    (message: string, type: ToastType = 'success', durationMs = 4000) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => [...prev, { id, message, type }]);
 
-    if (durationMs > 0) {
-      setTimeout(() => {
-        removeToast(id);
-      }, durationMs);
-    }
-  }, [removeToast]);
+      if (durationMs > 0) {
+        setTimeout(() => {
+          removeToast(id);
+        }, durationMs);
+      }
+    },
+    [removeToast],
+  );
 
   return (
     <ToastContext.Provider value={{ showToast, removeToast }}>

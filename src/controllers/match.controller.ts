@@ -1,118 +1,43 @@
-import { type Request, type Response } from 'express';
-import { handleControllerError } from '../shared/error-handler';
-import {
-  MatchService,
-  PartidaService,
-} from '../services/match.service';
+import type { Request, Response } from 'express';
+import { MatchService } from '../services/match.service';
+import { HttpError, routeId } from '../security/authorization';
 import { validatePayload } from '../shared/validate';
 import { createMatchSchema, updateMatchSchema } from '../schemas/match.schema';
 
-type IdParams = { id: string };
-
+// Los errores se lanzan: el middleware central (shared/error-handler) arma la respuesta.
 export class MatchController {
-  private matchService: MatchService;
+  constructor(private matchService: MatchService) {}
 
-  constructor(matchService: MatchService) {
-    this.matchService = matchService;
-  }
-
-  // GET /api/partidas
   async getAll(_req: Request, res: Response): Promise<void> {
-    try {
-      const partidas = await this.matchService.getAll();
-      res.json(partidas);
-    } catch (error) {
-      handleControllerError(error, res, 'Error al obtener partidas');
-    }
+    res.json(await this.matchService.getAll());
   }
 
-  // GET /api/partidas/activas
   async getActive(_req: Request, res: Response): Promise<void> {
-    try {
-      const partidas = await this.matchService.getActive();
-      res.json(partidas);
-    } catch (error) {
-      handleControllerError(error, res, 'Error al obtener partidas activas');
-    }
+    res.json(await this.matchService.getActive());
   }
 
-  // GET /api/partidas/:id
-  async getById(req: Request<IdParams>, res: Response): Promise<void> {
-    const id = Number(req.params.id);
-    if (!Number.isSafeInteger(id) || id <= 0) {
-      res.status(400).json({ message: 'ID inválido' });
-      return;
-    }
-
-    try {
-      const partida = await this.matchService.getById(id);
-      if (!partida) {
-        res.status(404).json({ message: 'Partida no encontrada' });
-        return;
-      }
-      res.json(partida);
-    } catch (error) {
-      handleControllerError(error, res, 'Error al obtener la partida');
-    }
+  async getById(req: Request, res: Response): Promise<void> {
+    const partida = await this.matchService.getById(routeId(req.params.id));
+    if (!partida) throw new HttpError(404, 'Partida no encontrada');
+    res.json(partida);
   }
 
-  // POST /api/partidas
   async createMatch(req: Request, res: Response): Promise<void> {
-    try {
-      const data = validatePayload(createMatchSchema, req.body);
-      const nuevaPartida = await this.matchService.createMatch(data);
-      res.status(201).json(nuevaPartida);
-    } catch (error) {
-      handleControllerError(error, res, 'Error al crear la partida');
-    }
+    const data = validatePayload(createMatchSchema, req.body);
+    res.status(201).json(await this.matchService.createMatch(data));
   }
 
-  // PUT /api/partidas/:id
-  async updateMatch(req: Request<IdParams>, res: Response): Promise<void> {
-    const id = Number(req.params.id);
-    if (!Number.isSafeInteger(id) || id <= 0) {
-      res.status(400).json({ message: 'ID inválido' });
-      return;
-    }
-
-    try {
-      const data = validatePayload(updateMatchSchema, req.body);
-      const actualizada = await this.matchService.updateMatch(id, data);
-      if (!actualizada) {
-        res.status(404).json({ message: 'Partida no encontrada' });
-        return;
-      }
-      res.json(actualizada);
-    } catch (error) {
-      handleControllerError(error, res, 'Error al actualizar la partida');
-    }
+  async updateMatch(req: Request, res: Response): Promise<void> {
+    const id = routeId(req.params.id);
+    const data = validatePayload(updateMatchSchema, req.body);
+    const partida = await this.matchService.updateMatch(id, data);
+    if (!partida) throw new HttpError(404, 'Partida no encontrada');
+    res.json(partida);
   }
 
-  // DELETE /api/partidas/:id
-  async deleteMatch(req: Request<IdParams>, res: Response): Promise<void> {
-    const id = Number(req.params.id);
-    if (!Number.isSafeInteger(id) || id <= 0) {
-      res.status(400).json({ message: 'ID inválido' });
-      return;
-    }
-
-    try {
-      const eliminado = await this.matchService.deleteMatch(id);
-      if (!eliminado) {
-        res.status(404).json({ message: 'Partida no encontrada' });
-        return;
-      }
-      res.status(204).send();
-    } catch (error) {
-      handleControllerError(error, res, 'Error al eliminar la partida');
-    }
+  async deleteMatch(req: Request, res: Response): Promise<void> {
+    const eliminado = await this.matchService.deleteMatch(routeId(req.params.id));
+    if (!eliminado) throw new HttpError(404, 'Partida no encontrada');
+    res.status(204).send();
   }
 }
-
-export const PartidaController = MatchController;
-export function obtenerId(idParam: string): number | null {
-  if (!/^\d+$/.test(idParam)) return null;
-  const id = Number(idParam);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
-export const responderError = (error: unknown, res: Response, msg: string) => handleControllerError(error, res, msg);

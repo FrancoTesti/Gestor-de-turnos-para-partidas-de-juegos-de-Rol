@@ -11,10 +11,9 @@ export const SALE_MAX_PERCENTAGE = VENTA_MAX_PORCENTAJE;
  */
 export function saleRange(valor: number) {
   return {
-    minimo: Math.ceil(valor * VENTA_MIN_PORCENTAJE / 100),
-    maximo: Math.floor(valor * VENTA_MAX_PORCENTAJE / 100),
+    minimo: Math.ceil((valor * VENTA_MIN_PORCENTAJE) / 100),
+    maximo: Math.floor((valor * VENTA_MAX_PORCENTAJE) / 100),
   };
 }
 
 export const rangoVenta = saleRange;
-

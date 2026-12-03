@@ -10,8 +10,17 @@ describe('TiendaService', () => {
   let tienda: Tienda;
 
   beforeEach(() => {
-    clase = Object.assign(new Clase(), { idClase: 1, nombreClase: 'Guerrero', descripcionClase: 'Combate' });
-    tienda = Object.assign(new Tienda(), { idTienda: 10, nombre: 'Armería', claseTienda: 'Armas', clase });
+    clase = Object.assign(new Clase(), {
+      idClase: 1,
+      nombreClase: 'Guerrero',
+      descripcionClase: 'Combate',
+    });
+    tienda = Object.assign(new Tienda(), {
+      idTienda: 10,
+      nombre: 'Armería',
+      claseTienda: 'Armas',
+      clase,
+    });
   });
 
   function crearServicio(mockTienda: Tienda | null = tienda, mockClase: Clase | null = clase) {
@@ -22,7 +31,11 @@ describe('TiendaService', () => {
         if (entity === Clase) return Promise.resolve(mockClase);
         return Promise.resolve(null);
       }),
-      create: vi.fn().mockImplementation((_entity, data) => Object.assign(new Tienda(), { idTienda: 99, ...data })),
+      create: vi
+        .fn()
+        .mockImplementation((_entity, data) =>
+          Object.assign(new Tienda(), { idTienda: 99, ...data }),
+        ),
       flush: vi.fn().mockResolvedValue(undefined),
       removeAndFlush: vi.fn().mockResolvedValue(undefined),
     } as unknown as EntityManager;
@@ -65,8 +78,9 @@ describe('TiendaService', () => {
 
   it('createShop falla si la clase indicada no existe', async () => {
     const { service } = crearServicio(tienda, null);
-    await expect(service.createShop({ nombre: 'Forja', claseTienda: 'Armas', idClase: 999 }))
-      .rejects.toThrow(ErrorValidacionTienda);
+    await expect(
+      service.createShop({ nombre: 'Forja', claseTienda: 'Armas', idClase: 999 }),
+    ).rejects.toThrow(ErrorValidacionTienda);
   });
 
   it('updateShop modifica campos y clase vinculada', async () => {

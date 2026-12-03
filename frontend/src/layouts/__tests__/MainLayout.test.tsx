@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import MainLayout from '../MainLayout';
+import { MainLayout } from '../MainLayout';
 
 const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
@@ -32,7 +32,7 @@ describe('MainLayout', () => {
             <Route path="dashboard" element={<div>Dashboard Content</div>} />
           </Route>
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Gestor de Rol')).toBeInTheDocument();
@@ -48,7 +48,7 @@ describe('MainLayout', () => {
             <Route path="dashboard" element={<div>Dashboard Content</div>} />
           </Route>
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     const menuJuego = screen.getByText('Juego ▾');
@@ -68,13 +68,17 @@ describe('MainLayout', () => {
           </Route>
           <Route path="login" element={<div>Login Page</div>} />
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar Sesión' }));
 
-    const modalContent = screen.getByText('¿Estás seguro de que deseas cerrar sesión?').closest('.modal-content')!;
-    const confirmBtn = within(modalContent as HTMLElement).getByRole('button', { name: 'Cerrar Sesión' });
+    const modalContent = screen
+      .getByText('¿Estás seguro de que deseas cerrar sesión?')
+      .closest('.modal-content')!;
+    const confirmBtn = within(modalContent as HTMLElement).getByRole('button', {
+      name: 'Cerrar Sesión',
+    });
     fireEvent.click(confirmBtn);
 
     await waitFor(() => expect(mocks.logout).toHaveBeenCalled());
@@ -89,7 +93,7 @@ describe('MainLayout', () => {
             <Route path="profiles" element={<div>Profiles Content</div>} />
           </Route>
         </Routes>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     const triggerSistema = screen.getByRole('button', { name: /Sistema/i });
@@ -107,7 +111,7 @@ describe('MainLayout', () => {
     // Cerrar con Escape
     fireEvent.click(triggerSistema);
     expect(triggerSistema).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(triggerSistema, { key: 'Escape' });
     expect(triggerSistema).toHaveAttribute('aria-expanded', 'false');
   });
 });

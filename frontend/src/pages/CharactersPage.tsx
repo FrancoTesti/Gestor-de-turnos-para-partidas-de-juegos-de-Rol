@@ -1,5 +1,5 @@
 /**
- * PersonajesPage — Módulo Alejandro Ciesco
+ * CharactersPage — Módulo Alejandro Ciesco
  * Gestión completa de Personajes con CRUD integrado a la API real.
  *
  * Reglas de acceso:
@@ -21,10 +21,11 @@ import { useEffect, useState } from 'react';
 import type { Clase, Personaje } from '../interfaces';
 import { useUser } from '../context/UserContext';
 import { api } from '../services/api';
-import CharacterDetail from '../components/personajes/CharacterDetail';
-import CharacterList from '../components/personajes/CharacterList';
-import Loading from '../components/ui/Loading';
+import { CharacterDetail } from '../components/personajes/CharacterDetail';
+import { CharacterList } from '../components/personajes/CharacterList';
+import { Loading } from '../components/ui/Loading';
 import { CloseIcon, NoticeModal } from '../components/ui';
+import { enfocarAlMontar } from '../hooks/enfocarAlMontar';
 import {
   updateCharacter,
   createCharacter,
@@ -54,17 +55,17 @@ function stripEmojis(texto: string): string {
 const limpiarEmojis = stripEmojis;
 
 export function CharactersPage() {
-  const { usuarioLogueado, jugadores, anfitriones, esJugador: ctxEsJugador, esAnfitrion: ctxEsAnfitrion, rolDe } = useUser();
+  const { usuarioLogueado, esJugador, esAnfitrion } = useUser();
   const userId = usuarioLogueado?.idUsuario ?? 0;
-  const esJugador = Boolean(ctxEsJugador || (jugadores ?? []).some(jugador => jugador.idUsuario === userId) || (rolDe && rolDe(userId) === 'jugador'));
-  const esAnfitrion = Boolean(ctxEsAnfitrion || (anfitriones ?? []).some(anf => anf.idUsuario === userId) || (rolDe && rolDe(userId) === 'anfitrion'));
   const tieneAmbosRoles = esJugador && esAnfitrion;
 
   // Modo activo según el rol (si tiene ambos roles, permite alternar)
   const [rolManual, setRolManual] = useState<'jugador' | 'anfitrion' | null>(null);
   const modoRol: 'jugador' | 'anfitrion' = tieneAmbosRoles
     ? (rolManual ?? (esJugador ? 'jugador' : 'anfitrion'))
-    : (esAnfitrion ? 'anfitrion' : 'jugador');
+    : esAnfitrion
+      ? 'anfitrion'
+      : 'jugador';
 
   // Navegabilidad Anfitrión: Partidas -> Jugadores -> Personajes
   const [partidaAnfitrionId, setPartidaAnfitrionId] = useState<number | ''>('');
@@ -94,33 +95,35 @@ export function CharactersPage() {
   function cargar() {
     setCargando(true);
     setError(null);
-    setRevision(value => value + 1);
+    setRevision((value) => value + 1);
   }
 
   useEffect(() => {
     let activo = true;
-    Promise.all([
-      getCharacters(),
-      getClasses(),
-      api<PartidaSimple[]>('/partidas'),
-    ])
-      .then(([p, c, pt]) => { if (activo) { setPersonajes(p); setClases(c); setPartidas(pt); } })
-      .catch((e) => { if (activo) setError(getErrorMessage(e)); })
-      .finally(() => { if (activo) setCargando(false); });
-    return () => { activo = false; };
+    Promise.all([getCharacters(), getClasses(), api<PartidaSimple[]>('/partidas')])
+      .then(([p, c, pt]) => {
+        if (activo) {
+          setPersonajes(p);
+          setClases(c);
+          setPartidas(pt);
+        }
+      })
+      .catch((e) => {
+        if (activo) setError(getErrorMessage(e));
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+    return () => {
+      activo = false;
+    };
   }, [revision]);
 
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && mostrarFormulario) {
-        setMostrarFormulario(false);
-        setEnEdicion(null);
-        setErrorForm(null);
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mostrarFormulario]);
+  function cerrarFormulario() {
+    setMostrarFormulario(false);
+    setEnEdicion(null);
+    setErrorForm(null);
+  }
 
   function abrirFormularioCrear() {
     setEnEdicion(null);
@@ -150,11 +153,26 @@ export function CharactersPage() {
   async function handleGuardar(e: React.FormEvent) {
     e.preventDefault();
     setErrorForm(null);
-    if (!nombreFicticio.trim()) { setErrorForm('El nombre ficticio es obligatorio.'); return; }
-    if (!raza.trim()) { setErrorForm('La raza es obligatoria.'); return; }
-    if (!idClase) { setErrorForm('Seleccioná una clase.'); return; }
-    if (!enEdicion && !idPartida) { setErrorForm('Seleccioná una partida.'); return; }
-    if (requiereContrasena && !contrasenaPartida) { setErrorForm('La partida es privada. Ingresá la contraseña.'); return; }
+    if (!nombreFicticio.trim()) {
+      setErrorForm('El nombre ficticio es obligatorio.');
+      return;
+    }
+    if (!raza.trim()) {
+      setErrorForm('La raza es obligatoria.');
+      return;
+    }
+    if (!idClase) {
+      setErrorForm('Seleccioná una clase.');
+      return;
+    }
+    if (!enEdicion && !idPartida) {
+      setErrorForm('Seleccioná una partida.');
+      return;
+    }
+    if (requiereContrasena && !contrasenaPartida) {
+      setErrorForm('La partida es privada. Ingresá la contraseña.');
+      return;
+    }
 
     setGuardando(true);
     try {
@@ -165,7 +183,9 @@ export function CharactersPage() {
           idClase: Number(idClase),
         };
         const actualizado = await updateCharacter(enEdicion.idPersonaje, data);
-        setPersonajes((prev) => prev.map((p) => p.idPersonaje === actualizado.idPersonaje ? actualizado : p));
+        setPersonajes((prev) =>
+          prev.map((p) => (p.idPersonaje === actualizado.idPersonaje ? actualizado : p)),
+        );
         setSeleccionado(actualizado);
         setMensaje('Personaje actualizado correctamente.');
       } else {
@@ -212,9 +232,27 @@ export function CharactersPage() {
 
   return (
     <section style={{ padding: '0.5rem 0' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <header
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '1.25rem',
+          flexWrap: 'wrap',
+          gap: '1rem',
+        }}
+      >
         <div>
-          <p style={{ fontSize: '0.8rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', margin: 0 }}>
+          <p
+            style={{
+              fontSize: '0.8rem',
+              color: 'var(--accent)',
+              textTransform: 'uppercase',
+              fontWeight: 700,
+              letterSpacing: '0.05em',
+              margin: 0,
+            }}
+          >
             Juego de Rol
           </p>
           <h1 style={{ margin: '0.25rem 0 0' }}>Personajes</h1>
@@ -231,14 +269,20 @@ export function CharactersPage() {
           <button
             type="button"
             className={modoRol === 'jugador' ? 'btn-purple' : 'btn-secondary'}
-            onClick={() => { setRolManual('jugador'); setSeleccionado(null); }}
+            onClick={() => {
+              setRolManual('jugador');
+              setSeleccionado(null);
+            }}
           >
             Mis Personajes (Rol Jugador)
           </button>
           <button
             type="button"
             className={modoRol === 'anfitrion' ? 'btn-purple' : 'btn-secondary'}
-            onClick={() => { setRolManual('anfitrion'); setSeleccionado(null); }}
+            onClick={() => {
+              setRolManual('anfitrion');
+              setSeleccionado(null);
+            }}
           >
             Navegación de Partidas (Rol Anfitrión)
           </button>
@@ -246,14 +290,42 @@ export function CharactersPage() {
       )}
 
       {mensaje && (
-        <p role="status" style={{ color: 'var(--success-text)', background: 'var(--success-bg)', border: '1px solid var(--success-border)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontWeight: 500 }}>
+        <p
+          role="status"
+          style={{
+            color: 'var(--success-text)',
+            background: 'var(--success-bg)',
+            border: '1px solid var(--success-border)',
+            padding: '0.85rem 1rem',
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: '1rem',
+            fontWeight: 500,
+          }}
+        >
           {limpiarEmojis(mensaje)}
         </p>
       )}
       {error && (
-        <div role="alert" style={{ color: 'var(--error-text)', background: 'var(--error-bg)', border: '1px solid var(--error-border)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div
+          role="alert"
+          style={{
+            color: 'var(--error-text)',
+            background: 'var(--error-bg)',
+            border: '1px solid var(--error-border)',
+            padding: '0.85rem 1rem',
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: '1rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
+          }}
+        >
           <span>{limpiarEmojis(error)}</span>
-          <button type="button" onClick={cargar} className="btn-secondary">Reintentar</button>
+          <button type="button" onClick={cargar} className="btn-secondary">
+            Reintentar
+          </button>
         </div>
       )}
 
@@ -262,7 +334,13 @@ export function CharactersPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-titulo-personaje"
+          tabIndex={-1}
+          ref={enfocarAlMontar}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') cerrarFormulario();
+          }}
           style={{
+            outline: 'none',
             position: 'fixed',
             top: 0,
             left: 0,
@@ -278,11 +356,7 @@ export function CharactersPage() {
             boxSizing: 'border-box',
           }}
           onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setMostrarFormulario(false);
-              setEnEdicion(null);
-              setErrorForm(null);
-            }
+            if (e.target === e.currentTarget) cerrarFormulario();
           }}
         >
           <div
@@ -299,13 +373,23 @@ export function CharactersPage() {
               boxShadow: 'var(--shadow-lg)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h2 id="modal-titulo-personaje" style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-h)' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: '1.25rem',
+              }}
+            >
+              <h2
+                id="modal-titulo-personaje"
+                style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-h)' }}
+              >
                 {enEdicion ? 'Editar Personaje' : 'Crear Nuevo Personaje'}
               </h2>
               <button
                 type="button"
-                onClick={() => { setMostrarFormulario(false); setEnEdicion(null); setErrorForm(null); }}
+                onClick={cerrarFormulario}
                 style={{
                   background: 'transparent',
                   border: 'none',
@@ -321,7 +405,16 @@ export function CharactersPage() {
               </button>
             </div>
             {errorForm && (
-              <p role="alert" style={{ color: 'var(--error-text)', background: 'var(--error-bg)', border: '1px solid var(--error-border)', padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-sm)' }}>
+              <p
+                role="alert"
+                style={{
+                  color: 'var(--error-text)',
+                  background: 'var(--error-bg)',
+                  border: '1px solid var(--error-border)',
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: 'var(--radius-sm)',
+                }}
+              >
                 {errorForm}
               </p>
             )}
@@ -361,7 +454,9 @@ export function CharactersPage() {
                 >
                   <option value="">Seleccionar clase…</option>
                   {clases.map((c) => (
-                    <option key={c.idClase} value={c.idClase}>{c.nombreClase}</option>
+                    <option key={c.idClase} value={c.idClase}>
+                      {c.nombreClase}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -372,17 +467,23 @@ export function CharactersPage() {
                     <select
                       required
                       value={idPartida}
-                      onChange={(e) => { setIdPartida(Number(e.target.value)); setContrasenaPartida(''); }}
+                      onChange={(e) => {
+                        setIdPartida(Number(e.target.value));
+                        setContrasenaPartida('');
+                      }}
                       disabled={guardando}
                       style={{ display: 'block', width: '100%', marginTop: '0.35rem' }}
                     >
                       <option value="">Seleccionar partida activa…</option>
                       {partidasActivas.map((p) => {
-                        const ocupados = personajes.filter((pj) => pj.idPartida === p.idPartida).length;
+                        const ocupados = personajes.filter(
+                          (pj) => pj.idPartida === p.idPartida,
+                        ).length;
                         const disponibles = Math.max(0, p.limiteJugadores - ocupados);
                         return (
                           <option key={p.idPartida} value={p.idPartida}>
-                            {p.nombre} (#{p.idPartida}) — {p.esPrivada ? 'Privada' : 'Pública'} — Cupos: {disponibles}/{p.limiteJugadores} disponibles
+                            {p.nombre} (#{p.idPartida}) — {p.esPrivada ? 'Privada' : 'Pública'} —
+                            Cupos: {disponibles}/{p.limiteJugadores} disponibles
                           </option>
                         );
                       })}
@@ -390,19 +491,45 @@ export function CharactersPage() {
                   </label>
 
                   {partidaSeleccionada && (
-                    <div style={{ background: 'var(--bg-card-secondary)', border: '1px solid var(--border-subtle)', padding: '0.85rem', borderRadius: 'var(--radius-sm)', fontSize: '0.9rem', color: 'var(--text)' }}>
+                    <div
+                      style={{
+                        background: 'var(--bg-card-secondary)',
+                        border: '1px solid var(--border-subtle)',
+                        padding: '0.85rem',
+                        borderRadius: 'var(--radius-sm)',
+                        fontSize: '0.9rem',
+                        color: 'var(--text)',
+                      }}
+                    >
                       <p style={{ margin: '0.2rem 0' }}>
-                        <strong style={{ color: 'var(--text-h)' }}>Partida:</strong> {partidaSeleccionada.nombre} (#{partidaSeleccionada.idPartida})
+                        <strong style={{ color: 'var(--text-h)' }}>Partida:</strong>{' '}
+                        {partidaSeleccionada.nombre} (#{partidaSeleccionada.idPartida})
                       </p>
                       <p style={{ margin: '0.2rem 0' }}>
-                        <strong style={{ color: 'var(--text-h)' }}>Acceso:</strong> {partidaSeleccionada.esPrivada ? 'Privada (requiere contraseña)' : 'Pública (acceso directo)'}
+                        <strong style={{ color: 'var(--text-h)' }}>Acceso:</strong>{' '}
+                        {partidaSeleccionada.esPrivada
+                          ? 'Privada (requiere contraseña)'
+                          : 'Pública (acceso directo)'}
                       </p>
                       {(() => {
-                        const ocupados = personajes.filter((pj) => pj.idPartida === partidaSeleccionada.idPartida).length;
-                        const disponibles = Math.max(0, partidaSeleccionada.limiteJugadores - ocupados);
+                        const ocupados = personajes.filter(
+                          (pj) => pj.idPartida === partidaSeleccionada.idPartida,
+                        ).length;
+                        const disponibles = Math.max(
+                          0,
+                          partidaSeleccionada.limiteJugadores - ocupados,
+                        );
                         return (
-                          <p style={{ margin: '0.2rem 0', color: disponibles > 0 ? 'var(--success-text)' : 'var(--error-text)', fontWeight: 600 }}>
-                            <strong style={{ color: 'var(--text-h)' }}>Cupos:</strong> {disponibles} de {partidaSeleccionada.limiteJugadores} disponibles {disponibles === 0 && '— ¡Partida llena!'}
+                          <p
+                            style={{
+                              margin: '0.2rem 0',
+                              color: disponibles > 0 ? 'var(--success-text)' : 'var(--error-text)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <strong style={{ color: 'var(--text-h)' }}>Cupos:</strong> {disponibles}{' '}
+                            de {partidaSeleccionada.limiteJugadores} disponibles{' '}
+                            {disponibles === 0 && '— ¡Partida llena!'}
                           </p>
                         );
                       })()}
@@ -424,12 +551,23 @@ export function CharactersPage() {
                   />
                 </label>
               )}
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', justifyContent: 'flex-end' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '0.75rem',
+                  marginTop: '0.5rem',
+                  justifyContent: 'flex-end',
+                }}
+              >
                 <button
                   type="button"
                   className="btn-secondary"
                   disabled={guardando}
-                  onClick={() => { setMostrarFormulario(false); setEnEdicion(null); setErrorForm(null); }}
+                  onClick={() => {
+                    setMostrarFormulario(false);
+                    setEnEdicion(null);
+                    setErrorForm(null);
+                  }}
                 >
                   Cancelar
                 </button>
@@ -446,17 +584,39 @@ export function CharactersPage() {
         <Loading message="Cargando personajes..." />
       ) : modoRol === 'anfitrion' && esAnfitrion ? (
         <div style={{ display: 'grid', gap: '1.25rem' }}>
-          <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '1.25rem' }}>
+          <div
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-md)',
+              padding: '1.25rem',
+            }}
+          >
             <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '1.2rem', color: 'var(--text-h)' }}>
               Navegabilidad de Anfitrión
             </h2>
             <p style={{ margin: '0 0 1rem 0', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-              Navegación jerárquica: <strong>Anfitrión</strong> → <strong>Partidas</strong> → <strong>Jugadores</strong> → <strong>Personajes</strong>
+              Navegación jerárquica: <strong>Anfitrión</strong> → <strong>Partidas</strong> →{' '}
+              <strong>Jugadores</strong> → <strong>Personajes</strong>
             </p>
 
-            <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+            <div
+              style={{
+                display: 'grid',
+                gap: '1rem',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              }}
+            >
               <div>
-                <label htmlFor="select-partida-anfitrion" style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '0.35rem' }}>
+                <label
+                  htmlFor="select-partida-anfitrion"
+                  style={{
+                    display: 'block',
+                    fontWeight: 600,
+                    fontSize: '0.85rem',
+                    marginBottom: '0.35rem',
+                  }}
+                >
                   1. Seleccionar Partida
                 </label>
                 <select
@@ -469,14 +629,24 @@ export function CharactersPage() {
                     setJugadorAnfitrionId('');
                     setSeleccionado(null);
                   }}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}
+                  style={{
+                    width: '100%',
+                    padding: '0.5rem',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--border)',
+                  }}
                 >
                   <option value="">Seleccionar partida...</option>
                   {partidas
                     .filter((p) => !p.idUsuarioAnfitrion || p.idUsuarioAnfitrion === userId)
                     .map((p) => (
                       <option key={p.idPartida} value={p.idPartida}>
-                        {p.nombre} (#{p.idPartida}) — {p.estado === 'activa' ? 'Activa' : p.estado === 'finalizada' ? 'Finalizada' : p.estado}
+                        {p.nombre} (#{p.idPartida}) —{' '}
+                        {p.estado === 'activa'
+                          ? 'Activa'
+                          : p.estado === 'finalizada'
+                            ? 'Finalizada'
+                            : p.estado}
                       </option>
                     ))}
                 </select>
@@ -484,14 +654,36 @@ export function CharactersPage() {
 
               {partidaAnfitrionId !== '' && (
                 <div>
-                  <label htmlFor="select-jugador-anfitrion" style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '0.35rem' }}>
+                  <label
+                    htmlFor="select-jugador-anfitrion"
+                    style={{
+                      display: 'block',
+                      fontWeight: 600,
+                      fontSize: '0.85rem',
+                      marginBottom: '0.35rem',
+                    }}
+                  >
                     2. Seleccionar Jugador de la partida
                   </label>
                   {(() => {
-                    const pjsDePartida = personajes.filter((p) => p.idPartida === Number(partidaAnfitrionId));
-                    const idsJugadores = Array.from(new Set(pjsDePartida.map((p) => p.idUsuarioJugador)));
+                    const pjsDePartida = personajes.filter(
+                      (p) => p.idPartida === Number(partidaAnfitrionId),
+                    );
+                    const idsJugadores = Array.from(
+                      new Set(pjsDePartida.map((p) => p.idUsuarioJugador)),
+                    );
                     if (idsJugadores.length === 0) {
-                      return <p style={{ margin: '0.5rem 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>No hay jugadores con personajes en esta partida.</p>;
+                      return (
+                        <p
+                          style={{
+                            margin: '0.5rem 0',
+                            fontSize: '0.85rem',
+                            color: 'var(--text-muted)',
+                          }}
+                        >
+                          No hay jugadores con personajes en esta partida.
+                        </p>
+                      );
                     }
                     return (
                       <select
@@ -503,16 +695,24 @@ export function CharactersPage() {
                           setJugadorAnfitrionId(id);
                           setSeleccionado(null);
                         }}
-                        style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)' }}
+                        style={{
+                          width: '100%',
+                          padding: '0.5rem',
+                          borderRadius: 'var(--radius-sm)',
+                          border: '1px solid var(--border)',
+                        }}
                       >
                         <option value="">Seleccionar jugador...</option>
                         {idsJugadores.map((idJug) => {
-                          const pjsDelJugador = pjsDePartida.filter((p) => p.idUsuarioJugador === idJug);
+                          const pjsDelJugador = pjsDePartida.filter(
+                            (p) => p.idUsuarioJugador === idJug,
+                          );
                           const primerPj = pjsDelJugador[0];
-                          const nombreJugador = (primerPj as any)?.jugadorNombre || `Jugador #${idJug}`;
+                          const nombreJugador = primerPj?.jugadorNombre || `Jugador #${idJug}`;
                           return (
                             <option key={idJug} value={idJug}>
-                              {nombreJugador} ({pjsDelJugador.length} personaje{pjsDelJugador.length > 1 ? 's' : ''})
+                              {nombreJugador} ({pjsDelJugador.length} personaje
+                              {pjsDelJugador.length > 1 ? 's' : ''})
                             </option>
                           );
                         })}
@@ -531,7 +731,9 @@ export function CharactersPage() {
               </h3>
               <CharacterList
                 personajes={personajes.filter(
-                  (p) => p.idPartida === Number(partidaAnfitrionId) && p.idUsuarioJugador === Number(jugadorAnfitrionId),
+                  (p) =>
+                    p.idPartida === Number(partidaAnfitrionId) &&
+                    p.idUsuarioJugador === Number(jugadorAnfitrionId),
                 )}
                 clases={clases}
                 partidas={partidas}
@@ -541,13 +743,27 @@ export function CharactersPage() {
               />
             </div>
           ) : partidaAnfitrionId !== '' ? (
-            <div style={{ padding: '2rem', textAlign: 'center', background: 'var(--bg-card-secondary)', borderRadius: 'var(--radius-md)' }}>
+            <div
+              style={{
+                padding: '2rem',
+                textAlign: 'center',
+                background: 'var(--bg-card-secondary)',
+                borderRadius: 'var(--radius-md)',
+              }}
+            >
               <p style={{ margin: 0, color: 'var(--text-muted)' }}>
                 Seleccioná un jugador de la partida arriba para navegar sus personajes.
               </p>
             </div>
           ) : (
-            <div style={{ padding: '2rem', textAlign: 'center', background: 'var(--bg-card-secondary)', borderRadius: 'var(--radius-md)' }}>
+            <div
+              style={{
+                padding: '2rem',
+                textAlign: 'center',
+                background: 'var(--bg-card-secondary)',
+                borderRadius: 'var(--radius-md)',
+              }}
+            >
               <p style={{ margin: 0, color: 'var(--text-muted)' }}>
                 Seleccioná una de tus partidas arriba para ver sus jugadores y personajes.
               </p>
@@ -562,22 +778,48 @@ export function CharactersPage() {
           personajeSeleccionadoId={seleccionado?.idPersonaje}
           cargando={cargando}
           onSeleccionar={(p) => setSeleccionado(p)}
-          onEditar={esJugador ? (p) => { if (p.idUsuarioJugador === userId) abrirFormularioEditar(p); } : undefined}
-          onEliminar={esJugador ? (id) => {
-            const p = personajes.find((x) => x.idPersonaje === id);
-            if (p && p.idUsuarioJugador === userId) void handleEliminar(id);
-          } : undefined}
+          onEditar={
+            esJugador
+              ? (p) => {
+                  if (p.idUsuarioJugador === userId) abrirFormularioEditar(p);
+                }
+              : undefined
+          }
+          onEliminar={
+            esJugador
+              ? (id) => {
+                  const p = personajes.find((x) => x.idPersonaje === id);
+                  if (p && p.idUsuarioJugador === userId) void handleEliminar(id);
+                }
+              : undefined
+          }
         />
       )}
 
       {seleccionado && (
-        <aside style={{ marginTop: '1.5rem', padding: '1.5rem', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', maxWidth: '540px', width: '100%', boxSizing: 'border-box', boxShadow: 'var(--shadow)' }}>
+        <aside
+          style={{
+            marginTop: '1.5rem',
+            padding: '1.5rem',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-md)',
+            maxWidth: '540px',
+            width: '100%',
+            boxSizing: 'border-box',
+            boxShadow: 'var(--shadow)',
+          }}
+        >
           <CharacterDetail
             personaje={seleccionado}
             clases={clases}
             partidas={partidas}
             onVolver={() => setSeleccionado(null)}
-            onEditar={esJugador && seleccionado.idUsuarioJugador === userId ? (p) => abrirFormularioEditar(p) : undefined}
+            onEditar={
+              esJugador && seleccionado.idUsuarioJugador === userId
+                ? (p) => abrirFormularioEditar(p)
+                : undefined
+            }
           />
         </aside>
       )}
@@ -586,7 +828,3 @@ export function CharactersPage() {
     </section>
   );
 }
-
-export const PersonajesPage = CharactersPage;
-export default CharactersPage;
-

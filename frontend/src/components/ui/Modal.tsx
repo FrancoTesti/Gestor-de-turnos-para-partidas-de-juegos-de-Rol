@@ -15,7 +15,7 @@ interface ModalProps {
   type?: 'confirm' | 'info';
 }
 
-export default function Modal({
+export function Modal({
   isOpen,
   title,
   message,
@@ -38,6 +38,7 @@ export default function Modal({
         handleCancel();
       }
     }
+    // Listener global necesario: Escape debe cerrar el modal aunque el foco esté fuera de él.
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, handleCancel]);
@@ -60,13 +61,12 @@ export default function Modal({
         </div>
 
         <div className="modal-footer">
-          <button
-            className="btn btn-secondary"
-            onClick={handleCancel}
-            aria-label={cancelText}
-          >
-            {cancelText}
-          </button>
+          {/* Un modal informativo solo tiene la acción de cierre. */}
+          {type === 'confirm' && (
+            <button className="btn btn-secondary" onClick={handleCancel} aria-label={cancelText}>
+              {cancelText}
+            </button>
+          )}
           <button
             className={`btn btn-${type === 'confirm' ? 'primary' : 'info'}`}
             onClick={onConfirm}

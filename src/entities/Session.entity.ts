@@ -1,5 +1,14 @@
-import { Entity, ManyToOne, PrimaryKey, PrimaryKeyProp, Property } from '@mikro-orm/core';
+import {
+  Collection,
+  Entity,
+  ManyToOne,
+  OneToMany,
+  PrimaryKey,
+  PrimaryKeyProp,
+  Property,
+} from '@mikro-orm/core';
 import { Partida } from './Match.entity';
+import { Mision } from './Mission.entity';
 
 // CP compuesta: (idPartida, numSesion). La partida es parte de la clave.
 @Entity({ tableName: 'sesiones' })
@@ -20,6 +29,11 @@ export class Sesion {
   // 1 = en curso, 2 = finalizada
   @Property({ type: 'number' })
   estadoSesion!: number;
+
+  // Una sesión tiene muchas misiones; cada misión es débil de una única sesión (su CP incluye la
+  // de la sesión), así que no se reutiliza entre sesiones. Lado inverso: no agrega columnas a la BD.
+  @OneToMany(() => Mision, (mision) => mision.sesion)
+  misiones = new Collection<Mision>(this);
 
   [PrimaryKeyProp]?: ['partida', 'numSesion'];
 }

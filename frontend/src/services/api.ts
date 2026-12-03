@@ -2,7 +2,10 @@ export const SESSION_EXPIRED_EVENT = 'rpg:session-expired';
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) { super(message); this.status = status; }
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
 export function traducirErrorEspanol(msg: string): string {
   if (!msg) return 'Ocurrió un error inesperado.';
@@ -54,22 +57,52 @@ export function traducirErrorEspanol(msg: string): string {
 
 export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
   let response: Response;
+  // La sesión viaja en la cookie httpOnly que setea el backend: el navegador la
+  // adjunta con `credentials`, así que el token nunca queda al alcance de JavaScript.
+  const headers = data !== undefined ? { 'Content-Type': 'application/json' } : undefined;
+
   try {
     response = await fetch(`/api${path}`, {
-    method, credentials: 'same-origin',
-    ...(data !== undefined ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : {}),
+      method,
+      credentials: 'same-origin',
+      ...(headers ? { headers } : {}),
+      ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
     });
   } catch {
-    throw new ApiError(0, 'No se pudo conectar con el servidor. Revisá tu conexión e intentá nuevamente.');
+    throw new ApiError(
+      0,
+      'No se pudo conectar con el servidor. Revisá tu conexión e intentá nuevamente.',
+    );
   }
+
   if (!response.ok) {
     if (response.status === 401 && path !== '/auth/login' && path !== '/auth/register') {
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
-    const body = await response.json().catch(() => null);
-    const detail = Array.isArray(body?.errors) ? body.errors
-      .filter((e: unknown): e is { campo: string; mensaje: string } => !!e && typeof e === 'object' && 'campo' in e && 'mensaje' in e && typeof e.campo === 'string' && typeof e.mensaje === 'string')
-      .map((e: { campo: string; mensaje: string }) => `${e.campo}: ${e.mensaje}`).join('; ') : '';
+
+    // Cuerpo de error de la API: { message } o { errors: [{ campo, mensaje }] }. Puede no ser JSON.
+    let body: { message?: unknown; errors?: unknown } | null = null;
+    try {
+      body = (await response.json()) as { message?: unknown; errors?: unknown } | null;
+    } catch {
+      body = null;
+    }
+
+    const detail = Array.isArray(body?.errors)
+      ? body.errors
+          .filter(
+            (e: unknown): e is { campo: string; mensaje: string } =>
+              !!e &&
+              typeof e === 'object' &&
+              'campo' in e &&
+              'mensaje' in e &&
+              typeof e.campo === 'string' &&
+              typeof e.mensaje === 'string',
+          )
+          .map((e: { campo: string; mensaje: string }) => `${e.campo}: ${e.mensaje}`)
+          .join('; ')
+      : '';
+
     // 502/503/504 los devuelve el proxy o el servidor caído, no la API: el cuerpo no es
     // JSON nuestro, así que sin este caso la pantalla mostraría "Error HTTP 502" a secas.
     const caido = [502, 503, 504].includes(response.status)
@@ -78,6 +111,7 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     const rawMessage = detail || (typeof body?.message === 'string' ? body.message : caido);
     throw new ApiError(response.status, traducirErrorEspanol(rawMessage));
   }
+
   if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+  return (await response.json()) as T;
 }

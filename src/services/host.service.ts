@@ -35,13 +35,27 @@ export class AnfitrionService {
   // trae todos los anfitriones con los datos de su Usuario
   async getAll(): Promise<AnfitrionPublicoDTO[]> {
     const anfitriones = await this.em.find(Anfitrion, {}, { populate: ['usuario'] });
-    return Promise.all(anfitriones.filter((a) => !!a.usuario).map((a) => this.toPublicHost(a)));
+    const partidasActivasPorAnfitrion = await this.countActiveMatchesByHost(anfitriones);
+    return anfitriones
+      .filter((anfitrion) => !!anfitrion.usuario)
+      .map((anfitrion) =>
+        this.toPublicHost(
+          anfitrion,
+          partidasActivasPorAnfitrion.get(anfitrion.usuario.idUsuario) ?? 0,
+        ),
+      );
   }
 
   // busca un anfitrion por el idUsuario
   async getById(idUsuario: number): Promise<AnfitrionPublicoDTO | null> {
-    const anfitrion = await this.em.findOne(Anfitrion, idUsuario as any, { populate: ['usuario'] });
-    return anfitrion ? this.toPublicHost(anfitrion) : null;
+    const anfitrion = await this.em.findOne(
+      Anfitrion,
+      { usuario: { idUsuario } },
+      { populate: ['usuario'] },
+    );
+    return anfitrion
+      ? this.toPublicHost(anfitrion, await this.countActiveMatches(anfitrion))
+      : null;
   }
 
   // registra a un Usuario existente como Anfitrion
@@ -53,7 +67,9 @@ export class AnfitrionService {
     }
 
     // regla 2: no puede registrarse dos veces como Anfitrion
-    const anfitrionExistente = await this.em.findOne(Anfitrion, data.idUsuario as any);
+    const anfitrionExistente = await this.em.findOne(Anfitrion, {
+      usuario: { idUsuario: data.idUsuario },
+    });
     if (anfitrionExistente) {
       throw new AnfitrionYaExisteError(data.idUsuario);
     }
@@ -65,27 +81,50 @@ export class AnfitrionService {
     });
 
     await this.em.flush();
-    return this.toPublicHost(anfitrion);
+    return this.toPublicHost(anfitrion, await this.countActiveMatches(anfitrion));
   }
 
   // quita el rol de Anfitrion (no borra el Usuario!!!!!!!!!!!!)
   async deleteHost(idUsuario: number): Promise<boolean> {
-    const anfitrion = await this.em.findOne(Anfitrion, idUsuario as any);
+    const anfitrion = await this.em.findOne(Anfitrion, { usuario: { idUsuario } });
     if (!anfitrion) return false;
 
     await this.em.removeAndFlush(anfitrion);
     return true;
   }
 
+  // cuenta las partidas activas de un único anfitrión
+  private countActiveMatches(anfitrion: Anfitrion): Promise<number> {
+    return this.em.count(Partida, { anfitrion, estado: true });
+  }
+
+  // cuenta las partidas activas de todos los anfitriones con UNA sola consulta (evita el N+1 de contar por anfitrión)
+  private async countActiveMatchesByHost(anfitriones: Anfitrion[]): Promise<Map<number, number>> {
+    const partidasActivasPorAnfitrion = new Map<number, number>();
+    if (anfitriones.length === 0) return partidasActivasPorAnfitrion;
+
+    const partidasActivas = await this.em.find(
+      Partida,
+      { anfitrion: { $in: anfitriones }, estado: true },
+      { fields: ['anfitrion'] }, // solo hace falta la clave foránea para agrupar
+    );
+    for (const partida of partidasActivas) {
+      const idUsuarioAnfitrion = partida.anfitrion.usuario.idUsuario;
+      const cantidadActual = partidasActivasPorAnfitrion.get(idUsuarioAnfitrion) ?? 0;
+      partidasActivasPorAnfitrion.set(idUsuarioAnfitrion, cantidadActual + 1);
+    }
+    return partidasActivasPorAnfitrion;
+  }
+
   // convierte la entidad al DTO público
-  private async toPublicHost(a: Anfitrion): Promise<AnfitrionPublicoDTO> {
+  private toPublicHost(anfitrion: Anfitrion, cantPartidasActuales: number): AnfitrionPublicoDTO {
     return {
-      idUsuario: a.usuario.idUsuario,
-      cantPartidasActuales: await this.em.count(Partida, { anfitrion: a, estado: true }),
-      karma: a.karma,
-      nombreUsuario: a.usuario.nombreUsuario,
-      nickname: a.usuario.nickname,
-      imagen: a.usuario.imagen,
+      idUsuario: anfitrion.usuario.idUsuario,
+      cantPartidasActuales,
+      karma: anfitrion.karma,
+      nombreUsuario: anfitrion.usuario.nombreUsuario,
+      nickname: anfitrion.usuario.nickname,
+      imagen: anfitrion.usuario.imagen,
     };
   }
 }

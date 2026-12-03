@@ -30,7 +30,7 @@ describe('ThemeContext', () => {
     render(
       <ThemeProvider>
         <TestConsumer />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
     expect(screen.getByTestId('theme').textContent).toBe('dark');
@@ -51,7 +51,7 @@ describe('ThemeContext', () => {
     render(
       <ThemeProvider>
         <TestConsumer />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
     expect(screen.getByTestId('accent').textContent).toBe('violet');
@@ -66,7 +66,7 @@ describe('ThemeContext', () => {
     render(
       <ThemeProvider>
         <TestConsumer />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
     fireEvent.click(screen.getByText('Set System'));

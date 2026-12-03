@@ -1,17 +1,13 @@
 import { Link, useInRouterContext } from 'react-router-dom';
-import type { Personaje, Clase } from '../../interfaces';
+import type { Personaje, Clase, Partida, BaseDetailProps } from '../../interfaces';
 import { CoinIcon, UserIcon, SwordsIcon, ShieldIcon, PackageIcon } from '../ui/Icons';
 import './characters.css';
 
-export interface CharacterDetailProps {
+export interface CharacterDetailProps extends BaseDetailProps<Personaje> {
   personaje: Personaje | null;
   clases?: Clase[];
-  partidas?: Array<{ idPartida: number; nombre: string }>;
-  onVolver?: () => void;
-  onCerrar?: () => void;
-  onEditar?: (personaje: Personaje) => void;
+  partidas?: Pick<Partida, 'idPartida' | 'nombre'>[];
 }
-export type PersonajeDetalleProps = CharacterDetailProps;
 
 export function CharacterDetail({
   personaje,
@@ -37,18 +33,20 @@ export function CharacterDetail({
     );
   }
 
-  const nombreClase = (personaje as any).claseNombre ||
+  const nombreClase =
+    personaje.claseNombre ||
     clases.find((c) => c.idClase === personaje.idClase)?.nombreClase ||
     `Clase #${personaje.idClase}`;
 
-  const jugadorNombre = (personaje as any).jugadorNombre || `Jugador #${personaje.idUsuarioJugador}`;
-  const partidaNombre = (personaje as any).partidaNombre ||
+  const jugadorNombre = personaje.jugadorNombre || `Jugador #${personaje.idUsuarioJugador}`;
+  const partidaNombre =
+    personaje.partidaNombre ||
     partidas.find((pt) => pt.idPartida === personaje.idPartida)?.nombre ||
     `Partida #${personaje.idPartida}`;
 
   return (
     <div className="personaje-form">
-      <div className="personaje-header">
+      <div className="entity-header">
         <h2>Ficha de Personaje #{personaje.idPersonaje}</h2>
         {volver && (
           <button type="button" className="btn-secondary" onClick={volver}>
@@ -71,35 +69,74 @@ export function CharacterDetail({
 
         <div className="personaje-stats" style={{ margin: '1.2rem 0', padding: '1rem' }}>
           <div className="stat-item">
-            <span className="stat-val" style={{ fontSize: '1.4rem' }}>{personaje.nivel}</span>
+            <span className="stat-val" style={{ fontSize: '1.4rem' }}>
+              {personaje.nivel}
+            </span>
             <span className="stat-lbl">Nivel actual</span>
           </div>
           <div className="stat-item">
-            <span className="stat-val" style={{ fontSize: '1.4rem' }}>{personaje.xp}</span>
+            <span className="stat-val" style={{ fontSize: '1.4rem' }}>
+              {personaje.xp}
+            </span>
             <span className="stat-lbl">Puntos XP</span>
           </div>
           <div className="stat-item">
-            <span className="stat-val" style={{ fontSize: '1.4rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
+            <span
+              className="stat-val"
+              style={{
+                fontSize: '1.4rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.35rem',
+              }}
+            >
               <CoinIcon size={18} style={{ color: '#f59e0b', flexShrink: 0 }} /> {personaje.dinero}
             </span>
             <span className="stat-lbl">Dinero en oro</span>
           </div>
         </div>
 
-        <div style={{ background: 'var(--bg-card-secondary)', padding: '1rem', borderRadius: '6px', border: '1px solid var(--border)' }}>
+        <div
+          style={{
+            background: 'var(--bg-card-secondary)',
+            padding: '1rem',
+            borderRadius: '6px',
+            border: '1px solid var(--border)',
+          }}
+        >
           <p style={{ margin: '0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <UserIcon size={16} /> <span><strong>Jugador Propietario:</strong> {jugadorNombre} (ID Usuario: #{personaje.idUsuarioJugador})</span>
+            <UserIcon size={16} />{' '}
+            <span>
+              <strong>Jugador Propietario:</strong> {jugadorNombre} (ID Usuario: #
+              {personaje.idUsuarioJugador})
+            </span>
           </p>
           <p style={{ margin: '0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <SwordsIcon size={16} /> <span><strong>Partida Actual:</strong> {partidaNombre} (ID Partida: #{personaje.idPartida})</span>
+            <SwordsIcon size={16} />{' '}
+            <span>
+              <strong>Partida Actual:</strong> {partidaNombre} (ID Partida: #{personaje.idPartida})
+            </span>
           </p>
           <p style={{ margin: '0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <ShieldIcon size={16} /> <span><strong>Clase de Personaje:</strong> {nombreClase} (ID Clase: #{personaje.idClase})</span>
+            <ShieldIcon size={16} />{' '}
+            <span>
+              <strong>Clase de Personaje:</strong> {nombreClase} (ID Clase: #{personaje.idClase})
+            </span>
           </p>
         </div>
       </div>
 
-      <div className="personaje-acciones" style={{ marginTop: '1.5rem', display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+      <div
+        className="personaje-acciones"
+        style={{
+          marginTop: '1.5rem',
+          display: 'flex',
+          gap: '0.75rem',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+        }}
+      >
         {inRouter ? (
           <Link
             to={`/inventory?personaje=${encodeURIComponent(personaje.nombreFicticio)}`}
@@ -126,7 +163,3 @@ export function CharacterDetail({
     </div>
   );
 }
-
-export const PersonajeDetalle = CharacterDetail;
-export default CharacterDetail;
-

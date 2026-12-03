@@ -18,8 +18,18 @@ describe('ObjetoService - Objeto Único (esUnico)', () => {
   beforeEach(() => {
     partida = Object.assign(new Partida(), { idPartida: 1, nombre: 'Aventura' });
     tienda = Object.assign(new Tienda(), { idTienda: 1, nombre: 'Armería' });
-    personaje = Object.assign(new Personaje(), { idPersonaje: 10, nombreFicticio: 'Heroe', dinero: 500, nivel: 10, partida });
-    inventario = Object.assign(new Inventario(), { personaje, numInventario: 1, cantidadEspacio: 10 });
+    personaje = Object.assign(new Personaje(), {
+      idPersonaje: 10,
+      nombreFicticio: 'Heroe',
+      dinero: 500,
+      nivel: 10,
+      partida,
+    });
+    inventario = Object.assign(new Inventario(), {
+      personaje,
+      numInventario: 1,
+      cantidadEspacio: 10,
+    });
     objetoUnico = Object.assign(new Objeto(), {
       idObjeto: 99,
       nombre: 'Anillo Único',
@@ -63,7 +73,8 @@ describe('ObjetoService - Objeto Único (esUnico)', () => {
     });
 
     const tx = {
-      findOne: vi.fn()
+      findOne: vi
+        .fn()
         .mockResolvedValueOnce(objetoUnico) // Objeto a comprar
         .mockResolvedValueOnce(personaje) // Personaje comprador
         .mockResolvedValueOnce(objetoDuplicadoExistente), // Objeto ya existente en la partida
@@ -72,7 +83,9 @@ describe('ObjetoService - Objeto Único (esUnico)', () => {
     };
 
     const em = {
-      transactional: vi.fn(async (cb: (t: EntityManager) => Promise<unknown>) => cb(tx as unknown as EntityManager)),
+      transactional: vi.fn(async (cb: (t: EntityManager) => Promise<unknown>) =>
+        cb(tx as unknown as EntityManager),
+      ),
     } as unknown as EntityManager;
 
     const service = new ObjetoService(em);
@@ -86,18 +99,20 @@ describe('ObjetoService - Objeto Único (esUnico)', () => {
 
   it('permite la compra si el objeto único no ha sido adquirido por ningún personaje en la partida', async () => {
     const tx = {
-      findOne: vi.fn()
+      findOne: vi
+        .fn()
         .mockResolvedValueOnce(objetoUnico) // Objeto a comprar
         .mockResolvedValueOnce(personaje) // Personaje comprador
         .mockResolvedValueOnce(null) // No existe objeto único previo en la partida
-        .mockResolvedValueOnce(inventario) // Inventario
-        .mockResolvedValueOnce(null), // Posición vacía
-      count: vi.fn().mockResolvedValue(0),
+        .mockResolvedValueOnce(inventario), // Inventario
+      find: vi.fn().mockResolvedValue([]), // Inventario vacío: la posición pedida está libre
       flush: vi.fn().mockResolvedValue(undefined),
     };
 
     const em = {
-      transactional: vi.fn(async (cb: (t: EntityManager) => Promise<unknown>) => cb(tx as unknown as EntityManager)),
+      transactional: vi.fn(async (cb: (t: EntityManager) => Promise<unknown>) =>
+        cb(tx as unknown as EntityManager),
+      ),
     } as unknown as EntityManager;
 
     const service = new ObjetoService(em);
@@ -115,18 +130,20 @@ describe('ObjetoService - Objeto Único (esUnico)', () => {
     objetoUnico.tienda = tienda;
 
     const tx = {
-      findOne: vi.fn()
+      findOne: vi
+        .fn()
         .mockResolvedValueOnce(objetoUnico) // Objeto a comprar en la tienda
         .mockResolvedValueOnce(personaje) // Personaje comprador
         .mockResolvedValueOnce(null) // COUNT en inventarios = 0 (ningún personaje lo posee actualmente)
-        .mockResolvedValueOnce(inventario) // Inventario destino
-        .mockResolvedValueOnce(null), // Posición vacía en inventario
-      count: vi.fn().mockResolvedValue(0),
+        .mockResolvedValueOnce(inventario), // Inventario destino
+      find: vi.fn().mockResolvedValue([]), // Inventario vacío: la posición pedida está libre
       flush: vi.fn().mockResolvedValue(undefined),
     };
 
     const em = {
-      transactional: vi.fn(async (cb: (t: EntityManager) => Promise<unknown>) => cb(tx as unknown as EntityManager)),
+      transactional: vi.fn(async (cb: (t: EntityManager) => Promise<unknown>) =>
+        cb(tx as unknown as EntityManager),
+      ),
     } as unknown as EntityManager;
 
     const service = new ObjetoService(em);
@@ -151,7 +168,7 @@ describe('ObjetoService - Objeto Único (esUnico)', () => {
     expect(em.find).toHaveBeenCalledWith(
       Objeto,
       {},
-      { populate: ['tienda', 'inventario.personaje'], orderBy: { nombre: 'ASC' } }
+      { populate: ['tienda', 'inventario.personaje'], orderBy: { nombre: 'ASC' } },
     );
   });
 });

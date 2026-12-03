@@ -1,8 +1,8 @@
 // datos para registrar a un Usuario como Anfitrion
 export interface CrearAnfitrionDTO {
-  idUsuario: number;          // el Usuario ya tiene que existir
+  idUsuario: number; // el Usuario ya tiene que existir
   cantPartidasActuales: number; // empieza en 0
-  karma: number;              // empieza en 0
+  karma: number; // empieza en 0
 }
 
 // Lo que devuelve la API al frontend

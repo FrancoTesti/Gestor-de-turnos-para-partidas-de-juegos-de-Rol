@@ -1,8 +1,17 @@
-import type { Request, Response, NextFunction } from 'express';
+import type { RequestHandler } from 'express';
 import type { ZodType, ZodTypeAny } from 'zod';
 
+export interface FieldError {
+  campo: string;
+  mensaje: string;
+}
+
+// El middleware de errores la responde como HTTP 400 (con el detalle por campo si lo trae).
 export class ValidationError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    public errors?: FieldError[],
+  ) {
     super(message);
     this.name = 'ValidationError';
   }
@@ -21,35 +30,31 @@ export function validatePayload<T>(schema: ZodType<T>, data: unknown): T {
   const resultado = schema.safeParse(data);
   if (!resultado.success) {
     const detalle = resultado.error.issues
-      .map((i) => (i.path.length > 0 ? `${i.path.join('.')}: ${i.message}` : i.message))
+      .map((issue) =>
+        issue.path.length > 0 ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
+      )
       .join('; ');
     throw new ValidationError(detalle || 'Datos de entrada inválidos');
   }
   return resultado.data;
 }
 
-export const validarDatos = validatePayload;
-
 /**
- * Middleware Express transversal que valida cualquier esquema de Zod.
+ * Middleware Express transversal que valida el body contra cualquier esquema de Zod.
  */
-export function validate(schema: ZodTypeAny) {
-  return (req: Request, res: Response, next: NextFunction) => {
+export function validate(schema: ZodTypeAny): RequestHandler {
+  return (req, _res, next) => {
     const resultado = schema.safeParse(req.body);
-
     if (!resultado.success) {
-      return res.status(400).json({
-        message: 'Datos de entrada inválidos',
-        errors: resultado.error.issues.map((i) => ({
-          campo: i.path.join('.') || 'body',
-          mensaje: i.message,
+      throw new ValidationError(
+        'Datos de entrada inválidos',
+        resultado.error.issues.map((issue) => ({
+          campo: issue.path.join('.') || 'body',
+          mensaje: issue.message,
         })),
-      });
+      );
     }
-
     req.body = resultado.data;
     next();
   };
 }
-
-export const validar = validate;

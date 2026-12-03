@@ -59,16 +59,18 @@ describe('PersonajeService', () => {
     });
   });
 
-  function crearEm(opciones: {
-    mockPersonaje?: Personaje | null;
-    mockClase?: Clase | null;
-    mockJugador?: Jugador | null;
-    mockPartida?: Partida | null;
-    countPartidaPersonajes?: number;
-    countJugadorPartidaPersonajes?: number;
-    countSesiones?: number;
-    countObjetos?: number;
-  } = {}) {
+  function crearEm(
+    opciones: {
+      mockPersonaje?: Personaje | null;
+      mockClase?: Clase | null;
+      mockJugador?: Jugador | null;
+      mockPartida?: Partida | null;
+      countPartidaPersonajes?: number;
+      countJugadorPartidaPersonajes?: number;
+      countSesiones?: number;
+      countObjetos?: number;
+    } = {},
+  ) {
     const mockPersonaje = opciones.mockPersonaje !== undefined ? opciones.mockPersonaje : personaje;
     const mockClase = opciones.mockClase !== undefined ? opciones.mockClase : clase;
     const mockJugador = opciones.mockJugador !== undefined ? opciones.mockJugador : jugador;
@@ -101,8 +103,10 @@ describe('PersonajeService', () => {
         return Promise.resolve(0);
       }),
       create: vi.fn().mockImplementation((entity, data) => {
-        if (entity === Personaje) return Object.assign(new Personaje(), { idPersonaje: 99, ...data });
-        if (entity === Inventario) return Object.assign(new Inventario(), { idInventario: 1, ...data });
+        if (entity === Personaje)
+          return Object.assign(new Personaje(), { idPersonaje: 99, ...data });
+        if (entity === Inventario)
+          return Object.assign(new Inventario(), { idInventario: 1, ...data });
         return data;
       }),
       flush: vi.fn().mockResolvedValue(undefined),
@@ -155,68 +159,82 @@ describe('PersonajeService', () => {
     });
 
     expect(nuevo.idPersonaje).toBe(99);
-    expect(em.create).toHaveBeenCalledWith(Personaje, expect.objectContaining({
-      nombreFicticio: 'Legolas',
-      raza: 'Elfo',
-      nivel: 1,
-      xp: 0,
-      dinero: 100,
-      clase,
-      jugador,
-      partida,
-    }));
-    expect(em.create).toHaveBeenCalledWith(Inventario, expect.objectContaining({
-      numInventario: 1,
-      cantidadEspacio: 10,
-    }));
+    expect(em.create).toHaveBeenCalledWith(
+      Personaje,
+      expect.objectContaining({
+        nombreFicticio: 'Legolas',
+        raza: 'Elfo',
+        nivel: 1,
+        xp: 0,
+        dinero: 100,
+        clase,
+        jugador,
+        partida,
+      }),
+    );
+    expect(em.create).toHaveBeenCalledWith(
+      Inventario,
+      expect.objectContaining({
+        numInventario: 1,
+        cantidadEspacio: 10,
+      }),
+    );
   });
 
   it('createCharacter falla si la clase no existe', async () => {
     const { service } = crearEm({ mockClase: null });
-    await expect(service.createCharacter({
-      nombreFicticio: 'Legolas',
-      raza: 'Elfo',
-      idClase: 999,
-      idUsuarioJugador: 10,
-      idPartida: 20,
-    })).rejects.toThrow(ErrorReferenciaNoEncontrada);
+    await expect(
+      service.createCharacter({
+        nombreFicticio: 'Legolas',
+        raza: 'Elfo',
+        idClase: 999,
+        idUsuarioJugador: 10,
+        idPartida: 20,
+      }),
+    ).rejects.toThrow(ErrorReferenciaNoEncontrada);
   });
 
   it('createCharacter falla si el jugador no existe', async () => {
     const { service } = crearEm({ mockJugador: null });
-    await expect(service.createCharacter({
-      nombreFicticio: 'Legolas',
-      raza: 'Elfo',
-      idClase: 1,
-      idUsuarioJugador: 999,
-      idPartida: 20,
-    })).rejects.toThrow(ErrorReferenciaNoEncontrada);
+    await expect(
+      service.createCharacter({
+        nombreFicticio: 'Legolas',
+        raza: 'Elfo',
+        idClase: 1,
+        idUsuarioJugador: 999,
+        idPartida: 20,
+      }),
+    ).rejects.toThrow(ErrorReferenciaNoEncontrada);
   });
 
   it('createCharacter falla si la partida está finalizada', async () => {
     const partidaInactiva = Object.assign(new Partida(), { ...partida, estado: false });
     const { service } = crearEm({ mockPartida: partidaInactiva });
 
-    await expect(service.createCharacter({
-      nombreFicticio: 'Legolas',
-      raza: 'Elfo',
-      idClase: 1,
-      idUsuarioJugador: 10,
-      idPartida: 20,
-    })).rejects.toThrow('La partida está finalizada');
+    await expect(
+      service.createCharacter({
+        nombreFicticio: 'Legolas',
+        raza: 'Elfo',
+        idClase: 1,
+        idUsuarioJugador: 10,
+        idPartida: 20,
+      }),
+    ).rejects.toThrow('La partida está finalizada');
   });
 
   it('createCharacter falla si el jugador está inactivo', async () => {
     const jugadorInactivo = Object.assign(new Jugador(), { ...jugador, estado: false });
     const { service } = crearEm({ mockJugador: jugadorInactivo });
 
-    await expect(service.createCharacter({
-      nombreFicticio: 'Legolas',
-      raza: 'Elfo',
-      idClase: 1,
-      idUsuarioJugador: 10,
-      idPartida: 20,
-    })).rejects.toThrow('El jugador está inactivo');
+    await expect(
+      service.createCharacter({
+        nombreFicticio: 'Legolas',
+        raza: 'Elfo',
+        idClase: 1,
+        idUsuarioJugador: 10,
+        idPartida: 20,
+      }),
+    ).rejects.toThrow('El jugador está inactivo');
   });
 
   it('createCharacter valida contraseña de partida privada y rechaza si es errónea', async () => {
@@ -225,38 +243,44 @@ describe('PersonajeService', () => {
 
     const { service } = crearEm({ mockPartida: partidaPrivada });
 
-    await expect(service.createCharacter({
-      nombreFicticio: 'Legolas',
-      raza: 'Elfo',
-      idClase: 1,
-      idUsuarioJugador: 10,
-      idPartida: 20,
-      contrasenaPartida: 'incorrecta',
-    })).rejects.toThrow('Contraseña de partida incorrecta');
+    await expect(
+      service.createCharacter({
+        nombreFicticio: 'Legolas',
+        raza: 'Elfo',
+        idClase: 1,
+        idUsuarioJugador: 10,
+        idPartida: 20,
+        contrasenaPartida: 'incorrecta',
+      }),
+    ).rejects.toThrow('Contraseña de partida incorrecta');
   });
 
   it('createCharacter rechaza si la partida no tiene cupos disponibles', async () => {
     const { service } = crearEm({ countPartidaPersonajes: 4 });
 
-    await expect(service.createCharacter({
-      nombreFicticio: 'Legolas',
-      raza: 'Elfo',
-      idClase: 1,
-      idUsuarioJugador: 10,
-      idPartida: 20,
-    })).rejects.toThrow('La partida no tiene cupos disponibles');
+    await expect(
+      service.createCharacter({
+        nombreFicticio: 'Legolas',
+        raza: 'Elfo',
+        idClase: 1,
+        idUsuarioJugador: 10,
+        idPartida: 20,
+      }),
+    ).rejects.toThrow('La partida no tiene cupos disponibles');
   });
 
   it('createCharacter rechaza si el jugador ya tiene un personaje en la partida', async () => {
     const { service } = crearEm({ countJugadorPartidaPersonajes: 1 });
 
-    await expect(service.createCharacter({
-      nombreFicticio: 'Legolas',
-      raza: 'Elfo',
-      idClase: 1,
-      idUsuarioJugador: 10,
-      idPartida: 20,
-    })).rejects.toThrow('Ya tenés un personaje en esta partida');
+    await expect(
+      service.createCharacter({
+        nombreFicticio: 'Legolas',
+        raza: 'Elfo',
+        idClase: 1,
+        idUsuarioJugador: 10,
+        idPartida: 20,
+      }),
+    ).rejects.toThrow('Ya tenés un personaje en esta partida');
   });
 
   it('updateCharacter modifica campos permitidos', async () => {
@@ -272,14 +296,16 @@ describe('PersonajeService', () => {
 
   it('deleteCharacter rechaza si tiene historial de sesiones', async () => {
     const { service } = crearEm({ countSesiones: 2 });
-    await expect(service.deleteCharacter(100))
-      .rejects.toThrow('No se puede borrar un personaje con historial de sesiones');
+    await expect(service.deleteCharacter(100)).rejects.toThrow(
+      'No se puede borrar un personaje con historial de sesiones',
+    );
   });
 
   it('deleteCharacter rechaza si tiene objetos en su inventario', async () => {
     const { service } = crearEm({ countObjetos: 3 });
-    await expect(service.deleteCharacter(100))
-      .rejects.toThrow('Vendé los objetos antes de borrar el personaje');
+    await expect(service.deleteCharacter(100)).rejects.toThrow(
+      'Vendé los objetos antes de borrar el personaje',
+    );
   });
 
   it('deleteCharacter elimina el personaje y sus inventarios exitosamente', async () => {

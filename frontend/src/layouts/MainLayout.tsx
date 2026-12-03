@@ -2,11 +2,12 @@ import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
 import { Outlet, useNavigate, useLocation, Navigate, Link } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { Alert } from '../components/ui';
-import Modal from '../components/ui/Modal';
-import ThemeToggle from '../components/ui/ThemeToggle';
+import { Modal } from '../components/ui/Modal';
+import { NoticeModal } from '../components/ui/NoticeModal';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import './MainLayout.css';
 
-export default function MainLayout() {
+export function MainLayout() {
   const { usuarioLogueado, logout, mensaje, limpiarMensaje, cargandoSesion } = useUser();
   const navigate = useNavigate();
   const location = useLocation();
@@ -14,6 +15,7 @@ export default function MainLayout() {
   const [mostrarModalLogout, setMostrarModalLogout] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [prevPath, setPrevPath] = useState(location.pathname);
+  const [errorLogout, setErrorLogout] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
 
   if (prevPath !== location.pathname) {
@@ -22,21 +24,12 @@ export default function MainLayout() {
   }
 
   useEffect(() => {
-    const handleGlobalKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpenDropdown(null);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
-
-  useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (navRef.current && !navRef.current.contains(e.target as Node)) {
         setOpenDropdown(null);
       }
     };
+    // Listener global necesario: el clic "afuera" ocurre en elementos que no son del menú.
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
@@ -51,12 +44,12 @@ export default function MainLayout() {
       await logout();
       navigate('/login');
     } catch {
-      window.alert('No se pudo cerrar la sesión. Reintentá.');
+      setErrorLogout('No se pudo cerrar la sesión. Reintentá.');
     }
   };
 
   const toggleDropdown = (key: string) => {
-    setOpenDropdown(prev => (prev === key ? null : key));
+    setOpenDropdown((prev) => (prev === key ? null : key));
   };
 
   const closeDropdown = () => {
@@ -79,7 +72,11 @@ export default function MainLayout() {
   if (cargandoSesion) return <p role="status">Recuperando sesión…</p>;
   if (!usuarioLogueado) return <Navigate to="/login" replace />;
 
-  const isActive = (paths: string[]) => paths.includes(location.pathname) ? 'active' : '';
+  // También cuentan las subrutas (p. ej. /classes/new o /objects/3/edit).
+  const isActive = (paths: string[]) =>
+    paths.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`))
+      ? 'active'
+      : '';
 
   return (
     <div className="main-layout">
@@ -99,17 +96,39 @@ export default function MainLayout() {
         cancelText="Cancelar"
         type="confirm"
       />
+      <NoticeModal
+        titulo="Cerrar Sesión"
+        tipo="error"
+        mensaje={errorLogout}
+        onClose={() => setErrorLogout(null)}
+      />
 
       <header className="top-navbar">
         <div className="navbar-brand">
-          <Link to="/dashboard" style={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center' }}>
+          <Link
+            to="/dashboard"
+            style={{
+              textDecoration: 'none',
+              color: 'inherit',
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
             <h1>Gestor de Rol</h1>
           </Link>
         </div>
 
-        <nav className="navbar-menu nav-menu" ref={navRef}>
+        <nav
+          className="navbar-menu nav-menu"
+          ref={navRef}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setOpenDropdown(null);
+          }}
+        >
           <ul className="nav-horizontal">
-            <li className={`nav-dropdown ${isActive(['/games', '/sessions', '/missions'])} ${openDropdown === 'juego' ? 'is-open open' : ''}`}>
+            <li
+              className={`nav-dropdown ${isActive(['/games', '/sessions', '/missions'])} ${openDropdown === 'juego' ? 'is-open open' : ''}`}
+            >
               <span
                 className="nav-item"
                 role="button"
@@ -122,13 +141,21 @@ export default function MainLayout() {
                 Juego ▾
               </span>
               <div className="dropdown-content">
-                <Link to="/games" onClick={closeDropdown}>Partidas</Link>
-                <Link to="/sessions" onClick={closeDropdown}>Sesiones</Link>
-                <Link to="/missions" onClick={closeDropdown}>Misiones</Link>
+                <Link to="/games" onClick={closeDropdown}>
+                  Partidas
+                </Link>
+                <Link to="/sessions" onClick={closeDropdown}>
+                  Sesiones
+                </Link>
+                <Link to="/missions" onClick={closeDropdown}>
+                  Misiones
+                </Link>
               </div>
             </li>
 
-            <li className={`nav-dropdown ${isActive(['/characters', '/inventory'])} ${openDropdown === 'personajes' ? 'is-open open' : ''}`}>
+            <li
+              className={`nav-dropdown ${isActive(['/characters', '/inventory'])} ${openDropdown === 'personajes' ? 'is-open open' : ''}`}
+            >
               <span
                 className="nav-item"
                 role="button"
@@ -141,12 +168,18 @@ export default function MainLayout() {
                 Personajes ▾
               </span>
               <div className="dropdown-content">
-                <Link to="/characters" onClick={closeDropdown}>Personajes</Link>
-                <Link to="/inventory" onClick={closeDropdown}>Inventarios</Link>
+                <Link to="/characters" onClick={closeDropdown}>
+                  Personajes
+                </Link>
+                <Link to="/inventory" onClick={closeDropdown}>
+                  Inventarios
+                </Link>
               </div>
             </li>
 
-            <li className={`nav-dropdown ${isActive(['/classes', '/objects', '/stores'])} ${openDropdown === 'catalogo' ? 'is-open open' : ''}`}>
+            <li
+              className={`nav-dropdown ${isActive(['/classes', '/objects', '/stores'])} ${openDropdown === 'catalogo' ? 'is-open open' : ''}`}
+            >
               <span
                 className="nav-item"
                 role="button"
@@ -159,13 +192,21 @@ export default function MainLayout() {
                 Catálogo ▾
               </span>
               <div className="dropdown-content">
-                <Link to="/classes" onClick={closeDropdown}>Clases</Link>
-                <Link to="/objects" onClick={closeDropdown}>Objetos</Link>
-                <Link to="/stores" onClick={closeDropdown}>Tiendas</Link>
+                <Link to="/classes" onClick={closeDropdown}>
+                  Clases
+                </Link>
+                <Link to="/objects" onClick={closeDropdown}>
+                  Objetos
+                </Link>
+                <Link to="/stores" onClick={closeDropdown}>
+                  Tiendas
+                </Link>
               </div>
             </li>
 
-            <li className={`nav-dropdown ${isActive(['/dashboard', '/users', '/profiles'])} ${openDropdown === 'sistema' ? 'is-open open' : ''}`}>
+            <li
+              className={`nav-dropdown ${isActive(['/dashboard', '/users', '/profiles'])} ${openDropdown === 'sistema' ? 'is-open open' : ''}`}
+            >
               <span
                 className="nav-item"
                 role="button"
@@ -178,9 +219,15 @@ export default function MainLayout() {
                 Sistema ▾
               </span>
               <div className="dropdown-content">
-                <Link to="/dashboard" onClick={closeDropdown}>Dashboard</Link>
-                <Link to="/users" onClick={closeDropdown}>Usuarios</Link>
-                <Link to="/profiles" onClick={closeDropdown}>Configuración</Link>
+                <Link to="/dashboard" onClick={closeDropdown}>
+                  Dashboard
+                </Link>
+                <Link to="/users" onClick={closeDropdown}>
+                  Usuarios
+                </Link>
+                <Link to="/profiles" onClick={closeDropdown}>
+                  Configuración
+                </Link>
               </div>
             </li>
           </ul>
@@ -188,8 +235,12 @@ export default function MainLayout() {
 
         <div className="navbar-user">
           <ThemeToggle />
-          <span className="user-greeting truncate" title={usuarioLogueado.nickname}>Hola, {usuarioLogueado.nickname}</span>
-          <button onClick={handleLogoutClick} className="btn-logout">Cerrar Sesión</button>
+          <span className="user-greeting truncate" title={usuarioLogueado.nickname}>
+            Hola, {usuarioLogueado.nickname}
+          </span>
+          <button onClick={handleLogoutClick} className="btn-logout">
+            Cerrar Sesión
+          </button>
         </div>
       </header>
 

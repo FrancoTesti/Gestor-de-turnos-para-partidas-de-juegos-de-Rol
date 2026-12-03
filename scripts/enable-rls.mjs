@@ -27,7 +27,9 @@ try {
   }
   for (const { relname } of rows) {
     // El nombre sale del catálogo de Postgres; se cita igualmente como identificador.
-    await client.query(`alter table public."${relname.replaceAll('"', '""')}" enable row level security`);
+    await client.query(
+      `alter table public."${relname.replaceAll('"', '""')}" enable row level security`,
+    );
   }
   const estado = await client.query(
     "select count(*) filter (where c.relrowsecurity)::int as con_rls, count(*)::int as total from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r'",
@@ -36,7 +38,13 @@ try {
   console.log(`Tablas con RLS: ${conRls} de ${total}`);
   if (conRls !== total) process.exitCode = 1;
 } catch (error) {
-  console.error('FALLO:', error.code ?? '', String(error.message).split(new URL(url).password || '\0').join('***'));
+  console.error(
+    'FALLO:',
+    error.code ?? '',
+    String(error.message)
+      .split(new URL(url).password || '\0')
+      .join('***'),
+  );
   process.exitCode = 1;
 } finally {
   await client.end().catch(() => {});

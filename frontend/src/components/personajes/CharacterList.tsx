@@ -1,13 +1,14 @@
 import { useState, useEffect, type MouseEvent } from 'react';
-import type { Personaje, Clase } from '../../interfaces';
-import Loading from '../ui/Loading';
+import type { Personaje, Clase, Partida } from '../../interfaces';
+import { Loading } from '../ui/Loading';
+import { Modal } from '../ui/Modal';
 import { CoinIcon, UserIcon, SwordsIcon, PlusIcon } from '../ui/Icons';
 import './characters.css';
 
 export interface CharacterListProps {
   personajes: Personaje[];
   clases: Clase[];
-  partidas?: Array<{ idPartida: number; nombre: string }>;
+  partidas?: Pick<Partida, 'idPartida' | 'nombre'>[];
   personajeSeleccionadoId?: number | null;
   onSeleccionar?: (personaje: Personaje | null) => void;
   onEditar?: (personaje: Personaje) => void;
@@ -15,7 +16,6 @@ export interface CharacterListProps {
   onNuevo?: () => void;
   cargando?: boolean;
 }
-export type PersonajeListaProps = CharacterListProps;
 
 export function CharacterList({
   personajes,
@@ -29,10 +29,10 @@ export function CharacterList({
   cargando = false,
 }: CharacterListProps) {
   const [filtroClase, setFiltroClase] = useState<number | 'todas'>('todas');
+  const [personajeAEliminar, setPersonajeAEliminar] = useState<number | null>(null);
 
-  const personajesFiltrados = filtroClase === 'todas'
-    ? personajes
-    : personajes.filter((p) => p.idClase === filtroClase);
+  const personajesFiltrados =
+    filtroClase === 'todas' ? personajes : personajes.filter((p) => p.idClase === filtroClase);
 
   useEffect(() => {
     if (
@@ -50,9 +50,7 @@ export function CharacterList({
 
   function handleDelete(event: MouseEvent<HTMLButtonElement>, idPersonaje: number) {
     event.stopPropagation();
-    if (window.confirm('¿Está seguro de eliminar este personaje?')) {
-      onEliminar?.(idPersonaje);
-    }
+    setPersonajeAEliminar(idPersonaje);
   }
 
   function getClassName(idClase: number): string {
@@ -68,7 +66,7 @@ export function CharacterList({
   if (cargando) {
     return (
       <section className="personaje-container">
-        <div className="personaje-header">
+        <div className="entity-header">
           <h2>Personajes de Juego</h2>
         </div>
         <Loading message="Cargando personajes..." />
@@ -78,7 +76,7 @@ export function CharacterList({
 
   return (
     <section className="personaje-container">
-      <header className="personaje-header">
+      <header className="entity-header">
         <div>
           <h2>Personajes de Juego ({personajesFiltrados.length})</h2>
         </div>
@@ -114,7 +112,12 @@ export function CharacterList({
           </div>
 
           {onNuevo && (
-            <button type="button" className="btn-purple" onClick={onNuevo} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <button
+              type="button"
+              className="btn-purple"
+              onClick={onNuevo}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+            >
               <PlusIcon size={15} /> Crear Personaje
             </button>
           )}
@@ -133,9 +136,9 @@ export function CharacterList({
         <div className="personaje-grid">
           {personajesFiltrados.map((p) => {
             const esSeleccionado = personajeSeleccionadoId === p.idPersonaje;
-            const nombreClase = (p as any).claseNombre || getClassName(p.idClase);
-            const jugadorNombre = (p as any).jugadorNombre || `Jugador #${p.idUsuarioJugador}`;
-            const nombrePartida = (p as any).partidaNombre || getMatchName(p.idPartida);
+            const nombreClase = p.claseNombre || getClassName(p.idClase);
+            const jugadorNombre = p.jugadorNombre || `Jugador #${p.idUsuarioJugador}`;
+            const nombrePartida = p.partidaNombre || getMatchName(p.idPartida);
 
             return (
               <div
@@ -163,19 +166,44 @@ export function CharacterList({
                       <span className="stat-lbl">XP</span>
                     </div>
                     <div className="stat-item">
-                      <span className="stat-val" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
-                        <CoinIcon size={16} style={{ color: '#f59e0b', flexShrink: 0 }} /> {p.dinero}
+                      <span
+                        className="stat-val"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.25rem',
+                        }}
+                      >
+                        <CoinIcon size={16} style={{ color: '#f59e0b', flexShrink: 0 }} />{' '}
+                        {p.dinero}
                       </span>
                       <span className="stat-lbl">Dinero</span>
                     </div>
                   </div>
 
                   <div className="personaje-meta">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
-                      <UserIcon size={14} /> <span><strong>Jugador:</strong> {jugadorNombre}</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                        marginBottom: '0.25rem',
+                      }}
+                    >
+                      <UserIcon size={14} />{' '}
+                      <span>
+                        <strong>Jugador:</strong> {jugadorNombre}
+                      </span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                      <SwordsIcon size={14} /> <span><strong>Partida:</strong> {nombrePartida} <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>(#{p.idPartida})</span></span>
+                      <SwordsIcon size={14} />{' '}
+                      <span>
+                        <strong>Partida:</strong> {nombrePartida}{' '}
+                        <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                          (#{p.idPartida})
+                        </span>
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -207,10 +235,18 @@ export function CharacterList({
           })}
         </div>
       )}
+
+      <Modal
+        isOpen={personajeAEliminar !== null}
+        title="Eliminar Personaje"
+        message="¿Está seguro de eliminar este personaje?"
+        confirmText="Eliminar"
+        onConfirm={() => {
+          if (personajeAEliminar !== null) onEliminar?.(personajeAEliminar);
+          setPersonajeAEliminar(null);
+        }}
+        onCancel={() => setPersonajeAEliminar(null)}
+      />
     </section>
   );
 }
-
-export const PersonajeLista = CharacterList;
-export default CharacterList;
-

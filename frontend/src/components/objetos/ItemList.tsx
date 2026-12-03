@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { ItemPublic, ObjetoPublico } from '../../services/item.service';
-import Loading from '../ui/Loading';
+import { Loading } from '../ui/Loading';
 import { CoinIcon, StarIcon } from '../ui';
 import './items.css';
 
@@ -12,15 +12,24 @@ export interface ItemListProps {
   onEditar?: (objeto: ItemPublic) => void;
   onEliminar?: (objeto: ItemPublic) => void;
 }
-export type ObjetoListaProps = ItemListProps;
 
-export function ItemList({ objetos, seleccionadoId, cargando, onSeleccionar, onEditar, onEliminar }: ItemListProps) {
+export function ItemList({
+  objetos,
+  seleccionadoId,
+  cargando,
+  onSeleccionar,
+  onEditar,
+  onEliminar,
+}: ItemListProps) {
   const sortedItems = useMemo(() => {
-    return [...objetos].sort((a, b) => a.nombre.localeCompare(b.nombre, undefined, { sensitivity: 'base' }));
+    return [...objetos].sort((a, b) =>
+      a.nombre.localeCompare(b.nombre, undefined, { sensitivity: 'base' }),
+    );
   }, [objetos]);
 
   if (cargando) return <Loading message="Cargando objetos..." />;
-  if (sortedItems.length === 0) return <p className="estado-lista">No hay objetos que coincidan con los filtros.</p>;
+  if (sortedItems.length === 0)
+    return <p className="estado-lista">No hay objetos que coincidan con los filtros.</p>;
 
   return (
     <div className="objeto-grid">
@@ -41,7 +50,9 @@ export function ItemList({ objetos, seleccionadoId, cargando, onSeleccionar, onE
               style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}
             >
               {/* Arriba de todo: Tipo de item */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
                 <span className="objeto-tipo">{objeto.tipoObjeto}</span>
               </div>
 
@@ -74,7 +85,13 @@ export function ItemList({ objetos, seleccionadoId, cargando, onSeleccionar, onE
 
               {/* Descripción si existe */}
               {objeto.descripcion && (
-                <p style={{ margin: '0.1rem 0 0.25rem 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                <p
+                  style={{
+                    margin: '0.1rem 0 0.25rem 0',
+                    fontSize: '0.85rem',
+                    color: 'var(--text-muted)',
+                  }}
+                >
                   {objeto.descripcion}
                 </p>
               )}
@@ -134,8 +151,24 @@ export function ItemList({ objetos, seleccionadoId, cargando, onSeleccionar, onE
             </button>
             {(onEditar || onEliminar) && objeto.idPersonaje === null && (
               <div className="objeto-acciones">
-                {onEditar && <button type="button" className="btn-secondary" onClick={() => onEditar(objeto as ItemPublic)}>Editar</button>}
-                {onEliminar && <button type="button" className="btn-danger peligro" onClick={() => onEliminar(objeto as ItemPublic)}>Eliminar</button>}
+                {onEditar && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => onEditar(objeto as ItemPublic)}
+                  >
+                    Editar
+                  </button>
+                )}
+                {onEliminar && (
+                  <button
+                    type="button"
+                    className="btn-danger peligro"
+                    onClick={() => onEliminar(objeto as ItemPublic)}
+                  >
+                    Eliminar
+                  </button>
+                )}
               </div>
             )}
           </article>
@@ -144,6 +177,3 @@ export function ItemList({ objetos, seleccionadoId, cargando, onSeleccionar, onE
     </div>
   );
 }
-
-export const ObjetoLista = ItemList;
-export default ItemList;

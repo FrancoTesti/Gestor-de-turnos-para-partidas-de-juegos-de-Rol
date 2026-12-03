@@ -1,8 +1,7 @@
 // Componentes UI reutilizables
-export { default as Alert } from './Alert';
-export { default as Loading } from './Loading';
-export { default as Modal } from './Modal';
-export { default as NoticeModal } from './NoticeModal';
-export { default as AvisoModal } from './NoticeModal';
+export { Alert } from './Alert';
+export { Loading } from './Loading';
+export { Modal } from './Modal';
+export { NoticeModal } from './NoticeModal';
 export * from './Icons';
 export * from './ErrorRenderer';

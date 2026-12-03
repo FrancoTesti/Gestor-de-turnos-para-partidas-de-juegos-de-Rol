@@ -2,8 +2,8 @@
  Los DTOs no tienen logica, solo describen que campos viajan entre capas.
 */
 export interface CrearJugadorDTO {
-  idUsuario: number;  // el Usuario ya tiene que existir en la tabla usuarios
-  estado: boolean;    // true = activo, false = inactivo
+  idUsuario: number; // el Usuario ya tiene que existir en la tabla usuarios
+  estado: boolean; // true = activo, false = inactivo
 }
 
 // para actualizar solo necesitamos cambiar el estado (Partial hace todo opcional)

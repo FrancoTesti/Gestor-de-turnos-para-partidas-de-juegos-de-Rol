@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import Alert from './Alert';
+import { Alert } from './Alert';
 
 export type ErrorCategory = 'validation' | 'not_found' | 'conflict' | 'auth' | 'network' | 'server';
 
@@ -11,15 +11,20 @@ export interface ClassifiedError {
 }
 
 export function classifyError(error: unknown): ClassifiedError {
-  const rawMessage = typeof error === 'string'
-    ? error
-    : error instanceof Error
-      ? error.message
-      : 'No se pudo completar la operación.';
+  const rawMessage =
+    typeof error === 'string'
+      ? error
+      : error instanceof Error
+        ? error.message
+        : 'No se pudo completar la operación.';
 
-  const status = error && typeof error === 'object' && 'status' in error && typeof (error as { status: unknown }).status === 'number'
-    ? (error as { status: number }).status
-    : undefined;
+  const status =
+    error &&
+    typeof error === 'object' &&
+    'status' in error &&
+    typeof (error as { status: unknown }).status === 'number'
+      ? (error as { status: number }).status
+      : undefined;
 
   if (status === 0 || /no se pudo conectar|no está respondiendo|red|network/i.test(rawMessage)) {
     return {
@@ -30,7 +35,11 @@ export function classifyError(error: unknown): ClassifiedError {
     };
   }
 
-  if (status === 401 || status === 403 || /no autorizado|permiso|prohibido|anfitrión propietario|dueño/i.test(rawMessage)) {
+  if (
+    status === 401 ||
+    status === 403 ||
+    /no autorizado|permiso|prohibido|anfitrión propietario|dueño/i.test(rawMessage)
+  ) {
     return {
       category: 'auth',
       title: 'Permiso Denegado',
@@ -48,7 +57,12 @@ export function classifyError(error: unknown): ClassifiedError {
     };
   }
 
-  if (status === 409 || /ya existe|en uso|en curso|finalizada|ocupad[oa]|insuficiente|datos relacionados/i.test(rawMessage)) {
+  if (
+    status === 409 ||
+    /ya existe|en uso|en curso|finalizada|ocupad[oa]|insuficiente|datos relacionados/i.test(
+      rawMessage,
+    )
+  ) {
     return {
       category: 'conflict',
       title: 'Conflicto de Regla de Negocio',
@@ -57,7 +71,12 @@ export function classifyError(error: unknown): ClassifiedError {
     };
   }
 
-  if (status === 400 || /inválid[oa]|obligatorio|debe ser|al menos un campo|demasiado grande|demasiado pequeño/i.test(rawMessage)) {
+  if (
+    status === 400 ||
+    /inválid[oa]|obligatorio|debe ser|al menos un campo|demasiado grande|demasiado pequeño/i.test(
+      rawMessage,
+    )
+  ) {
     return {
       category: 'validation',
       title: 'Datos de Entrada Inválidos',
