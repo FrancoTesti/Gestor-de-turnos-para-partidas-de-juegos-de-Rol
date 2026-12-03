@@ -17,6 +17,51 @@
 
 <!-- Agregar las minutas acá, la más reciente primero. -->
 
+## 2026-12-03 — Revisión asistida de los comentarios de los profesores (PR #88) y correcciones de seguridad, arquitectura y formato
+
+- **Participantes:** Equipo de desarrollo.
+- **Modalidad:** Revisión asistida de los comentarios de revisión de código del PR #88, sin reunión sincrónica.
+
+### Temas tratados
+
+- **Estado de los comentarios de los profesores (PR #88, rama `modificaciones-profe`):** Se revisaron los 28 comentarios de los profesores (aotaduy y joel-arnold). Resultado de la revisión: 8 estaban bien resueltos, 16 parcialmente resueltos y 4 sin resolver.
+- **Patrón repetido:** Cada corrección se aplicaba al archivo puntual señalado, pero el mismo problema seguía presente en el resto del proyecto. Por eso el equipo buscó cada observación en todo el código, no solo en la línea comentada.
+- **Agujero de seguridad abierto por la migración a JWT:** Existía un secreto por defecto en el repositorio y un claim de contraseña opcional, por lo que se podían falsificar tokens válidos. Se detectó durante la revisión y tuvo prioridad sobre el resto de los cambios.
+- **Correcciones aplicadas, un commit por tema:**
+  1. **CSS:** clase genérica `entity-header`, sombras movidas a variables y sin mezclar estilos inline con clases (a41aef6).
+  2. **Errores:** un único middleware `handleErrors`, controladores sin `try/catch` (Express 5), un solo parser de ID (`routeId`), rutas sin `any` y sin alias español/inglés sin uso (a57abdf).
+  3. **JWT:** `JWT_SECRET` obligatorio (la aplicación no arranca sin él), claim de versión de contraseña obligatorio, token solo en cookie `httpOnly`, nada en `localStorage` y tokens revocados con vencimiento (46d6533).
+  4. **Carga de datos en el front:** el contexto guarda solo la sesión y cada lista se carga donde se usa. Al hacerlo se corrigieron regresiones: el Dashboard mostraba 0 usuarios tras el login, la vista de Perfiles fallaba y un jugador veía sesiones ajenas (96fd08a).
+  5. **N+1 y consultas:** se eliminaron en `host.getAll`, `completeMission`, `saveMission`, `rate`, `getSuggestedItems` y `buyItem`; se quitaron `as any` y abreviaciones en los services (428b1b4).
+  6. **Patrones React:** exports nombrados, `Modal` en lugar de `confirm`/`alert`, zod con errores por campo, vistas por ruta en Clases y Objetos, y listeners globales reemplazados por `onKeyDown` (0e95f68).
+  7. **Recompensas de misiones (ver Decisiones):** se eliminó el JSON escondido en la descripción de la misión (`<!--RECOMPENSAS:...-->`), que era falsificable y no tenía clave foránea (e62484b).
+  8. **Formato:** se adoptó Prettier con `printWidth` 100, las líneas de más de 120 caracteres bajaron de 380 a 14, se agregó el chequeo en la CI y oxlint prohíbe `any` fuera de los tests (b2ca940).
+- **Verificación con Node 24 (igual que la CI):** backend 129/129, frontend 130/130 e integración contra PostgreSQL 23/23. Con Node 26 fallan 4 tests de `ThemeContext` por el `localStorage` propio de Node, no por el código de la aplicación.
+
+### Decisiones
+
+- **Recompensas derivadas de la misión:** la misión es una entidad débil de la sesión, así que su recompensa queda identificada por la clave de la misión y el reparto se deriva al momento de calcularlo. Cada participante recibe la parte entera de `total / participantes`, guardada como monto por jugador en `dineroOtorgadoAJugadores` y `xpOtorgadoJugadores`. En el ORM, `Sesion.misiones` pasa a ser `@OneToMany` (lado inverso, sin cambios en la base de datos). Para limpiar los datos viejos se creó el script `SQL/migracion_recompensas_derivadas.sql`.
+- **Formato obligatorio:** Prettier queda adoptado en el front y la CI lo verifica.
+- **Fuera de alcance a propósito:** `CharactersPage` y `ShopsPage` siguen con formularios manejados por estado, quedan unos 400 estilos inline en páginas grandes y faltan paginación y filtros en `/sesiones`, `/misiones` y `/partidas`.
+
+### Asignaciones
+
+| Tarea | Responsable | Para cuándo |
+| --- | --- | --- |
+| Pushear la rama `modificaciones-profe` | Equipo | Sin fecha asignada |
+| Agregar `JWT_SECRET` al `.env` local y a Render | Equipo | Sin fecha asignada |
+| Ejecutar `SQL/migracion_recompensas_derivadas.sql` en producción | Equipo | Sin fecha asignada |
+| Actualizar el diagrama DER (misión como entidad débil de una sola sesión, relación 1:N) | Equipo | Sin fecha asignada |
+| Usar Node 24 en el entorno de desarrollo | Equipo | Sin fecha asignada |
+
+### Lecciones aprendidas
+
+- Un comentario del profesor sobre un archivo señala un patrón: hay que buscarlo en todo el proyecto antes de dar el problema por resuelto.
+- Mover código no es resolverlo: DRY significa que existe una sola forma de hacer cada cosa.
+- Un secreto con valor por defecto no es un secreto.
+- Un dato con relaciones pertenece al modelo, no a un texto serializado dentro de otro campo.
+- Probar los dos caminos: el login nuevo y la recarga con F5.
+
 ## 2026-10-16 — Estandarización de código al inglés, cierre de interfaz móvil y organización de la defensa oral
 
 - **Participantes:** Franco Testi, Octavio Gudiño, Emanuel Salomón, Alejandro Ciesco, Renzo Scollo.

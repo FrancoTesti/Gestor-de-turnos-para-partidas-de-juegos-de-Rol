@@ -31,6 +31,7 @@ Si algo no está acá, no está documentado: conviene agregarlo antes de la entr
 | [respaldo.md](respaldo.md) | Copia de seguridad y restauración de la base antes de una demo o un ensayo |
 | [entrega.md](entrega.md) | Estado de la entrega, evidencias de build/tests y enlaces a los PR |
 | [seguimiento.md](seguimiento.md) | Estado por módulo y registro de defectos con el PR que los resuelve |
+| [actualizacionesProfes.md](actualizacionesProfes.md) | Comentarios de los profesores sobre el PR #88, estado de cada uno, correcciones y lecciones |
 | [minutas.md](minutas.md) | Minutas de reunión: fecha, participantes, decisiones y asignaciones |
 | [metodologia.md](metodologia.md) | Metodología de trabajo (Scrum adaptado) y herramienta de trackeo (GitHub Projects) |
 | [trackeo.md](trackeo.md) | Funcionalidades y correcciones por módulo, con responsable y PR |
