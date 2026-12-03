@@ -55,6 +55,11 @@
   --shadow: 0 4px 12px -1px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   --shadow-lg: 0 12px 32px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --shadow-glow: 0 0 20px -3px rgba(168, 85, 247, 0.25);
+  --shadow-modal: 0 20px 45px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-card: 0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-card-hover: 0 12px 28px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --shadow-success: 0 4px 12px rgba(16, 185, 129, 0.35);
+  --shadow-danger: 0 4px 12px rgba(239, 68, 68, 0.3);
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -126,6 +131,11 @@
   --shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
   --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.05);
   --shadow-glow: 0 0 20px -4px rgba(124, 58, 237, 0.2);
+  --shadow-modal: 0 20px 45px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-card: 0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-card-hover: 0 12px 28px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --shadow-success: 0 4px 12px rgba(16, 185, 129, 0.35);
+  --shadow-danger: 0 4px 12px rgba(239, 68, 68, 0.3);
 
   color-scheme: light;
 }
@@ -890,7 +900,7 @@ button:disabled,
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: var(--shadow-modal);
   animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   padding: 1.75rem;
   box-sizing: border-box;
@@ -907,3 +917,27 @@ button:disabled,
   }
 }
 
+/* Cabecera genérica de listados (antes .clase-header / .personaje-header) */
+.entity-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.85rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.entity-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--text-h);
+}
+
+@media (max-width: 768px) {
+  .entity-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+}

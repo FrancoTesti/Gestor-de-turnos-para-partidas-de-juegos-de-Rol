@@ -509,7 +509,7 @@ export function CharactersPage() {
                         {idsJugadores.map((idJug) => {
                           const pjsDelJugador = pjsDePartida.filter((p) => p.idUsuarioJugador === idJug);
                           const primerPj = pjsDelJugador[0];
-                          const nombreJugador = (primerPj as any)?.jugadorNombre || `Jugador #${idJug}`;
+                          const nombreJugador = primerPj?.jugadorNombre || `Jugador #${idJug}`;
                           return (
                             <option key={idJug} value={idJug}>
                               {nombreJugador} ({pjsDelJugador.length} personaje{pjsDelJugador.length > 1 ? 's' : ''})

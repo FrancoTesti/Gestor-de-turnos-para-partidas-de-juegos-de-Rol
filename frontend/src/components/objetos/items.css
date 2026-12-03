@@ -173,7 +173,7 @@
   cursor: pointer;
   font: inherit;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+  box-shadow: var(--shadow-success);
   transition: all 0.2s ease;
 }
 
@@ -190,7 +190,7 @@
 .btn-comprar.btn-ya-comprado {
   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3) !important;
+  box-shadow: var(--shadow-danger) !important;
   cursor: not-allowed !important;
   opacity: 0.9 !important;
   pointer-events: none;
@@ -464,7 +464,7 @@
     width: 100%;
     max-height: 90vh;
     overflow-y: auto;
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    box-shadow: var(--shadow-modal);
     padding: 1.25rem 1rem;
     box-sizing: border-box;
     animation: modalFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);

@@ -68,7 +68,7 @@ export function CharacterList({
   if (cargando) {
     return (
       <section className="personaje-container">
-        <div className="personaje-header">
+        <div className="entity-header">
           <h2>Personajes de Juego</h2>
         </div>
         <Loading message="Cargando personajes..." />
@@ -78,7 +78,7 @@ export function CharacterList({
 
   return (
     <section className="personaje-container">
-      <header className="personaje-header">
+      <header className="entity-header">
         <div>
           <h2>Personajes de Juego ({personajesFiltrados.length})</h2>
         </div>

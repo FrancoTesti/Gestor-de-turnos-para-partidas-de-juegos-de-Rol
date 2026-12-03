@@ -25,7 +25,7 @@ export default function ClassDetail({ clase, onVolver, onCerrar, onEditar }: Cla
 
   return (
     <div className="clase-detalle-card">
-      <div className="clase-header">
+      <div className="entity-header">
         <h2>Detalle de Clase #{clase.idClase}</h2>
         {cerrar && (
           <button type="button" className="btn-secondary" onClick={cerrar}>

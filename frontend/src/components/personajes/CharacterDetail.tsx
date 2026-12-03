@@ -45,7 +45,7 @@ export function CharacterDetail({
 
   return (
     <div className="personaje-form">
-      <div className="personaje-header">
+      <div className="entity-header">
         <h2>Ficha de Personaje #{personaje.idPersonaje}</h2>
         {volver && (
           <button type="button" className="btn-secondary" onClick={volver}>

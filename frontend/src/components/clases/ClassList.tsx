@@ -40,7 +40,7 @@ export default function ClassList({
   if (cargando) {
     return (
       <section className="clase-container">
-        <div className="clase-header clase-header-loading">
+        <div className="entity-header clase-header-loading">
           <h2>Clases de Personaje</h2>
         </div>
         <Loading message="Cargando clases..." />
@@ -50,7 +50,7 @@ export default function ClassList({
 
   return (
     <section className="clase-container">
-      <header className="clase-header">
+      <header className="entity-header">
         <h3 className="clase-contador">Mostrando {clases.length} clase{clases.length !== 1 ? "s" : ""}</h3>
         {onNuevo && (
           <button type="button" className="btn-primary" onClick={onNuevo}>
@@ -75,7 +75,7 @@ export default function ClassList({
                 onClick={() => onSeleccionar?.(clase)}
               >
                 <div>
-                  <h3 className="clase-title" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <h3 className="clase-title clase-title-icon">
                     <ShieldIcon size={16} /> {clase.nombreClase}
                   </h3>
                   <p className="clase-desc">{clase.descripcionClase}</p>

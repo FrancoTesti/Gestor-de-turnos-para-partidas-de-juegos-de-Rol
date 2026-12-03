@@ -4,22 +4,6 @@
   gap: 1.5rem;
 }
 
-.clase-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0.85rem;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.clase-header h2 {
-  margin: 0;
-  font-size: 1.5rem;
-  color: var(--text-h);
-}
-
 .clase-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -72,6 +56,12 @@
   justify-content: center;
   margin-bottom: 0.85rem;
   box-shadow: var(--accent-glow);
+}
+
+.clase-title-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .clase-title {
