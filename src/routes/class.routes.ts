@@ -1,7 +1,7 @@
 import { EntityManager } from '@mikro-orm/core';
 import { Router } from 'express';
-import { ClassController, ClaseController } from '../controllers/class.controller';
-import { ClassService, ClaseService } from '../services/class.service';
+import { ClassController } from '../controllers/class.controller';
+import { ClassService } from '../services/class.service';
 import { requireAnfitrion } from '../security/authorization';
 
 export function createClassRouter(em: EntityManager): Router {
@@ -17,5 +17,3 @@ export function createClassRouter(em: EntityManager): Router {
 
   return router;
 }
-
-export const crearClaseRouter = createClassRouter;

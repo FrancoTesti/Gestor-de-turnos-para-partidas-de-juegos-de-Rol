@@ -46,13 +46,10 @@ describe('contratos y seguridad', () => {
       params: { id: '1' },
     } as any;
     const res = {} as any;
-    let errorCapturado: any;
-    const next = (err?: any) => { errorCapturado = err; };
-
-    await middleware(req, res, next);
-    expect(errorCapturado).toBeDefined();
-    expect(errorCapturado.status).toBe(403);
-    expect(errorCapturado.message).toBe('Los anfitriones no pueden comprar objetos de la tienda');
+    await expect(middleware(req, res, vi.fn())).rejects.toMatchObject({
+      status: 403,
+      message: 'Los anfitriones no pueden comprar objetos de la tienda',
+    });
   });
   it('permite a un jugador continuar con la compra si es dueño del personaje', async () => {
     const personaje = { idPersonaje: 1, jugador: { usuario: { idUsuario: 2 } } };

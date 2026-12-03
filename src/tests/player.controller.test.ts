@@ -2,12 +2,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { PlayerController } from '../controllers/player.controller';
 import { PlayerService } from '../services/player.service';
 import type { Request, Response } from 'express';
+import { handleErrors } from '../shared/error-handler';
 
 describe('PlayerController', () => {
   let mockService: Partial<PlayerService>;
   let controller: PlayerController;
   let req: Partial<Request>;
   let res: Partial<Response>;
+
+  // Igual que Express 5: lo que el controlador lanza termina en el middleware de errores.
+  const run = (action: Promise<void>) =>
+    action.catch((error: unknown) => handleErrors(error, req as Request, res as Response, vi.fn()));
 
   beforeEach(() => {
     mockService = {
@@ -49,7 +54,7 @@ describe('PlayerController', () => {
       ];
       vi.mocked(mockService.getAll!).mockResolvedValue(mockJugadores);
 
-      await controller.getAll(req as Request, res as Response);
+      await run(controller.getAll(req as Request, res as Response));
 
       expect(res.json).toHaveBeenCalledWith(mockJugadores);
     });
@@ -60,11 +65,11 @@ describe('PlayerController', () => {
 
       vi.mocked(mockService.getAll!).mockRejectedValue(error);
 
-      await controller.getAll(req as Request, res as Response);
+      await run(controller.getAll(req as Request, res as Response));
 
       expect(res.status).toHaveBeenCalledWith(500);
-      expect(res.json).toHaveBeenCalledWith({ message: 'Error al obtener jugadores' });
-      expect(consoleErrorSpy).toHaveBeenCalledWith('Error al obtener jugadores', error);
+      expect(res.json).toHaveBeenCalledWith({ message: 'No se pudo completar la operación' });
+      expect(consoleErrorSpy).toHaveBeenCalledWith(error);
 
       consoleErrorSpy.mockRestore();
     });

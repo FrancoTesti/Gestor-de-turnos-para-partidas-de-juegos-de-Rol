@@ -1,13 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { UserController, UsuarioController } from '../controllers/user.controller';
-import { UserService, UsuarioService, NicknameEnUsoError } from '../services/user.service';
+import { UserController } from '../controllers/user.controller';
+import { UserService, NicknameEnUsoError } from '../services/user.service';
 import type { Request, Response } from 'express';
+import { handleErrors } from '../shared/error-handler';
 
 describe('UserController', () => {
   let mockService: Partial<UserService>;
   let controller: UserController;
   let req: Partial<Request>;
   let res: Partial<Response>;
+
+  // Igual que Express 5: lo que el controlador lanza termina en el middleware de errores.
+  const run = (action: Promise<void>) =>
+    action.catch((error: unknown) => handleErrors(error, req as Request, res as Response, vi.fn()));
 
   beforeEach(() => {
     mockService = {
@@ -36,7 +41,7 @@ describe('UserController', () => {
       const mockUsuarios = [{ idUsuario: 1, nombreUsuario: 'Juan', imagen: '', nickname: 'j1' }];
       vi.mocked(mockService.getAll!).mockResolvedValue(mockUsuarios);
 
-      await controller.getAll(req as Request, res as Response);
+      await run(controller.getAll(req as Request, res as Response));
 
       expect(res.json).toHaveBeenCalledWith(mockUsuarios);
     });
@@ -46,7 +51,7 @@ describe('UserController', () => {
     it('debe responder 400 cuando el ID es inválido', async () => {
       req.params = { id: 'invalido' };
 
-      await controller.getById(req as Request, res as Response);
+      await run(controller.getById(req as Request, res as Response));
 
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith({ message: 'ID inválido' });
@@ -56,7 +61,7 @@ describe('UserController', () => {
       req.params = { id: '99' };
       vi.mocked(mockService.getById!).mockResolvedValue(null);
 
-      await controller.getById(req as Request, res as Response);
+      await run(controller.getById(req as Request, res as Response));
 
       expect(res.status).toHaveBeenCalledWith(404);
       expect(res.json).toHaveBeenCalledWith({ message: 'Usuario no encontrado' });
@@ -67,7 +72,7 @@ describe('UserController', () => {
       const mockUsuario = { idUsuario: 1, nombreUsuario: 'Juan', imagen: '', nickname: 'j1' };
       vi.mocked(mockService.getById!).mockResolvedValue(mockUsuario);
 
-      await controller.getById(req as Request, res as Response);
+      await run(controller.getById(req as Request, res as Response));
 
       expect(res.json).toHaveBeenCalledWith(mockUsuario);
     });
@@ -79,7 +84,7 @@ describe('UserController', () => {
       req.body = { nombreUsuario: 'Ana', contrasena: '123456', nickname: 'ana1' };
       vi.mocked(mockService.createUser!).mockResolvedValue(nuevo);
 
-      await controller.createUser(req as Request, res as Response);
+      await run(controller.createUser(req as Request, res as Response));
 
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith(nuevo);
@@ -89,7 +94,7 @@ describe('UserController', () => {
       req.body = { nombreUsuario: 'Ana', contrasena: '123456', nickname: 'existente' };
       vi.mocked(mockService.createUser!).mockRejectedValue(new NicknameEnUsoError());
 
-      await controller.createUser(req as Request, res as Response);
+      await run(controller.createUser(req as Request, res as Response));
 
       expect(res.status).toHaveBeenCalledWith(409);
       expect(res.json).toHaveBeenCalledWith({ message: 'El nickname ya está en uso' });
@@ -100,7 +105,7 @@ describe('UserController', () => {
     it('debe responder 400 si el ID es inválido', async () => {
       req.params = { id: 'abc' };
 
-      await controller.updateUser(req as Request, res as Response);
+      await run(controller.updateUser(req as Request, res as Response));
 
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith({ message: 'ID inválido' });
@@ -111,7 +116,7 @@ describe('UserController', () => {
       req.body = { nombreUsuario: 'Nuevo' };
       vi.mocked(mockService.updateUser!).mockResolvedValue(null);
 
-      await controller.updateUser(req as Request, res as Response);
+      await run(controller.updateUser(req as Request, res as Response));
 
       expect(res.status).toHaveBeenCalledWith(404);
       expect(res.json).toHaveBeenCalledWith({ message: 'Usuario no encontrado para actualizar' });
@@ -123,7 +128,7 @@ describe('UserController', () => {
       const actualizado = { idUsuario: 1, nombreUsuario: 'Nuevo', imagen: '', nickname: 'j1' };
       vi.mocked(mockService.updateUser!).mockResolvedValue(actualizado);
 
-      await controller.updateUser(req as Request, res as Response);
+      await run(controller.updateUser(req as Request, res as Response));
 
       expect(res.json).toHaveBeenCalledWith(actualizado);
     });
@@ -134,7 +139,7 @@ describe('UserController', () => {
       req.params = { id: '1' };
       vi.mocked(mockService.deleteUser!).mockResolvedValue(true);
 
-      await controller.deleteUser(req as Request, res as Response);
+      await run(controller.deleteUser(req as Request, res as Response));
 
       expect(res.status).toHaveBeenCalledWith(204);
       expect(res.send).toHaveBeenCalled();
@@ -144,7 +149,7 @@ describe('UserController', () => {
       req.params = { id: '99' };
       vi.mocked(mockService.deleteUser!).mockResolvedValue(false);
 
-      await controller.deleteUser(req as Request, res as Response);
+      await run(controller.deleteUser(req as Request, res as Response));
 
       expect(res.status).toHaveBeenCalledWith(404);
       expect(res.json).toHaveBeenCalledWith({ message: 'Usuario no encontrado' });

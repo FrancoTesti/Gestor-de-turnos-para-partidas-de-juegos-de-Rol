@@ -9,13 +9,11 @@ export function createHostRouter(em: EntityManager): Router {
   const service = new HostService(em);
   const controller = new HostController(service);
 
-  router.get('/', (req: any, res: any) => controller.getAll(req, res));
-  router.get('/:id', (req: any, res: any) => controller.getById(req, res));
-  router.post('/', requireCreateOwnProfile, (req: any, res: any) => controller.createHost(req, res));
+  router.get('/', (req, res) => controller.getAll(req, res));
+  router.get('/:id', (req, res) => controller.getById(req, res));
+  router.post('/', requireCreateOwnProfile, (req, res) => controller.createHost(req, res));
   router.put('/:id', requireOwnProfile('id'), anfitrionPutProtection);
-  router.delete('/:id', requireOwnProfile('id'), (req: any, res: any) => controller.deleteHost(req, res));
+  router.delete('/:id', requireOwnProfile('id'), (req, res) => controller.deleteHost(req, res));
 
   return router;
 }
-
-export const crearAnfitrionRouter = createHostRouter;

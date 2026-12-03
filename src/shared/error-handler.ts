@@ -1,10 +1,10 @@
-import type { Response, Request, NextFunction, RequestHandler } from 'express';
+// Manejo de errores centralizado: los controladores y middlewares solo lanzan errores;
+// este middleware es el único lugar que los traduce a una respuesta HTTP { message }.
+import type { ErrorRequestHandler } from 'express';
 import { ForeignKeyConstraintViolationException, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { ZodError } from 'zod';
 import { HttpError } from '../security/authorization';
 import { ValidationError } from './validate';
-
-// Errores de dominio / servicios
 import { HostNotFoundError } from '../services/match.service';
 import { UserNotFoundError as HostUserNotFoundError, HostAlreadyExistsError } from '../services/host.service';
 import { UserNotFoundError as PlayerUserNotFoundError, PlayerAlreadyExistsError } from '../services/player.service';
@@ -21,101 +21,101 @@ import {
   InsufficientLevelError,
 } from '../services/item.service';
 
-type ErrorConstructor = new (...args: any[]) => any;
+export const largePayloadMessage = 'Los datos enviados superan el límite de 64 KB. Acortá el texto e intentá de nuevo.';
 
-interface ErrorRule {
-  status: number;
-  message?: string | ((err: any) => string);
+// Errores de dominio de los servicios: se responden con su propio mensaje.
+const notFoundErrors = [
+  HostNotFoundError,
+  HostUserNotFoundError,
+  PlayerUserNotFoundError,
+  ReferenceNotFoundError,
+  ItemNotFoundError,
+  CharacterNotFoundError,
+  InventoryNotFoundError,
+];
+
+const conflictErrors = [
+  HostAlreadyExistsError,
+  PlayerAlreadyExistsError,
+  NicknameInUseError,
+  ItemNotAvailableError,
+  InsufficientMoneyError,
+  InventoryFullError,
+  PositionOccupiedError,
+  InsufficientLevelError,
+];
+
+const fieldNames: Record<string, string> = {
+  numSesion: 'número de sesión',
+  idPartida: 'partida',
+  duracionSesion: 'duración de sesión',
+  numMision: 'número de misión',
+  numInventario: 'número de inventario',
+  precio: 'precio',
+  limiteJugadores: 'límite de jugadores',
+  dineroTotal: 'dinero',
+  dinero: 'dinero',
+  xpTotal: 'XP',
+  xp: 'XP',
+  cantidadEspacio: 'capacidad de inventario',
+};
+
+export function formatZodError(zodError: ZodError): string {
+  const messagesByField = new Map<string, string>();
+  for (const issue of zodError.issues) {
+    const field = issue.path.join('.');
+    const fieldName = fieldNames[field] ?? (field || 'valor');
+
+    if (issue.code === 'too_big') {
+      const maximum = (issue.maximum ?? 2147483647).toLocaleString('es-AR');
+      if (!messagesByField.has(field) || (issue.maximum && issue.maximum < 9007199254740991)) {
+        messagesByField.set(field, `El ${fieldName} es demasiado grande. Debe ser menor o igual a ${maximum}.`);
+      }
+    } else if (issue.code === 'too_small') {
+      if (field === 'idPartida' || field === 'numSesion') {
+        messagesByField.set('sesion', 'Debes seleccionar una sesión en curso para la misión.');
+      } else {
+        messagesByField.set(field, `El ${fieldName} debe ser mayor o igual a ${issue.minimum ?? 1}.`);
+      }
+    } else if (issue.code === 'invalid_type') {
+      messagesByField.set(field, `El ${fieldName} tiene un formato o tipo inválido.`);
+    } else {
+      messagesByField.set(field, `${field ? field + ': ' : ''}${issue.message}`);
+    }
+  }
+  return Array.from(messagesByField.values()).join('; ');
 }
 
-// Mapa de errores por constructor / tipo de clase
-const errorRegistry = new Map<ErrorConstructor, ErrorRule>();
-
-export function registerError(ctor: ErrorConstructor, rule: ErrorRule): void {
-  errorRegistry.set(ctor, rule);
+function isPayloadTooLarge(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'type' in error && error.type === 'entity.too.large';
 }
 
-// --- Registro inicial de constructores de error ---
+function isInstanceOfAny(error: unknown, errorClasses: Array<new (...args: never[]) => Error>): error is Error {
+  return errorClasses.some((errorClass) => error instanceof errorClass);
+}
 
-// 400: Validación general y Zod
-registerError(ValidationError, { status: 400 });
-registerError(ZodError, {
-  status: 400,
-  message: (err: any) => err.issues?.map((i: any) => `${i.path.join('.')}: ${i.message}`).join('; ') || err.message,
-});
-
-// 404: No encontrados
-registerError(HostNotFoundError, { status: 404 });
-registerError(HostUserNotFoundError, { status: 404 });
-registerError(PlayerUserNotFoundError, { status: 404 });
-registerError(ReferenceNotFoundError, { status: 404 });
-registerError(ItemNotFoundError, { status: 404 });
-registerError(CharacterNotFoundError, { status: 404 });
-registerError(InventoryNotFoundError, { status: 404 });
-
-// 409: Conflictos de regla de negocio o restricciones
-registerError(HostAlreadyExistsError, { status: 409 });
-registerError(PlayerAlreadyExistsError, { status: 409 });
-registerError(NicknameInUseError, { status: 409 });
-registerError(ItemNotAvailableError, { status: 409 });
-registerError(InsufficientMoneyError, { status: 409 });
-registerError(InventoryFullError, { status: 409 });
-registerError(PositionOccupiedError, { status: 409 });
-registerError(InsufficientLevelError, { status: 409 });
-registerError(UniqueConstraintViolationException, { status: 409, message: 'Ese registro ya existe' });
-registerError(ForeignKeyConstraintViolationException, {
-  status: 409,
-  message: 'El registro tiene datos relacionados. Resolvé esas relaciones antes de eliminarlo.',
-});
-
-/**
- * Resuelve y responde errores basándose en el tipo del constructor del error,
- * evitando cadenas de `if (err instanceof ...)` hardcodeadas en cada controlador.
- */
-export function handleControllerError(error: unknown, res: Response, fallbackMessage: string): void {
+export const handleErrors: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
   if (error instanceof HttpError) {
     res.status(error.status).json({ message: error.message });
-    return;
+  } else if (error instanceof ValidationError) {
+    res.status(400).json({ message: error.message, ...(error.errors && { errors: error.errors }) });
+  } else if (error instanceof ZodError) {
+    res.status(400).json({ message: formatZodError(error) });
+  } else if (error instanceof SyntaxError) {
+    res.status(400).json({ message: 'JSON inválido' });
+  } else if (isInstanceOfAny(error, notFoundErrors)) {
+    res.status(404).json({ message: error.message });
+  } else if (isInstanceOfAny(error, conflictErrors)) {
+    res.status(409).json({ message: error.message });
+  } else if (error instanceof UniqueConstraintViolationException) {
+    res.status(409).json({ message: 'Ese registro ya existe' });
+  } else if (error instanceof ForeignKeyConstraintViolationException) {
+    res.status(409).json({ message: 'El registro tiene datos relacionados. Resolvé esas relaciones antes de eliminarlo.' });
+  } else if (isPayloadTooLarge(error)) {
+    // express.json rechaza los cuerpos de más de 64 KB con este tipo.
+    res.status(413).json({ message: largePayloadMessage });
+  } else {
+    console.error(error);
+    res.status(500).json({ message: 'No se pudo completar la operación' });
   }
-
-  if (error && typeof error === 'object') {
-    for (const [ctor, rule] of errorRegistry.entries()) {
-      if (error instanceof ctor) {
-        const message = typeof rule.message === 'function'
-          ? rule.message(error)
-          : rule.message ?? (error as Error).message;
-        res.status(rule.status).json({ message });
-        return;
-      }
-    }
-
-    const errName = (error as Error).name || (error.constructor && error.constructor.name) || '';
-    if (/ValidationError|ErrorValidacion/i.test(errName)) {
-      res.status(400).json({ message: (error as Error).message });
-      return;
-    }
-  }
-
-  console.error(fallbackMessage, error);
-  res.status(500).json({ message: fallbackMessage });
-}
-
-/**
- * Middleware para validar IDs numéricos en parámetros de ruta (ej: /:id).
- */
-export function validateParamId(paramName: string = 'id'): RequestHandler {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const paramVal = req.params[paramName];
-    const raw = Array.isArray(paramVal) ? paramVal[0] : paramVal;
-    if (!raw || typeof raw !== 'string' || !/^\d+$/.test(raw)) {
-      res.status(400).json({ message: 'ID inválido' });
-      return;
-    }
-    const num = Number(raw);
-    if (!Number.isSafeInteger(num) || num <= 0) {
-      res.status(400).json({ message: 'ID inválido' });
-      return;
-    }
-    next();
-  };
-}
+};

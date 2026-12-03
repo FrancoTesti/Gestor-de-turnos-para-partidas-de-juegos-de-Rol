@@ -2,25 +2,24 @@
 // Inicializa MikroORM, arma Express y monta las rutas de la API.
 import 'reflect-metadata';
 import 'dotenv/config';
-import express, { type ErrorRequestHandler } from 'express';
+import express from 'express';
 import { MikroORM, RequestContext } from '@mikro-orm/postgresql';
 import config from './mikro-orm.config';
-import { createUserRouter, crearUsuarioRouter } from './routes/user.routes';
-import { createClassRouter, crearClaseRouter } from './routes/class.routes';
-import { createItemRouter, crearObjetoRouter } from './routes/item.routes';
-import { createShopRouter, crearTiendaRouter } from './routes/shop.routes';
-import { createPlayerRouter, crearJugadorRouter } from './routes/player.routes';
-import { createHostRouter, crearAnfitrionRouter } from './routes/host.routes';
-import { createMatchRouter, crearPartidaRouter } from './routes/match.routes';
-import { createCharacterRouter, crearPersonajeRouter } from './routes/character.routes';
+import { createUserRouter } from './routes/user.routes';
+import { createClassRouter } from './routes/class.routes';
+import { createItemRouter } from './routes/item.routes';
+import { createShopRouter } from './routes/shop.routes';
+import { createPlayerRouter } from './routes/player.routes';
+import { createHostRouter } from './routes/host.routes';
+import { createMatchRouter } from './routes/match.routes';
+import { createCharacterRouter } from './routes/character.routes';
 import { createAuth } from './security/auth';
 import { HttpError } from './security/authorization';
-import { createGameRouter, crearJuegoRouter } from './routes/game.routes';
+import { createGameRouter } from './routes/game.routes';
 
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { ZodError } from 'zod';
-import { ForeignKeyConstraintViolationException, UniqueConstraintViolationException } from '@mikro-orm/core';
+import { handleErrors } from './shared/error-handler';
 
 export function createApp(orm: MikroORM) {
   const app = express();
@@ -68,7 +67,7 @@ export function createApp(orm: MikroORM) {
     const origenPropio = `${req.protocol}://${req.get('host')}`;
     const origenValido = req.headers.origin && (allowedOrigins.includes(req.headers.origin) || req.headers.origin === origenPropio);
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin && !origenValido) {
-      res.status(403).json({ message: 'Origen no permitido' }); return;
+      throw new HttpError(403, 'Origen no permitido');
     }
     next();
   });
@@ -120,72 +119,18 @@ export function createApp(orm: MikroORM) {
     });
   }
 
-  // 404
-  app.use((req, res) => {
-    res.status(404).json({ message: `No existe la ruta ${req.method} ${req.path}` });
+  app.use((req) => {
+    throw new HttpError(404, `No existe la ruta ${req.method} ${req.path}`);
   });
 
+  // Único punto donde un error se convierte en respuesta HTTP.
   app.use(handleErrors);
   return app;
 }
 
-export const largePayloadMessage = 'Los datos enviados superan el límite de 64 KB. Acortá el texto e intentá de nuevo.';
-export const mensajeCuerpoGrande = largePayloadMessage;
-
-export function formatZodError(err: ZodError): string {
-  const mensajesPorCampo = new Map<string, string>();
-  for (const issue of err.issues) {
-    const campo = issue.path.join('.');
-    const nombreCampo = campo === 'numSesion' ? 'número de sesión'
-      : campo === 'idPartida' ? 'partida'
-      : campo === 'duracionSesion' ? 'duración de sesión'
-      : campo === 'numMision' ? 'número de misión'
-      : campo === 'numInventario' ? 'número de inventario'
-      : campo === 'precio' ? 'precio'
-      : campo === 'limiteJugadores' ? 'límite de jugadores'
-      : campo === 'dineroTotal' || campo === 'dinero' ? 'dinero'
-      : campo === 'xpTotal' || campo === 'xp' ? 'XP'
-      : campo === 'cantidadEspacio' ? 'capacidad de inventario'
-      : campo || 'valor';
-
-    if (issue.code === 'too_big') {
-      const max = (issue.maximum ?? 2147483647).toLocaleString('es-AR');
-      if (!mensajesPorCampo.has(campo) || (issue.maximum && issue.maximum < 9007199254740991)) {
-        mensajesPorCampo.set(campo, `El ${nombreCampo} es demasiado grande. Debe ser menor o igual a ${max}.`);
-      }
-    } else if (issue.code === 'too_small') {
-      if (campo === 'idPartida' || campo === 'numSesion') {
-        mensajesPorCampo.set('sesion', 'Debes seleccionar una sesión en curso para la misión.');
-      } else {
-        const min = issue.minimum ?? 1;
-        mensajesPorCampo.set(campo, `El ${nombreCampo} debe ser mayor o igual a ${min}.`);
-      }
-    } else if (issue.code === 'invalid_type') {
-      mensajesPorCampo.set(campo, `El ${nombreCampo} tiene un formato o tipo inválido.`);
-    } else {
-      mensajesPorCampo.set(campo, `${campo ? campo + ': ' : ''}${issue.message}`);
-    }
-  }
-  return Array.from(mensajesPorCampo.values()).join('; ');
-}
-
-export const formatearZodError = formatZodError;
-
-// Traduce los errores conocidos a respuestas HTTP. Se exporta para que las pruebas
-// monten routers sueltos con el mismo tratamiento de errores que la aplicación real.
-export const handleErrors: ErrorRequestHandler = (err, _req, res, _next) => {
-  if (err instanceof HttpError) { res.status(err.status).json({ message: err.message }); return; }
-  if (err instanceof ZodError) { res.status(400).json({ message: formatZodError(err) }); return; }
-  if (err instanceof UniqueConstraintViolationException) { res.status(409).json({ message: 'Ese registro ya existe' }); return; }
-  if (err instanceof ForeignKeyConstraintViolationException) { res.status(409).json({ message: 'El registro tiene datos relacionados; eliminarlos primero' }); return; }
-  if (err instanceof SyntaxError) { res.status(400).json({ message: 'JSON inválido' }); return; }
-  // express.json rechaza los cuerpos de más de 64 KB con este tipo; sin este caso terminaba en 500.
-  if (err?.type === 'entity.too.large') { res.status(413).json({ message: largePayloadMessage }); return; }
-  console.error(err);
-  res.status(500).json({ message: 'No se pudo completar la operación' });
-};
-
-export const manejarErrores = handleErrors;
+// Las pruebas montan routers sueltos con el mismo tratamiento de errores que la aplicación.
+// `manejarErrores` se conserva porque lo importa src/tests/auth.accounts.test.ts.
+export { handleErrors, handleErrors as manejarErrores };
 
 async function main() {
   const orm = await MikroORM.init(config);
@@ -201,7 +146,7 @@ async function main() {
   });
 }
 
-if (require.main === module) main().catch((err) => {
-  console.error('No se pudo iniciar el servidor:', err);
+if (require.main === module) main().catch((error) => {
+  console.error('No se pudo iniciar el servidor:', error);
   process.exit(1);
 });

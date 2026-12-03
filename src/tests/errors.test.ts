@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { MikroORM } from '@mikro-orm/postgresql';
-import { createApp, mensajeCuerpoGrande } from '../app';
+import { createApp } from '../app';
+import { largePayloadMessage } from '../shared/error-handler';
 
 let servidor: Server | undefined;
 
@@ -30,7 +31,7 @@ describe('errores al leer el cuerpo', () => {
     const respuesta = await enviar(base, cuerpo);
 
     expect(respuesta.status).toBe(413);
-    expect(await respuesta.json()).toEqual({ message: mensajeCuerpoGrande });
+    expect(await respuesta.json()).toEqual({ message: largePayloadMessage });
   });
 
   it('sigue respondiendo 400 ante JSON mal formado', async () => {

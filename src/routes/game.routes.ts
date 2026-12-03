@@ -9,36 +9,34 @@ export function createGameRouter(em: EntityManager): Router {
   const controller = new GameController(service);
 
   // Sesiones
-  router.get('/sesiones', (req, res, next) => controller.getSessions(req, res, next));
-  router.get('/sesiones/:game/:number', (req, res, next) => controller.getSessionDetail(req, res, next));
-  router.post('/sesiones', (req, res, next) => controller.createSession(req, res, next));
-  router.put('/sesiones/:game/:number', (req, res, next) => controller.updateSession(req, res, next));
-  router.delete('/sesiones/:game/:number', (req, res, next) => controller.deleteSession(req, res, next));
-  router.post('/sesiones/:game/:number/jugar', (req, res, next) => controller.playSession(req, res, next));
-  router.post('/sesiones/:game/:number/finalizar', (req, res, next) => controller.finishSession(req, res, next));
-  router.post('/sesiones/:game/:number/calificar', (req, res, next) => controller.rateSession(req, res, next));
+  router.get('/sesiones', (req, res) => controller.getSessions(req, res));
+  router.get('/sesiones/:game/:number', (req, res) => controller.getSessionDetail(req, res));
+  router.post('/sesiones', (req, res) => controller.createSession(req, res));
+  router.put('/sesiones/:game/:number', (req, res) => controller.updateSession(req, res));
+  router.delete('/sesiones/:game/:number', (req, res) => controller.deleteSession(req, res));
+  router.post('/sesiones/:game/:number/jugar', (req, res) => controller.playSession(req, res));
+  router.post('/sesiones/:game/:number/finalizar', (req, res) => controller.finishSession(req, res));
+  router.post('/sesiones/:game/:number/calificar', (req, res) => controller.rateSession(req, res));
 
   // Misiones
-  router.get('/misiones', (req, res, next) => controller.getMissions(req, res, next));
-  router.get('/misiones/:game/:number/:mission', (req, res, next) => controller.getMissionDetail(req, res, next));
-  router.post('/misiones', (req, res, next) => controller.createMission(req, res, next));
-  router.put('/misiones/:game/:number/:mission', (req, res, next) => controller.updateMission(req, res, next));
-  router.delete('/misiones/:game/:number/:mission', (req, res, next) => controller.deleteMission(req, res, next));
-  router.post('/misiones/:game/:number/:mission/completar', (req, res, next) => controller.completeMission(req, res, next));
+  router.get('/misiones', (req, res) => controller.getMissions(req, res));
+  router.get('/misiones/:game/:number/:mission', (req, res) => controller.getMissionDetail(req, res));
+  router.post('/misiones', (req, res) => controller.createMission(req, res));
+  router.put('/misiones/:game/:number/:mission', (req, res) => controller.updateMission(req, res));
+  router.delete('/misiones/:game/:number/:mission', (req, res) => controller.deleteMission(req, res));
+  router.post('/misiones/:game/:number/:mission/completar', (req, res) => controller.completeMission(req, res));
 
   // Inventarios
-  router.get('/inventarios', (req, res, next) => controller.getInventories(req, res, next));
-  router.get('/inventarios/:character/:number', (req, res, next) => controller.getInventoryDetail(req, res, next));
-  router.post('/inventarios', (req, res, next) => controller.createInventory(req, res, next));
-  router.put('/inventarios/:character/:number', (req, res, next) => controller.updateInventory(req, res, next));
-  router.delete('/inventarios/:character/:number', (req, res, next) => controller.deleteInventory(req, res, next));
-  router.post('/inventarios/:character/:number/mover', (req, res, next) => controller.moveObject(req, res, next));
+  router.get('/inventarios', (req, res) => controller.getInventories(req, res));
+  router.get('/inventarios/:character/:number', (req, res) => controller.getInventoryDetail(req, res));
+  router.post('/inventarios', (req, res) => controller.createInventory(req, res));
+  router.put('/inventarios/:character/:number', (req, res) => controller.updateInventory(req, res));
+  router.delete('/inventarios/:character/:number', (req, res) => controller.deleteInventory(req, res));
+  router.post('/inventarios/:character/:number/mover', (req, res) => controller.moveObject(req, res));
 
   // Objetos
-  router.post('/objetos/:id/vender', (req, res, next) => controller.sellObject(req, res, next));
-  router.get('/objetos/sugeridos/:character', (req, res, next) => controller.getSuggestedItems(req, res, next));
+  router.post('/objetos/:id/vender', (req, res) => controller.sellObject(req, res));
+  router.get('/objetos/sugeridos/:character', (req, res) => controller.getSuggestedItems(req, res));
 
   return router;
 }
-
-export const crearJuegoRouter = createGameRouter;

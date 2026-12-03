@@ -1,100 +1,40 @@
-import { type Request, type Response } from 'express';
-import { handleControllerError } from '../shared/error-handler';
-import { ShopService, TiendaService } from '../services/shop.service';
+import type { Request, Response } from 'express';
+import { ShopService } from '../services/shop.service';
+import { HttpError, routeId } from '../security/authorization';
 import { validatePayload } from '../shared/validate';
 import { createShopSchema, updateShopSchema } from '../schemas/shop.schema';
 
-import { getId, obtenerId } from '../shared/id';
-
-type IdParams = {
-  id: string;
-};
-
+// Los errores se lanzan: el middleware central (shared/error-handler) arma la respuesta.
 export class ShopController {
-  private shopService: ShopService;
-
-  constructor(shopService: ShopService) {
-    this.shopService = shopService;
-  }
+  constructor(private shopService: ShopService) {}
 
   async getAll(req: Request, res: Response): Promise<void> {
-    try {
-      const idPartidaQuery = req.query.idPartida ? Number(req.query.idPartida) : undefined;
-      const filtros = idPartidaQuery && !isNaN(idPartidaQuery) ? { idPartida: idPartidaQuery } : undefined;
-      const tiendas = await this.shopService.getAll(filtros);
-      res.json(tiendas);
-    } catch (error) {
-      handleControllerError(error, res, 'Error al obtener las tiendas');
-    }
+    const idPartida = Number(req.query.idPartida);
+    res.json(await this.shopService.getAll(idPartida ? { idPartida } : undefined));
   }
 
-  async getById(req: Request<IdParams>, res: Response): Promise<void> {
-    const id = getId(req.params.id);
-    if (id === null) {
-      res.status(400).json({ message: 'ID inválido' });
-      return;
-    }
-
-    try {
-      const tienda = await this.shopService.getById(id);
-      if (!tienda) {
-        res.status(404).json({ message: 'Tienda no encontrada' });
-        return;
-      }
-      res.json(tienda);
-    } catch (error) {
-      handleControllerError(error, res, 'Error al obtener la tienda');
-    }
+  async getById(req: Request, res: Response): Promise<void> {
+    const tienda = await this.shopService.getById(routeId(req.params.id));
+    if (!tienda) throw new HttpError(404, 'Tienda no encontrada');
+    res.json(tienda);
   }
 
   async createShop(req: Request, res: Response): Promise<void> {
-    try {
-      const data = validatePayload(createShopSchema, req.body);
-      const nuevaTienda = await this.shopService.createShop(data);
-      res.status(201).json(nuevaTienda);
-    } catch (error) {
-      handleControllerError(error, res, 'Error al crear la tienda');
-    }
+    const data = validatePayload(createShopSchema, req.body);
+    res.status(201).json(await this.shopService.createShop(data));
   }
 
-  async updateShop(req: Request<IdParams>, res: Response): Promise<void> {
-    const id = getId(req.params.id);
-    if (id === null) {
-      res.status(400).json({ message: 'ID inválido' });
-      return;
-    }
-
-    try {
-      const data = validatePayload(updateShopSchema, req.body);
-      const tiendaActualizada = await this.shopService.updateShop(id, data);
-      if (!tiendaActualizada) {
-        res.status(404).json({ message: 'Tienda no encontrada' });
-        return;
-      }
-      res.json(tiendaActualizada);
-    } catch (error) {
-      handleControllerError(error, res, 'Error al actualizar la tienda');
-    }
+  async updateShop(req: Request, res: Response): Promise<void> {
+    const id = routeId(req.params.id);
+    const data = validatePayload(updateShopSchema, req.body);
+    const tienda = await this.shopService.updateShop(id, data);
+    if (!tienda) throw new HttpError(404, 'Tienda no encontrada');
+    res.json(tienda);
   }
 
-  async deleteShop(req: Request<IdParams>, res: Response): Promise<void> {
-    const id = getId(req.params.id);
-    if (id === null) {
-      res.status(400).json({ message: 'ID inválido' });
-      return;
-    }
-
-    try {
-      const eliminado = await this.shopService.deleteShop(id);
-      if (!eliminado) {
-        res.status(404).json({ message: 'Tienda no encontrada' });
-        return;
-      }
-      res.status(204).send();
-    } catch (error) {
-      handleControllerError(error, res, 'Error al eliminar la tienda');
-    }
+  async deleteShop(req: Request, res: Response): Promise<void> {
+    const eliminado = await this.shopService.deleteShop(routeId(req.params.id));
+    if (!eliminado) throw new HttpError(404, 'Tienda no encontrada');
+    res.status(204).send();
   }
 }
-
-export const TiendaController = ShopController;
