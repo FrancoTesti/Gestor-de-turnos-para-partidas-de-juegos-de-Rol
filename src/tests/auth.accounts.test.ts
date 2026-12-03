@@ -1,15 +1,19 @@
 // Pruebas del circuito de cuentas (registro, login, sesión y logout) sin MySQL:
 // se monta el router real de autenticación sobre un EntityManager simulado.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import jwt from 'jsonwebtoken';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { EntityManager, UniqueConstraintViolationException } from '@mikro-orm/core';
-import { createAuth } from '../security/auth';
+import { createAuth, emitirToken, versionContrasena } from '../security/auth';
 import { manejarErrores } from '../app';
 import { Usuario } from '../entities/User.entity';
 import { Jugador } from '../entities/Player.entity';
 import { hashPassword } from '../security/password';
+
+// El secreto se fija antes de que se evalúen los imports para poder firmar tokens de prueba.
+const SECRETO = vi.hoisted(() => (process.env.JWT_SECRET = 'secreto-de-las-pruebas-de-cuentas'));
 
 type Fila = Record<string, unknown>;
 
@@ -123,9 +127,9 @@ describe('cuentas y sesión', () => {
 
     const login = await pedir(base, '/login', { nickname: 'ema', contrasena: 'PruebaSegura123' });
     expect(login.status).toBe(200);
-    const loginData = await login.json();
-    expect(loginData).toEqual({
-      token: expect.any(String),
+    // El token no viaja en el cuerpo ni en un encabezado legible por JavaScript: solo en la cookie httpOnly.
+    expect(login.headers.get('authorization')).toBeNull();
+    expect(await login.json()).toEqual({
       usuario: { idUsuario: 7, nombreUsuario: 'Emanuel', nickname: 'ema', imagen: '' },
       roles: { idUsuario: 7, anfitrion: false, jugador: false },
     });
@@ -138,9 +142,9 @@ describe('cuentas y sesión', () => {
     expect(yo.status).toBe(200);
     expect((await cuerpoDe(yo)).usuario!.nickname).toBe('ema');
 
-    // Recupera la sesión con el header Authorization: Bearer <token>
+    // Los clientes que no son navegador pueden mandar el mismo token como Authorization: Bearer <token>
     const yoBearer = await fetch(`${base}/me`, {
-      headers: { Authorization: `Bearer ${loginData.token}` },
+      headers: { Authorization: `Bearer ${cookie.slice('rpg_session='.length)}` },
     });
     expect(yoBearer.status).toBe(200);
     expect((await yoBearer.json()).usuario.nickname).toBe('ema');
@@ -188,5 +192,74 @@ describe('cuentas y sesión', () => {
     const yoDespues = await pedir(base, '/me', undefined, cookie);
     expect(yoDespues.status).toBe(401);
     expect((await cuerpoDe(yoDespues)).message).toBe('La sesión expiró');
+  });
+
+  describe('tokens falsificados o vencidos', () => {
+    const conBearer = (base: string, token: string) => fetch(`${base}/me`, { headers: { Authorization: `Bearer ${token}` } });
+
+    const conUsuario = async () => {
+      const { em, usuarios } = emSimulado();
+      const contrasena = await hashPassword('PruebaSegura123');
+      usuarios.push({ idUsuario: 7, nombreUsuario: 'Emanuel', nickname: 'ema', imagen: '', contrasena });
+      const datos = { sub: '7', idUsuario: 7, nickname: 'ema', pwv: versionContrasena(contrasena) };
+      return { base: levantar(em), contrasena, datos };
+    };
+
+    it('acepta un token bien firmado (control de los casos siguientes)', async () => {
+      const { base, datos } = await conUsuario();
+
+      expect((await conBearer(base, jwt.sign(datos, SECRETO, { expiresIn: '1h' }))).status).toBe(200);
+    });
+
+    it('rechaza un token sin la versión de la contraseña', async () => {
+      const { base, datos } = await conUsuario();
+      const { pwv: _omitida, ...sinVersion } = datos;
+
+      expect((await conBearer(base, jwt.sign(sinVersion, SECRETO, { expiresIn: '1h' }))).status).toBe(401);
+    });
+
+    it('rechaza un token firmado con otro secreto', async () => {
+      const { base, datos } = await conUsuario();
+
+      expect((await conBearer(base, jwt.sign(datos, 'otro-secreto', { expiresIn: '1h' }))).status).toBe(401);
+      // El secreto que estaba publicado en el repositorio ya no sirve para firmar.
+      expect((await conBearer(base, jwt.sign(datos, 'rpg-jwt-secret-gestor-turnos-catedra-2026', { expiresIn: '1h' }))).status).toBe(401);
+    });
+
+    it('rechaza un token vencido', async () => {
+      const { base, datos } = await conUsuario();
+
+      const respuesta = await conBearer(base, jwt.sign(datos, SECRETO, { expiresIn: '-1s' }));
+
+      expect(respuesta.status).toBe(401);
+      expect((await cuerpoDe(respuesta)).message).toBe('La sesión expiró');
+    });
+
+    it('rechaza un token sin vencimiento', async () => {
+      const { base, datos } = await conUsuario();
+
+      expect((await conBearer(base, jwt.sign(datos, SECRETO))).status).toBe(401);
+    });
+
+    it('cerrar sesión con un token inventado no rompe ni afecta otras sesiones', async () => {
+      const { base, contrasena } = await conUsuario();
+      const tokenValido = emitirToken(7, 'ema', contrasena);
+
+      expect((await pedir(base, '/logout', {}, 'rpg_session=basura.que.no-es-un-jwt')).status).toBe(204);
+      expect((await pedir(base, '/logout', {})).status).toBe(204);
+      expect((await conBearer(base, tokenValido)).status).toBe(200);
+    });
+  });
+
+  it('sin JWT_SECRET fuera de las pruebas la aplicación no arranca', () => {
+    const { em } = emSimulado();
+    vi.stubEnv('JWT_SECRET', '');
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VITEST', '');
+    try {
+      expect(() => createAuth(em)).toThrow(/JWT_SECRET/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

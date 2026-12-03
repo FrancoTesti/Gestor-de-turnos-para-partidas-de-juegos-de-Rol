@@ -25,6 +25,7 @@ cargan en el `.env` de cada máquina o en el panel del proveedor, nunca en el re
    - `PORT=3000` *(o el puerto asignado por Render)*
    - `SUPABASE_DB_URL=...` *(connection string de Supabase)*
    - `DB_SSL=true`
+   - `JWT_SECRET=...` *(cadena aleatoria larga; ver la tabla de variables)*
 
 ## Variables
 
@@ -33,6 +34,7 @@ Todas se leen en el backend con `dotenv`. `.env.example` es la plantilla; copiar
 | Variable | Obligatoria | Valor por defecto | Para qué sirve |
 | --- | --- | --- | --- |
 | `SUPABASE_DB_URL` | sí | — | Cadena de conexión PostgreSQL (Session pooler de Supabase, puerto 5432) con usuario, contraseña, host y base |
+| `JWT_SECRET` | sí | — | Secreto con el que se firman los tokens de sesión (JWT). Sin él el backend no arranca. Generarlo con `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`, uno distinto por entorno; cambiarlo cierra todas las sesiones |
 | `PORT` | no | `3000` | Puerto de la API |
 | `CORS_ORIGIN` | no | `http://localhost:5173` | Origen del frontend autorizado cuando corre aparte (Vite). El origen propio del servidor siempre se acepta |
 | `NODE_ENV` | en producción | — | Con `production` la cookie de sesión se marca `Secure` y se confía en el proxy del proveedor (`trust proxy`) |

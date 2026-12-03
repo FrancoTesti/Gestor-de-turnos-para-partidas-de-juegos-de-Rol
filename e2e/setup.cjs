@@ -9,6 +9,8 @@ const { createApp } = require('../dist/app');
 const { default: config, enEsquema, sslDb } = require('../dist/mikro-orm.config');
 
 module.exports = async function setup() {
+  // La app exige JWT_SECRET al arrancar; en E2E alcanza con uno efímero.
+  process.env.JWT_SECRET ??= randomBytes(32).toString('hex');
   const dbUrl = process.env.TEST_DB_URL || process.env.SUPABASE_DB_URL;
   if (!dbUrl) throw new Error('Indicá TEST_DB_URL o SUPABASE_DB_URL para habilitar las pruebas E2E con PostgreSQL.');
   // Esquema único por ejecución dentro de la base de TEST_DB_URL; nunca se toca public.

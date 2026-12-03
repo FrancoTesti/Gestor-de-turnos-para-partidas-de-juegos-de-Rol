@@ -41,6 +41,8 @@ async function request(path: string, method = 'GET', body?: unknown, cookie = ho
 }
 
 const testDbUrl = process.env.TEST_DB_URL || process.env.SUPABASE_DB_URL;
+// La app exige JWT_SECRET al arrancar; en estas pruebas alcanza con uno efímero.
+process.env.JWT_SECRET ??= randomBytes(32).toString('hex');
 
 before(async () => {
   assert.ok(testDbUrl, 'Indicá TEST_DB_URL o SUPABASE_DB_URL para habilitar explícitamente las pruebas contra PostgreSQL');
