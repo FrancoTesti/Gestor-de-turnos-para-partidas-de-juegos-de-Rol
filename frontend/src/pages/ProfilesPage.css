@@ -122,7 +122,9 @@
 .accent-option-card.active {
   border-color: var(--accent);
   background: var(--accent-bg);
-  box-shadow: 0 0 0 1px var(--accent), var(--accent-glow);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    var(--accent-glow);
 }
 
 .theme-option-title {

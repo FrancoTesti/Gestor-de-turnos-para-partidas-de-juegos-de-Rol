@@ -14,8 +14,12 @@ export function createMatchRouter(em: EntityManager): Router {
   router.get('/:id', (req, res) => controller.getById(req, res));
 
   router.post('/', requireAnfitrionForPartida, (req, res) => controller.createMatch(req, res));
-  router.put('/:id', requireHostedGameMiddleware(em, 'id'), (req, res) => controller.updateMatch(req, res));
-  router.delete('/:id', requireHostedGameMiddleware(em, 'id'), (req, res) => controller.deleteMatch(req, res));
+  router.put('/:id', requireHostedGameMiddleware(em, 'id'), (req, res) =>
+    controller.updateMatch(req, res),
+  );
+  router.delete('/:id', requireHostedGameMiddleware(em, 'id'), (req, res) =>
+    controller.deleteMatch(req, res),
+  );
 
   return router;
 }

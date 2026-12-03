@@ -2,7 +2,10 @@ export const SESSION_EXPIRED_EVENT = 'rpg:session-expired';
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) { super(message); this.status = status; }
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
 export function traducirErrorEspanol(msg: string): string {
   if (!msg) return 'Ocurrió un error inesperado.';
@@ -66,7 +69,10 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
       ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
     });
   } catch {
-    throw new ApiError(0, 'No se pudo conectar con el servidor. Revisá tu conexión e intentá nuevamente.');
+    throw new ApiError(
+      0,
+      'No se pudo conectar con el servidor. Revisá tu conexión e intentá nuevamente.',
+    );
   }
 
   if (!response.ok) {
@@ -74,9 +80,10 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
 
-    let body: any = null;
+    // Cuerpo de error de la API: { message } o { errors: [{ campo, mensaje }] }. Puede no ser JSON.
+    let body: { message?: unknown; errors?: unknown } | null = null;
     try {
-      body = await response.json();
+      body = (await response.json()) as { message?: unknown; errors?: unknown } | null;
     } catch {
       body = null;
     }
@@ -90,7 +97,7 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
               'campo' in e &&
               'mensaje' in e &&
               typeof e.campo === 'string' &&
-              typeof e.mensaje === 'string'
+              typeof e.mensaje === 'string',
           )
           .map((e: { campo: string; mensaje: string }) => `${e.campo}: ${e.mensaje}`)
           .join('; ')
@@ -106,5 +113,5 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   }
 
   if (response.status === 204) return undefined as T;
-  return await response.json() as T;
+  return (await response.json()) as T;
 }

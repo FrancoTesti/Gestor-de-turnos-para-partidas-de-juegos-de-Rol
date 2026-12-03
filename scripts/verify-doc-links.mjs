@@ -8,7 +8,12 @@ const archivos = [];
 
 function traverseDirectory(directory) {
   for (const entrada of readdirSync(directory, { withFileTypes: true })) {
-    if (['node_modules', '.git', 'dist', 'coverage', 'test-results', 'tmp', 'tools'].includes(entrada.name)) continue;
+    if (
+      ['node_modules', '.git', 'dist', 'coverage', 'test-results', 'tmp', 'tools'].includes(
+        entrada.name,
+      )
+    )
+      continue;
     const ruta = join(directory, entrada.name);
     if (entrada.isDirectory()) traverseDirectory(ruta);
     else if (entrada.name.endsWith('.md')) archivos.push(ruta);

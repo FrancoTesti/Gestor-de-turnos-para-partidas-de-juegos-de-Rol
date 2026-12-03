@@ -52,20 +52,10 @@ export function LoginPage() {
           <p className="auth-subtitle">Gestor de Turnos para Partidas de Rol</p>
         </div>
 
-        {mensaje && (
-          <Alert
-            type="success"
-            message={mensaje}
-            onClose={limpiarMensaje}
-          />
-        )}
+        {mensaje && <Alert type="success" message={mensaje} onClose={limpiarMensaje} />}
 
         {errorLogin && (
-          <Alert
-            type="error"
-            message={errorLogin}
-            onClose={() => setErrorLogin('')}
-          />
+          <Alert type="error" message={errorLogin} onClose={() => setErrorLogin('')} />
         )}
 
         <form className="auth-form" onSubmit={handleLogin} noValidate>
@@ -111,11 +101,7 @@ export function LoginPage() {
           <button type="submit" className="auth-primario" disabled={busy} aria-busy={busy}>
             {busy ? 'Ingresando…' : 'Ingresar'}
           </button>
-          <button
-            type="button"
-            className="auth-secundario"
-            onClick={() => navigate('/register')}
-          >
+          <button type="button" className="auth-secundario" onClick={() => navigate('/register')}>
             Registrar
           </button>
         </form>

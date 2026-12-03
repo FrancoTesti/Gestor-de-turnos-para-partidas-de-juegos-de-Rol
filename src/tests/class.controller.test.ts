@@ -38,7 +38,9 @@ describe('ClassController', () => {
 
   describe('getAll', () => {
     it('debe responder 200 con la lista de clases', async () => {
-      const mockClases = [{ idClase: 1, nombreClase: 'Guerrero', descripcionClase: 'Luchador cuerpo a cuerpo' }];
+      const mockClases = [
+        { idClase: 1, nombreClase: 'Guerrero', descripcionClase: 'Luchador cuerpo a cuerpo' },
+      ];
       vi.mocked(mockService.getAll!).mockResolvedValue(mockClases);
 
       await run(controller.getAll(req as Request, res as Response));

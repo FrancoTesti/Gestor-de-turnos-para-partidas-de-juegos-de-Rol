@@ -16,10 +16,29 @@ import './ProfilesPage.css';
 
 // Estilos extraídos fuera del componente para mejorar la legibilidad del JSX
 const perfilNotaStyle: CSSProperties = { marginBottom: '1rem' };
-const modeSubheadingStyle: CSSProperties = { fontSize: '1rem', fontWeight: 700, margin: '1.25rem 0 0.5rem', color: 'var(--text-h)' };
-const accentSubheadingStyle: CSSProperties = { fontSize: '1rem', fontWeight: 700, margin: '1.75rem 0 0.5rem', color: 'var(--text-h)' };
-const checkIconStyle: CSSProperties = { display: 'inline-block', verticalAlign: 'text-bottom', marginRight: 4 };
-const accentHeaderStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem' };
+const modeSubheadingStyle: CSSProperties = {
+  fontSize: '1rem',
+  fontWeight: 700,
+  margin: '1.25rem 0 0.5rem',
+  color: 'var(--text-h)',
+};
+const accentSubheadingStyle: CSSProperties = {
+  fontSize: '1rem',
+  fontWeight: 700,
+  margin: '1.75rem 0 0.5rem',
+  color: 'var(--text-h)',
+};
+const checkIconStyle: CSSProperties = {
+  display: 'inline-block',
+  verticalAlign: 'text-bottom',
+  marginRight: 4,
+};
+const accentHeaderStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '0.65rem',
+  marginBottom: '0.35rem',
+};
 const themeOptionTitleResetStyle: CSSProperties = { margin: 0 };
 const buttonPreviewWrapperStyle: CSSProperties = {
   marginTop: '1.25rem',
@@ -34,8 +53,21 @@ const buttonPreviewWrapperStyle: CSSProperties = {
 };
 const previewLabelStyle: CSSProperties = { fontSize: '0.85rem', color: 'var(--text-muted)' };
 const previewButtonStyle: CSSProperties = { pointerEvents: 'none' };
-const accountHeaderStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '1.5rem', flexWrap: 'wrap' };
-const avatarWrapperStyle: CSSProperties = { width: '76px', height: '76px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' };
+const accountHeaderStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '1.25rem',
+  marginBottom: '1.5rem',
+  flexWrap: 'wrap',
+};
+const avatarWrapperStyle: CSSProperties = {
+  width: '76px',
+  height: '76px',
+  flexShrink: 0,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+};
 const avatarBadgeStyle: CSSProperties = { fontSize: '0.75rem', display: 'inline-block' };
 
 function getColorDotStyle(hex: string): CSSProperties {
@@ -53,7 +85,8 @@ function getColorDotStyle(hex: string): CSSProperties {
 // El servidor solo autoriza operar sobre la cuenta de la sesión, así que acá no se
 // ofrecen acciones sobre cuentas ajenas.
 export function ProfilesPage() {
-  const { usuarioLogueado, esJugador, esAnfitrion, refrescarSesion, logout, cargandoSesion } = useUser();
+  const { usuarioLogueado, esJugador, esAnfitrion, refrescarSesion, logout, cargandoSesion } =
+    useUser();
   const idSesion = usuarioLogueado?.idUsuario;
   // Solo se piden los perfiles propios, y solo los que la sesión dice que existen.
   const cargarPerfiles = useCallback(async () => {
@@ -70,7 +103,11 @@ export function ProfilesPage() {
   const [busy, setBusy] = useState(false);
   const [editando, setEditando] = useState(false);
   // Baja pendiente de confirmación (se confirma en un Modal, no con window.confirm).
-  const [bajaPendiente, setBajaPendiente] = useState<{ texto: string; accion: () => Promise<unknown>; mensajeOk: string } | null>(null);
+  const [bajaPendiente, setBajaPendiente] = useState<{
+    texto: string;
+    accion: () => Promise<unknown>;
+    mensajeOk: string;
+  } | null>(null);
 
   if (cargandoSesion) {
     return (
@@ -83,14 +120,16 @@ export function ProfilesPage() {
   if (!usuarioLogueado) return null;
   const id = usuarioLogueado.idUsuario;
   // Si la sesión ya no tiene el rol, el dato cargado antes quedó viejo y no se muestra.
-  const jugador = esJugador ? perfiles.datos?.jugador ?? null : null;
-  const anfitrion = esAnfitrion ? perfiles.datos?.anfitrion ?? null : null;
+  const jugador = esJugador ? (perfiles.datos?.jugador ?? null) : null;
+  const anfitrion = esAnfitrion ? (perfiles.datos?.anfitrion ?? null) : null;
   const perfilPendiente = (tieneRol: boolean, perfil: unknown) => tieneRol && !perfil;
 
   // Toda acción sigue el mismo circuito: bloquear, llamar al servidor, refrescar y avisar.
   // Si el servidor rechaza, se muestra su mensaje y no se recarga ni se simula éxito.
   const ejecutar = async (accion: () => Promise<unknown>, mensajeOk: string) => {
-    setBusy(true); setError(''); setAviso('');
+    setBusy(true);
+    setError('');
+    setAviso('');
     try {
       await accion();
       await refrescarSesion();
@@ -113,7 +152,8 @@ export function ProfilesPage() {
       return;
     }
     await refrescarSesion();
-    setError(''); setAviso('Datos de la cuenta actualizados.');
+    setError('');
+    setAviso('Datos de la cuenta actualizados.');
   };
 
   return (
@@ -123,8 +163,16 @@ export function ProfilesPage() {
         <h1>Configuración</h1>
       </div>
 
-      {error && <p className="perfil-error" role="alert">{error}</p>}
-      {aviso && <p className="perfil-aviso" role="status">{aviso}</p>}
+      {error && (
+        <p className="perfil-error" role="alert">
+          {error}
+        </p>
+      )}
+      {aviso && (
+        <p className="perfil-aviso" role="status">
+          {aviso}
+        </p>
+      )}
       <NoticeModal
         isOpen={Boolean(error)}
         titulo="Aviso de Configuración"
@@ -148,12 +196,11 @@ export function ProfilesPage() {
       <article className="perfil-card">
         <h2>Apariencia y Tema</h2>
         <p className="perfil-nota" style={perfilNotaStyle}>
-          Personalizá el aspecto visual de la aplicación. Los cambios se guardan automáticamente en tu dispositivo.
+          Personalizá el aspecto visual de la aplicación. Los cambios se guardan automáticamente en
+          tu dispositivo.
         </p>
 
-        <h3 style={modeSubheadingStyle}>
-          Modo de Iluminación
-        </h3>
+        <h3 style={modeSubheadingStyle}>Modo de Iluminación</h3>
         <div className="theme-options-grid">
           {(
             [
@@ -180,18 +227,27 @@ export function ProfilesPage() {
           ))}
         </div>
 
-        <h3 style={accentSubheadingStyle}>
-          Color de Botones y Acentos
-        </h3>
+        <h3 style={accentSubheadingStyle}>Color de Botones y Acentos</h3>
         <p className="perfil-nota" style={perfilNotaStyle}>
-          Elegí el tono característico para botones principales, badges activos y resaltados de combate.
+          Elegí el tono característico para botones principales, badges activos y resaltados de
+          combate.
         </p>
         <div className="accent-options-grid">
           {(
             [
-              ['violet', 'Violeta Arcano (Por defecto)', '#9333ea', 'El clásico tono místico rolero'],
+              [
+                'violet',
+                'Violeta Arcano (Por defecto)',
+                '#9333ea',
+                'El clásico tono místico rolero',
+              ],
               ['amber', 'Ámbar Forja', '#f59e0b', 'Dorado forja y pergamino antiguo'],
-              ['emerald', 'Esmeralda Épica', '#10b981', 'Verde runa para aventureros de la naturaleza'],
+              [
+                'emerald',
+                'Esmeralda Épica',
+                '#10b981',
+                'Verde runa para aventureros de la naturaleza',
+              ],
               ['blue', 'Azul Hechicero', '#3b82f6', 'Zafiro de maná y control arcano'],
               ['crimson', 'Carmesí Dragón', '#e11d48', 'Rojo furia de combate y dragones'],
             ] as [AccentColor, string, string, string][]
@@ -204,7 +260,9 @@ export function ProfilesPage() {
             >
               <div style={accentHeaderStyle}>
                 <span style={getColorDotStyle(hex)} />
-                <span className="theme-option-title" style={themeOptionTitleResetStyle}>{label}</span>
+                <span className="theme-option-title" style={themeOptionTitleResetStyle}>
+                  {label}
+                </span>
               </div>
               <div className="theme-option-desc">{desc}</div>
               {accentColor === c && (
@@ -220,7 +278,17 @@ export function ProfilesPage() {
         <div style={buttonPreviewWrapperStyle}>
           <span style={previewLabelStyle}>Vista previa del botón:</span>
           <button type="button" className="btn-primary" style={previewButtonStyle}>
-            Botón de Acción ({accentColor === 'violet' ? 'Violeta' : accentColor === 'amber' ? 'Ámbar' : accentColor === 'emerald' ? 'Esmeralda' : accentColor === 'blue' ? 'Azul' : 'Carmesí'})
+            Botón de Acción (
+            {accentColor === 'violet'
+              ? 'Violeta'
+              : accentColor === 'amber'
+                ? 'Ámbar'
+                : accentColor === 'emerald'
+                  ? 'Esmeralda'
+                  : accentColor === 'blue'
+                    ? 'Azul'
+                    : 'Carmesí'}
+            )
           </button>
         </div>
       </article>
@@ -247,15 +315,28 @@ export function ProfilesPage() {
             </div>
 
             <dl className="perfil-datos">
-              <dt>Nombre</dt><dd>{usuarioLogueado.nombreUsuario}</dd>
-              <dt>Nickname</dt><dd>@{usuarioLogueado.nickname}</dd>
-              <dt>Imagen</dt><dd>{usuarioLogueado.imagen || 'Sin imagen cargada'}</dd>
-              <dt>Identificador</dt><dd>#{id}</dd>
+              <dt>Nombre</dt>
+              <dd>{usuarioLogueado.nombreUsuario}</dd>
+              <dt>Nickname</dt>
+              <dd>@{usuarioLogueado.nickname}</dd>
+              <dt>Imagen</dt>
+              <dd>{usuarioLogueado.imagen || 'Sin imagen cargada'}</dd>
+              <dt>Identificador</dt>
+              <dd>#{id}</dd>
             </dl>
             <p className="perfil-nota">
               Si cambiás la contraseña se cierra la sesión y hay que volver a iniciarla.
             </p>
-            <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setError(''); setAviso(''); setEditando(true); }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={busy}
+              onClick={() => {
+                setError('');
+                setAviso('');
+                setEditando(true);
+              }}
+            >
               Editar mis datos
             </button>
           </>
@@ -265,7 +346,9 @@ export function ProfilesPage() {
       {perfiles.error && (
         <p className="perfil-error" role="alert">
           {perfiles.error}{' '}
-          <button type="button" className="btn-secondary" onClick={perfiles.recargar}>Reintentar</button>
+          <button type="button" className="btn-secondary" onClick={perfiles.recargar}>
+            Reintentar
+          </button>
         </p>
       )}
 
@@ -288,10 +371,14 @@ export function ProfilesPage() {
                 type="button"
                 className="btn-secondary"
                 disabled={busy}
-                onClick={() => void ejecutar(
-                  () => updatePlayer(id, { estado: !jugador.estado }),
-                  jugador.estado ? 'Perfil de jugador marcado como inactivo.' : 'Perfil de jugador marcado como activo.',
-                )}
+                onClick={() =>
+                  void ejecutar(
+                    () => updatePlayer(id, { estado: !jugador.estado }),
+                    jugador.estado
+                      ? 'Perfil de jugador marcado como inactivo.'
+                      : 'Perfil de jugador marcado como activo.',
+                  )
+                }
               >
                 Cambiar estado
               </button>
@@ -301,7 +388,8 @@ export function ProfilesPage() {
                 disabled={busy}
                 onClick={() => {
                   setBajaPendiente({
-                    texto: '¿Eliminar el perfil de jugador? No se puede si tenés personajes creados.',
+                    texto:
+                      '¿Eliminar el perfil de jugador? No se puede si tenés personajes creados.',
                     accion: () => deletePlayer(id),
                     mensajeOk: 'Perfil de jugador eliminado.',
                   });
@@ -318,7 +406,12 @@ export function ProfilesPage() {
               type="button"
               className="btn-primary"
               disabled={busy}
-              onClick={() => void ejecutar(() => createPlayer({ idUsuario: id, estado: true }), 'Perfil de jugador creado.')}
+              onClick={() =>
+                void ejecutar(
+                  () => createPlayer({ idUsuario: id, estado: true }),
+                  'Perfil de jugador creado.',
+                )
+              }
             >
               Crear perfil de jugador
             </button>
@@ -336,7 +429,9 @@ export function ProfilesPage() {
           )
         ) : anfitrion ? (
           <>
-            <p>Karma: {anfitrion.karma}. Partidas activas: {anfitrion.cantPartidasActuales}</p>
+            <p>
+              Karma: {anfitrion.karma}. Partidas activas: {anfitrion.cantPartidasActuales}
+            </p>
             <p className="perfil-nota">
               El karma y la cantidad de partidas activas los calcula el servidor a partir de las
               calificaciones y de las partidas abiertas: no se editan desde acá.
@@ -363,7 +458,9 @@ export function ProfilesPage() {
               type="button"
               className="btn-primary"
               disabled={busy}
-              onClick={() => void ejecutar(() => createHost({ idUsuario: id }), 'Perfil de anfitrión creado.')}
+              onClick={() =>
+                void ejecutar(() => createHost({ idUsuario: id }), 'Perfil de anfitrión creado.')
+              }
             >
               Crear perfil de anfitrión
             </button>

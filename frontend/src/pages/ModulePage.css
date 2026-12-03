@@ -9,7 +9,7 @@
   color: var(--text-h);
 }
 
-.module-page input:not([type=checkbox]),
+.module-page input:not([type='checkbox']),
 .module-page select {
   display: block;
   padding: 0.65rem 0.85rem;
@@ -24,7 +24,7 @@
   transition: all 0.2s ease;
 }
 
-.module-page input:not([type=checkbox]):focus,
+.module-page input:not([type='checkbox']):focus,
 .module-page select:focus {
   border-color: var(--border-focus);
   background: var(--bg-card);
@@ -45,7 +45,7 @@
   box-shadow: var(--shadow);
 }
 
-.module-page [role=alert] {
+.module-page [role='alert'] {
   color: var(--error-text);
   background: var(--error-bg);
   border: 1px solid var(--error-border);
@@ -172,7 +172,10 @@
 .casillero-ocupado {
   cursor: pointer;
   position: relative;
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .casillero-ocupado:hover {

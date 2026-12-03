@@ -2,7 +2,11 @@ import { EntityManager } from '@mikro-orm/core';
 import { Router } from 'express';
 import { HostController } from '../controllers/host.controller';
 import { HostService } from '../services/host.service';
-import { requireOwnProfile, requireCreateOwnProfile, anfitrionPutProtection } from '../security/authorization';
+import {
+  requireOwnProfile,
+  requireCreateOwnProfile,
+  anfitrionPutProtection,
+} from '../security/authorization';
 
 export function createHostRouter(em: EntityManager): Router {
   const router = Router();

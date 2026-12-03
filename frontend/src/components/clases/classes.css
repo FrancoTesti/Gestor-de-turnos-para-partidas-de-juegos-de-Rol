@@ -40,7 +40,9 @@
 .clase-card.seleccionado {
   border-color: var(--accent);
   background: var(--accent-bg);
-  box-shadow: 0 0 0 2px var(--accent), var(--accent-glow);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--accent-glow);
 }
 
 .clase-icon-badge {

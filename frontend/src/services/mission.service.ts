@@ -14,7 +14,12 @@ export function completeMission(game: number, session: number, mission: number) 
   return api<Mision>(`/misiones/${game}/${session}/${mission}/completar`, 'POST');
 }
 
-export function updateMission(game: number, session: number, mission: number, data: Partial<Mision>) {
+export function updateMission(
+  game: number,
+  session: number,
+  mission: number,
+  data: Partial<Mision>,
+) {
   return api<Mision>(`/misiones/${game}/${session}/${mission}`, 'PUT', data);
 }
 

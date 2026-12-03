@@ -8,7 +8,12 @@ import './AuthPages.css';
 
 // Las reglas repiten las del backend (schemas/usuario.schema.ts) para avisar antes
 // de mandar el formulario. El servidor vuelve a validar: esto no lo reemplaza.
-function validar(nombreUsuario: string, nickname: string, contrasena: string, repetida: string): string {
+function validar(
+  nombreUsuario: string,
+  nickname: string,
+  contrasena: string,
+  repetida: string,
+): string {
   if (nombreUsuario.trim().length < 2) {
     return 'El nombre y apellido debe tener al menos 2 caracteres.';
   }
@@ -97,7 +102,9 @@ export function RegisterPage() {
               onChange={(e: ChangeEvent<HTMLInputElement>) => setNickname(e.target.value)}
               disabled={busy}
             />
-            <small className="auth-ayuda">Con este nombre vas a iniciar sesión; no puede repetirse.</small>
+            <small className="auth-ayuda">
+              Con este nombre vas a iniciar sesión; no puede repetirse.
+            </small>
           </div>
 
           <div className="auth-campo">
@@ -183,11 +190,7 @@ export function RegisterPage() {
           <button type="submit" className="auth-primario" disabled={busy} aria-busy={busy}>
             {busy ? 'Registrando…' : 'Registrar'}
           </button>
-          <button
-            type="button"
-            className="auth-secundario"
-            onClick={() => navigate('/login')}
-          >
+          <button type="button" className="auth-secundario" onClick={() => navigate('/login')}>
             Ir a Login
           </button>
         </form>

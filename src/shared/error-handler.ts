@@ -1,13 +1,22 @@
 // Manejo de errores centralizado: los controladores y middlewares solo lanzan errores;
 // este middleware es el único lugar que los traduce a una respuesta HTTP { message }.
 import type { ErrorRequestHandler } from 'express';
-import { ForeignKeyConstraintViolationException, UniqueConstraintViolationException } from '@mikro-orm/core';
+import {
+  ForeignKeyConstraintViolationException,
+  UniqueConstraintViolationException,
+} from '@mikro-orm/core';
 import { ZodError } from 'zod';
 import { HttpError } from '../security/authorization';
 import { ValidationError } from './validate';
 import { HostNotFoundError } from '../services/match.service';
-import { UserNotFoundError as HostUserNotFoundError, HostAlreadyExistsError } from '../services/host.service';
-import { UserNotFoundError as PlayerUserNotFoundError, PlayerAlreadyExistsError } from '../services/player.service';
+import {
+  UserNotFoundError as HostUserNotFoundError,
+  HostAlreadyExistsError,
+} from '../services/host.service';
+import {
+  UserNotFoundError as PlayerUserNotFoundError,
+  PlayerAlreadyExistsError,
+} from '../services/player.service';
 import { NicknameInUseError } from '../services/user.service';
 import { ReferenceNotFoundError } from '../services/character.service';
 import {
@@ -21,7 +30,8 @@ import {
   InsufficientLevelError,
 } from '../services/item.service';
 
-export const largePayloadMessage = 'Los datos enviados superan el límite de 64 KB. Acortá el texto e intentá de nuevo.';
+export const largePayloadMessage =
+  'Los datos enviados superan el límite de 64 KB. Acortá el texto e intentá de nuevo.';
 
 // Errores de dominio de los servicios: se responden con su propio mensaje.
 const notFoundErrors = [
@@ -69,13 +79,19 @@ export function formatZodError(zodError: ZodError): string {
     if (issue.code === 'too_big') {
       const maximum = (issue.maximum ?? 2147483647).toLocaleString('es-AR');
       if (!messagesByField.has(field) || (issue.maximum && issue.maximum < 9007199254740991)) {
-        messagesByField.set(field, `El ${fieldName} es demasiado grande. Debe ser menor o igual a ${maximum}.`);
+        messagesByField.set(
+          field,
+          `El ${fieldName} es demasiado grande. Debe ser menor o igual a ${maximum}.`,
+        );
       }
     } else if (issue.code === 'too_small') {
       if (field === 'idPartida' || field === 'numSesion') {
         messagesByField.set('sesion', 'Debes seleccionar una sesión en curso para la misión.');
       } else {
-        messagesByField.set(field, `El ${fieldName} debe ser mayor o igual a ${issue.minimum ?? 1}.`);
+        messagesByField.set(
+          field,
+          `El ${fieldName} debe ser mayor o igual a ${issue.minimum ?? 1}.`,
+        );
       }
     } else if (issue.code === 'invalid_type') {
       messagesByField.set(field, `El ${fieldName} tiene un formato o tipo inválido.`);
@@ -87,10 +103,18 @@ export function formatZodError(zodError: ZodError): string {
 }
 
 function isPayloadTooLarge(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'type' in error && error.type === 'entity.too.large';
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'type' in error &&
+    error.type === 'entity.too.large'
+  );
 }
 
-function isInstanceOfAny(error: unknown, errorClasses: Array<new (...args: never[]) => Error>): error is Error {
+function isInstanceOfAny(
+  error: unknown,
+  errorClasses: Array<new (...args: never[]) => Error>,
+): error is Error {
   return errorClasses.some((errorClass) => error instanceof errorClass);
 }
 
@@ -110,7 +134,9 @@ export const handleErrors: ErrorRequestHandler = (error: unknown, _req, res, _ne
   } else if (error instanceof UniqueConstraintViolationException) {
     res.status(409).json({ message: 'Ese registro ya existe' });
   } else if (error instanceof ForeignKeyConstraintViolationException) {
-    res.status(409).json({ message: 'El registro tiene datos relacionados. Resolvé esas relaciones antes de eliminarlo.' });
+    res.status(409).json({
+      message: 'El registro tiene datos relacionados. Resolvé esas relaciones antes de eliminarlo.',
+    });
   } else if (isPayloadTooLarge(error)) {
     // express.json rechaza los cuerpos de más de 64 KB con este tipo.
     res.status(413).json({ message: largePayloadMessage });

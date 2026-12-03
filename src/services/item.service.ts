@@ -97,13 +97,17 @@ export class ObjetoService {
     const objetos = await this.em.find(
       Objeto,
       {},
-      { populate: ['tienda', 'inventario.personaje'], orderBy: { nombre: 'ASC' } }
+      { populate: ['tienda', 'inventario.personaje'], orderBy: { nombre: 'ASC' } },
     );
     return objetos.map((objeto) => this.toPublicItem(objeto));
   }
 
   async getById(id: number): Promise<ObjetoPublicoDTO | null> {
-    const objeto = await this.em.findOne(Objeto, { idObjeto: id }, { populate: ['tienda', 'inventario.personaje'] });
+    const objeto = await this.em.findOne(
+      Objeto,
+      { idObjeto: id },
+      { populate: ['tienda', 'inventario.personaje'] },
+    );
     return objeto ? this.toPublicItem(objeto) : null;
   }
 
@@ -133,11 +137,15 @@ export class ObjetoService {
     const objeto = await this.em.findOne(Objeto, { idObjeto: id });
     if (!objeto) return null;
 
-    if (objeto.inventario) throw new ErrorValidacionObjeto('No se puede editar un objeto dentro de un inventario');
+    if (objeto.inventario)
+      throw new ErrorValidacionObjeto('No se puede editar un objeto dentro de un inventario');
 
     if (data.idTienda !== undefined) {
-      objeto.tienda = data.idTienda ? await this.em.findOne(Tienda, { idTienda: data.idTienda }) : null;
-      if (data.idTienda && !objeto.tienda) throw new ErrorValidacionObjeto('La tienda indicada no existe');
+      objeto.tienda = data.idTienda
+        ? await this.em.findOne(Tienda, { idTienda: data.idTienda })
+        : null;
+      if (data.idTienda && !objeto.tienda)
+        throw new ErrorValidacionObjeto('La tienda indicada no existe');
     }
 
     if (data.nombre !== undefined) objeto.nombre = data.nombre;
@@ -182,7 +190,11 @@ export class ObjetoService {
         Objeto,
         { idObjeto },
         // select-in: PostgreSQL no admite FOR UPDATE sobre el lado opcional de un LEFT JOIN (tienda / inventario).
-        { populate: ['tienda', 'inventario.personaje'], strategy: 'select-in', lockMode: LockMode.PESSIMISTIC_WRITE },
+        {
+          populate: ['tienda', 'inventario.personaje'],
+          strategy: 'select-in',
+          lockMode: LockMode.PESSIMISTIC_WRITE,
+        },
         // para eivtar compras duplicadas
       );
       if (!objeto) throw new ObjetoNoEncontradoError();
@@ -205,7 +217,9 @@ export class ObjetoService {
       );
       if (!inventario) throw new InventarioNoEncontradoError();
       if (data.posicion !== undefined && data.posicion >= inventario.cantidadEspacio) {
-        throw new ErrorValidacionObjeto('La posición debe ser menor que la capacidad del inventario');
+        throw new ErrorValidacionObjeto(
+          'La posición debe ser menor que la capacidad del inventario',
+        );
       }
       if (personaje.dinero < objeto.valor) throw new DineroInsuficienteError();
 
@@ -252,10 +266,16 @@ export class ObjetoService {
     inventario: Inventario,
     posicionPedida: number | undefined,
   ): Promise<number> {
-    const objetosInventario = await em.find(Objeto, { inventario }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+    const objetosInventario = await em.find(
+      Objeto,
+      { inventario },
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
     if (objetosInventario.length >= inventario.cantidadEspacio) throw new InventarioLlenoError();
 
-    const posicionesOcupadas = new Set(objetosInventario.map((objetoGuardado) => objetoGuardado.posicion));
+    const posicionesOcupadas = new Set(
+      objetosInventario.map((objetoGuardado) => objetoGuardado.posicion),
+    );
     if (posicionPedida !== undefined) {
       if (posicionesOcupadas.has(posicionPedida)) throw new PosicionOcupadaError();
       return posicionPedida;
@@ -268,7 +288,12 @@ export class ObjetoService {
   }
 
   // Un objeto único se mueve de la tienda al inventario; uno común queda en la tienda y se entrega una copia.
-  private placeItemInInventory(em: EntityManager, objeto: Objeto, inventario: Inventario, posicion: number): Objeto {
+  private placeItemInInventory(
+    em: EntityManager,
+    objeto: Objeto,
+    inventario: Inventario,
+    posicion: number,
+  ): Objeto {
     if (objeto.esUnico) {
       objeto.tienda = null;
       objeto.inventario = inventario;

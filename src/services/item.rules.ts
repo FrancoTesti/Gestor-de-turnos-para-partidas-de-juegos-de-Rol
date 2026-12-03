@@ -11,11 +11,14 @@ export const VALUE_INCREASE_PER_LEVEL = INCREMENTO_VALOR_POR_NIVEL;
  *   ValorNuevo = Math.round(valorBase * (1 + (nivelNuevo - nivelAnterior) * INCREMENTO_VALOR_POR_NIVEL))
  * - Si el nivel es menor o igual, mantiene el valor base.
  */
-export function calculateValueByLevel(valorBase: number, nivelNuevo: number, nivelAnterior = 1): number {
+export function calculateValueByLevel(
+  valorBase: number,
+  nivelNuevo: number,
+  nivelAnterior = 1,
+): number {
   if (nivelNuevo <= nivelAnterior || valorBase <= 0) return valorBase;
   const factor = 1 + (nivelNuevo - nivelAnterior) * INCREMENTO_VALOR_POR_NIVEL;
   return Math.round(valorBase * factor);
 }
 
 export const calcularValorPorNivel = calculateValueByLevel;
-

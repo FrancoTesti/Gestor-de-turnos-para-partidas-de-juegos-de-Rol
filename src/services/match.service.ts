@@ -10,7 +10,12 @@ import { Inventario } from '../entities/Inventory.entity';
 import { Objeto } from '../entities/Item.entity';
 import { ErrorValidacion as ErrorValidacionPartida } from '../shared/validate';
 import { hashPassword } from '../security/password';
-import type { ActualizarPartidaDTO, CrearPartidaDTO, EstadoPartida, PartidaPublicaDTO } from '../types/match.dto';
+import type {
+  ActualizarPartidaDTO,
+  CrearPartidaDTO,
+  EstadoPartida,
+  PartidaPublicaDTO,
+} from '../types/match.dto';
 
 // error personalizado: el Anfitrion que se quiere asignar no existe
 export class AnfitrionNoEncontradoError extends Error {
@@ -32,7 +37,11 @@ export class PartidaService {
   // trae TODAS las partidas con los datos del anfitrion
   async getAll(): Promise<PartidaPublicaDTO[]> {
     // populate anida la carga: primero carga Anfitrion, luego el Usuario del Anfitrion
-    const partidas = await this.em.find(Partida, {}, { populate: ['anfitrion', 'anfitrion.usuario'] });
+    const partidas = await this.em.find(
+      Partida,
+      {},
+      { populate: ['anfitrion', 'anfitrion.usuario'] },
+    );
     return partidas.map((partida) => this.toPublicMatch(partida));
   }
 
@@ -95,7 +104,10 @@ export class PartidaService {
     return this.em.transactional((tx) => new PartidaService(tx).updateInTransaction(id, data));
   }
 
-  private async updateInTransaction(id: number, data: ActualizarPartidaDTO): Promise<PartidaPublicaDTO | null> {
+  private async updateInTransaction(
+    id: number,
+    data: ActualizarPartidaDTO,
+  ): Promise<PartidaPublicaDTO | null> {
     const partida = await this.em.findOne(
       Partida,
       { idPartida: id },
@@ -104,13 +116,16 @@ export class PartidaService {
     if (!partida) return null;
     if (data.estado === 'finalizada') {
       const sesionesEnCurso = await this.em.count(Sesion, { partida, estadoSesion: 1 });
-      if (sesionesEnCurso > 0) throw new ErrorValidacionPartida('Finalizá primero la sesión en curso');
+      if (sesionesEnCurso > 0)
+        throw new ErrorValidacionPartida('Finalizá primero la sesión en curso');
     }
 
-    const privada = data.esPrivada ?? (partida.contrasena !== '');
+    const privada = data.esPrivada ?? partida.contrasena !== '';
     const password = privada ? (data.contrasena ?? partida.contrasena) : '';
     if (privada && !password.trim()) {
-      throw new ErrorValidacionPartida('Para hacer privada una partida pública debés indicar una contraseña');
+      throw new ErrorValidacionPartida(
+        'Para hacer privada una partida pública debés indicar una contraseña',
+      );
     }
     if (data.esPrivada === false && data.contrasena) {
       throw new ErrorValidacionPartida('Una partida pública no debe tener contraseña');
@@ -121,7 +136,9 @@ export class PartidaService {
     if (data.limiteJugadores !== undefined) {
       const personajesInscritos = await this.em.count(Personaje, { partida });
       if (data.limiteJugadores < personajesInscritos) {
-        throw new ErrorValidacionPartida('El límite no puede ser menor que los personajes inscritos');
+        throw new ErrorValidacionPartida(
+          'El límite no puede ser menor que los personajes inscritos',
+        );
       }
     }
 
@@ -129,9 +146,8 @@ export class PartidaService {
     if (data.nombre !== undefined) partida.nombre = data.nombre;
     if (data.limiteJugadores !== undefined) partida.limiteJugadores = data.limiteJugadores;
     if (data.estado !== undefined) partida.estado = data.estado === 'activa';
-    partida.contrasena = privada && data.contrasena !== undefined
-      ? await hashPassword(data.contrasena)
-      : password;
+    partida.contrasena =
+      privada && data.contrasena !== undefined ? await hashPassword(data.contrasena) : password;
 
     await this.em.flush();
     return this.toPublicMatch(partida);
@@ -169,7 +185,9 @@ export class PartidaService {
       const personajes = await tx.find(Personaje, { partida });
       if (personajes.length > 0) {
         // Asistencias restantes que pertenezcan a estos personajes
-        const asistenciasDePersonajes = await tx.find(PersonajeSesion, { personaje: { $in: personajes } });
+        const asistenciasDePersonajes = await tx.find(PersonajeSesion, {
+          personaje: { $in: personajes },
+        });
         for (const asistencia of asistenciasDePersonajes) {
           tx.remove(asistencia);
         }

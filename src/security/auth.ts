@@ -54,7 +54,7 @@ function jwtSecret(): string {
   if (process.env.NODE_ENV === 'test' || process.env.VITEST) return 'secreto-solo-para-pruebas';
   throw new Error(
     'Falta la variable de entorno JWT_SECRET. Generá una con ' +
-      '`node -e "console.log(require(\'crypto\').randomBytes(48).toString(\'hex\'))"` y agregala al .env.'
+      "`node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\"` y agregala al .env.",
   );
 }
 
@@ -63,11 +63,15 @@ export function versionContrasena(contrasenaHasheada: string): string {
   return createHmac('sha256', jwtSecret()).update(contrasenaHasheada).digest('hex').slice(0, 16);
 }
 
-export function emitirToken(idUsuario: number, nickname: string, contrasenaHasheada: string): string {
+export function emitirToken(
+  idUsuario: number,
+  nickname: string,
+  contrasenaHasheada: string,
+): string {
   return jwt.sign(
     { sub: String(idUsuario), idUsuario, nickname, pwv: versionContrasena(contrasenaHasheada) },
     jwtSecret(),
-    { algorithm: 'HS256', expiresIn: JWT_EXPIRES_IN }
+    { algorithm: 'HS256', expiresIn: JWT_EXPIRES_IN },
   );
 }
 
@@ -249,7 +253,7 @@ export function createAuth(em: EntityManager) {
     // Si el usuario no existe se verifica igual contra un hash ficticio: mismo tiempo de respuesta.
     const valid = await verifyPassword(
       data.contrasena,
-      usuario?.contrasena ?? `s$${'0'.repeat(32)}$${'0'.repeat(64)}`
+      usuario?.contrasena ?? `s$${'0'.repeat(32)}$${'0'.repeat(64)}`,
     );
 
     if (!usuario || !valid) {

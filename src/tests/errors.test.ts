@@ -17,11 +17,17 @@ function levantar() {
   return `http://127.0.0.1:${port}/api`;
 }
 
-const enviar = (base: string, cuerpo: string) => fetch(`${base}/auth/login`, {
-  method: 'POST', headers: { 'Content-Type': 'application/json' }, body: cuerpo,
-});
+const enviar = (base: string, cuerpo: string) =>
+  fetch(`${base}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: cuerpo,
+  });
 
-afterEach(() => { servidor?.close(); servidor = undefined; });
+afterEach(() => {
+  servidor?.close();
+  servidor = undefined;
+});
 
 describe('errores al leer el cuerpo', () => {
   it('responde 413 con un mensaje claro cuando el cuerpo supera los 64 KB', async () => {

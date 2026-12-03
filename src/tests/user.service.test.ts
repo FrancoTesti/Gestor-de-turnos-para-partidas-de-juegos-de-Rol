@@ -98,9 +98,9 @@ describe('UserService', () => {
     it('debe lanzar NicknameEnUsoError si el nickname ya existe en la BD previa', async () => {
       vi.mocked(mockRepo.findByNickname!).mockResolvedValue(mockUsuario);
 
-      await expect(
-        service.createUser({ ...dtoCrear, nickname: 'jperez' }),
-      ).rejects.toThrow(NicknameEnUsoError);
+      await expect(service.createUser({ ...dtoCrear, nickname: 'jperez' })).rejects.toThrow(
+        NicknameEnUsoError,
+      );
     });
 
     it('debe capturar UniqueConstraintViolationException al guardar y lanzar NicknameEnUsoError', async () => {

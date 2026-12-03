@@ -33,8 +33,11 @@ export function enEsquema(schema: string) {
     pool: {
       min: 0,
       max: 10,
-      afterCreate: (conexion: { query: (sql: string, cb: (error: Error | null) => void) => void }, listo: (error: Error | null, conexion: unknown) => void) => {
-        conexion.query(`SET search_path TO "${schema}", public`, error => listo(error, conexion));
+      afterCreate: (
+        conexion: { query: (sql: string, cb: (error: Error | null) => void) => void },
+        listo: (error: Error | null, conexion: unknown) => void,
+      ) => {
+        conexion.query(`SET search_path TO "${schema}", public`, (error) => listo(error, conexion));
       },
     },
   };

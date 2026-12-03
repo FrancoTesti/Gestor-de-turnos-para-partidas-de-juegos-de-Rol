@@ -89,7 +89,9 @@
 .objeto-card.seleccionado {
   border-color: var(--accent);
   background: var(--accent-bg);
-  box-shadow: 0 0 0 2px var(--accent), var(--accent-glow);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--accent-glow);
 }
 
 .objeto-card-contenido {
@@ -365,7 +367,7 @@
     min-height: 2.35rem;
   }
 
-  .objeto-filtros input[type="search"] {
+  .objeto-filtros input[type='search'] {
     width: 100%;
     min-width: 0;
     padding: 0.55rem 0.8rem;

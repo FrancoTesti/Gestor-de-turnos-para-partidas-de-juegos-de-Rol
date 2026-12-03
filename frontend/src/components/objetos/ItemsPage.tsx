@@ -61,27 +61,35 @@ export function ItemsPage({ modo }: ItemsPageProps) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      getItems(),
-      getShops(),
-      getCharacters(),
-      api<Inventario[]>('/inventarios'),
-    ]).then(([objetosObtenidos, tiendasObtenidas, personajesObtenidos, inventariosObtenidos]) => {
-      if (!active) return;
-      setObjetos(objetosObtenidos);
-      setError(null);
-      setTiendas(tiendasObtenidas);
-      setPersonajes(personajesObtenidos.filter(p => p.idUsuarioJugador === userId));
-      setInventarios(inventariosObtenidos);
-    }).catch(e => { if (active) setError(getErrorMessage(e)); })
-      .finally(() => { if (active) setCargando(false); });
-    return () => { active = false; };
+    Promise.all([getItems(), getShops(), getCharacters(), api<Inventario[]>('/inventarios')])
+      .then(([objetosObtenidos, tiendasObtenidas, personajesObtenidos, inventariosObtenidos]) => {
+        if (!active) return;
+        setObjetos(objetosObtenidos);
+        setError(null);
+        setTiendas(tiendasObtenidas);
+        setPersonajes(personajesObtenidos.filter((p) => p.idUsuarioJugador === userId));
+        setInventarios(inventariosObtenidos);
+      })
+      .catch((e) => {
+        if (active) setError(getErrorMessage(e));
+      })
+      .finally(() => {
+        if (active) setCargando(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [userId, revision]);
-  const cargarDatos = () => { setCargando(true); setError(null); setRevision(n => n + 1); };
+  const cargarDatos = () => {
+    setCargando(true);
+    setError(null);
+    setRevision((n) => n + 1);
+  };
 
   // La vista y el objeto en edición se derivan de la ruta, no se guardan en estado.
   const enFormulario = modo !== undefined;
-  const enEdicion = modo === 'editar' ? objetos.find((objeto) => objeto.idObjeto === Number(id)) : undefined;
+  const enEdicion =
+    modo === 'editar' ? objetos.find((objeto) => objeto.idObjeto === Number(id)) : undefined;
 
   const tipos = useMemo(
     () => [...new Set(objetos.map((objeto) => objeto.tipoObjeto))].sort(),
@@ -90,18 +98,27 @@ export function ItemsPage({ modo }: ItemsPageProps) {
 
   const filtrados = useMemo(() => {
     const texto = busqueda.trim().toLocaleLowerCase();
-    return objetos.filter((objeto) => {
-      // Las instancias de objetos no únicos comprados pertenecen exclusivamente al inventario
-      if (objeto.idPersonaje !== null && !objeto.esUnico) return false;
+    return objetos
+      .filter((objeto) => {
+        // Las instancias de objetos no únicos comprados pertenecen exclusivamente al inventario
+        if (objeto.idPersonaje !== null && !objeto.esUnico) return false;
 
-      const coincideTexto = !texto || objeto.nombre.toLocaleLowerCase().includes(texto) || objeto.descripcion.toLocaleLowerCase().includes(texto);
-      const clase = personajes.find(p => p.idPersonaje === Number(sugerirPara))?.idClase;
-      const sugerido = !sugerirPara || (objeto.idTienda !== null && objeto.idPersonaje === null && tiendas.some(t => t.idTienda === objeto.idTienda && t.idClase === clase));
-      const coincideTipo = !tipo || objeto.tipoObjeto === tipo;
-      const coincideNivel = !nivel || objeto.nivelObjeto === Number(nivel);
-      const coincideValor = !valorMax || objeto.valor <= Number(valorMax);
-      return coincideTexto && coincideTipo && coincideNivel && coincideValor && sugerido;
-    }).sort((a, b) => a.nombre.localeCompare(b.nombre, undefined, { sensitivity: 'base' }));
+        const coincideTexto =
+          !texto ||
+          objeto.nombre.toLocaleLowerCase().includes(texto) ||
+          objeto.descripcion.toLocaleLowerCase().includes(texto);
+        const clase = personajes.find((p) => p.idPersonaje === Number(sugerirPara))?.idClase;
+        const sugerido =
+          !sugerirPara ||
+          (objeto.idTienda !== null &&
+            objeto.idPersonaje === null &&
+            tiendas.some((t) => t.idTienda === objeto.idTienda && t.idClase === clase));
+        const coincideTipo = !tipo || objeto.tipoObjeto === tipo;
+        const coincideNivel = !nivel || objeto.nivelObjeto === Number(nivel);
+        const coincideValor = !valorMax || objeto.valor <= Number(valorMax);
+        return coincideTexto && coincideTipo && coincideNivel && coincideValor && sugerido;
+      })
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, undefined, { sensitivity: 'base' }));
   }, [busqueda, objetos, tipo, nivel, valorMax, sugerirPara, personajes, tiendas]);
 
   async function handleSelect(objeto: ItemPublic): Promise<void> {
@@ -126,7 +143,11 @@ export function ItemsPage({ modo }: ItemsPageProps) {
     try {
       if (enEdicion) {
         const actualizado = await updateItem(enEdicion.idObjeto, datos);
-        setObjetos((actuales) => actuales.map((objeto) => objeto.idObjeto === actualizado.idObjeto ? actualizado : objeto));
+        setObjetos((actuales) =>
+          actuales.map((objeto) =>
+            objeto.idObjeto === actualizado.idObjeto ? actualizado : objeto,
+          ),
+        );
         setSeleccionado(actualizado);
         setMensaje('Objeto actualizado correctamente.');
         showToast('Objeto actualizado correctamente', 'success');
@@ -175,14 +196,18 @@ export function ItemsPage({ modo }: ItemsPageProps) {
       const resultado = await purchaseItem(seleccionado.idObjeto, data);
       if (seleccionado.esUnico) {
         setObjetos((actuales) =>
-          actuales.map((objeto) => (objeto.idObjeto === resultado.objeto.idObjeto ? resultado.objeto : objeto)),
+          actuales.map((objeto) =>
+            objeto.idObjeto === resultado.objeto.idObjeto ? resultado.objeto : objeto,
+          ),
         );
         setSeleccionado(resultado.objeto);
       }
       setPersonajes((actuales) =>
-        actuales.map((personaje) => personaje.idPersonaje === resultado.idPersonaje
-          ? { ...personaje, dinero: resultado.dineroRestante }
-          : personaje),
+        actuales.map((personaje) =>
+          personaje.idPersonaje === resultado.idPersonaje
+            ? { ...personaje, dinero: resultado.dineroRestante }
+            : personaje,
+        ),
       );
       setCompraAbierta(false);
       setMensaje(`Compra realizada con éxito. Saldo restante: $${resultado.dineroRestante}.`);
@@ -201,11 +226,28 @@ export function ItemsPage({ modo }: ItemsPageProps) {
           <p className="app-eyebrow">Inventario y tiendas</p>
           <h1>Administración de objetos</h1>
         </div>
-        {!enFormulario && host && <button className="btn-nuevo" type="button" onClick={() => navigate('/objects/new')}>Nuevo objeto</button>}
+        {!enFormulario && host && (
+          <button className="btn-nuevo" type="button" onClick={() => navigate('/objects/new')}>
+            Nuevo objeto
+          </button>
+        )}
       </header>
 
-      {mensaje && <p className="mensaje mensaje-exito" role="status">{mensaje}</p>}
-      {error && <div className="mensaje mensaje-error" role="alert"><span>{error}</span>{!enFormulario && <button type="button" onClick={() => void cargarDatos()}>Reintentar</button>}</div>}
+      {mensaje && (
+        <p className="mensaje mensaje-exito" role="status">
+          {mensaje}
+        </p>
+      )}
+      {error && (
+        <div className="mensaje mensaje-error" role="alert">
+          <span>{error}</span>
+          {!enFormulario && (
+            <button type="button" onClick={() => void cargarDatos()}>
+              Reintentar
+            </button>
+          )}
+        </div>
+      )}
 
       {modo === 'editar' && !enEdicion ? (
         // Entrada directa a /objects/:id/edit: se espera la carga antes de mostrar el formulario.
@@ -214,21 +256,51 @@ export function ItemsPage({ modo }: ItemsPageProps) {
         ) : (
           <div>
             {!error && <p role="alert">No se encontró el objeto a editar.</p>}
-            <button type="button" className="btn-secondary" onClick={() => navigate('/objects')}>Volver al listado</button>
+            <button type="button" className="btn-secondary" onClick={() => navigate('/objects')}>
+              Volver al listado
+            </button>
           </div>
         )
       ) : enFormulario ? (
         <div className="panel-formulario">
-          <ItemForm objeto={enEdicion} tiendas={tiendas} onGuardar={handleSave} onCancelar={() => navigate('/objects')} />
+          <ItemForm
+            objeto={enEdicion}
+            tiendas={tiendas}
+            onGuardar={handleSave}
+            onCancelar={() => navigate('/objects')}
+          />
         </div>
       ) : (
         <>
           <div className="objeto-filtros" aria-label="Filtros de objetos">
-            <label>Sugeridos por clase de mi personaje<select value={sugerirPara} onChange={e => setSugerirPara(e.target.value)}><option value="">Todos los objetos</option>{personajes.map(p => <option key={p.idPersonaje} value={p.idPersonaje}>{p.nombreFicticio}</option>)}</select></label>
-            <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por nombre o descripción" />
-            <select aria-label="Filtrar por tipo de objeto" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            <label>
+              Sugeridos por clase de mi personaje
+              <select value={sugerirPara} onChange={(e) => setSugerirPara(e.target.value)}>
+                <option value="">Todos los objetos</option>
+                {personajes.map((p) => (
+                  <option key={p.idPersonaje} value={p.idPersonaje}>
+                    {p.nombreFicticio}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por nombre o descripción"
+            />
+            <select
+              aria-label="Filtrar por tipo de objeto"
+              value={tipo}
+              onChange={(e) => setTipo(e.target.value)}
+            >
               <option value="">Todos los tipos</option>
-              {tipos.map((item) => <option key={item} value={item}>{item}</option>)}
+              {tipos.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
             </select>
             <div className="objeto-campos-numericos">
               <input
@@ -250,17 +322,37 @@ export function ItemsPage({ modo }: ItemsPageProps) {
             </div>
           </div>
           <div className="objetos-layout">
-            <ItemList objetos={filtrados} seleccionadoId={seleccionado?.idObjeto} cargando={cargando} onSeleccionar={(objeto) => void handleSelect(objeto)} onEditar={host ? (objeto) => navigate(`/objects/${objeto.idObjeto}/edit`) : undefined} onEliminar={host ? setAEliminar : undefined} />
+            <ItemList
+              objetos={filtrados}
+              seleccionadoId={seleccionado?.idObjeto}
+              cargando={cargando}
+              onSeleccionar={(objeto) => void handleSelect(objeto)}
+              onEditar={host ? (objeto) => navigate(`/objects/${objeto.idObjeto}/edit`) : undefined}
+              onEliminar={host ? setAEliminar : undefined}
+            />
             <aside className="panel-detalle panel-detalle-desktop">
               <ItemDetail
                 objeto={seleccionado}
                 cargando={cargandoDetalle}
                 error={errorDetalle}
-                nombreTienda={tiendas.find((tienda) => tienda.idTienda === seleccionado?.idTienda)?.nombre}
-                onComprar={!host && seleccionado !== null && seleccionado.idTienda !== null ? () => setCompraAbierta(true) : undefined}
+                nombreTienda={
+                  tiendas.find((tienda) => tienda.idTienda === seleccionado?.idTienda)?.nombre
+                }
+                onComprar={
+                  !host && seleccionado !== null && seleccionado.idTienda !== null
+                    ? () => setCompraAbierta(true)
+                    : undefined
+                }
                 deshabilitarCompra={host}
                 motivoDeshabilitado="Los anfitriones no pueden comprar objetos de la tienda"
-                onCerrar={seleccionado ? () => { setSeleccionado(null); setCompraAbierta(false); } : undefined}
+                onCerrar={
+                  seleccionado
+                    ? () => {
+                        setSeleccionado(null);
+                        setCompraAbierta(false);
+                      }
+                    : undefined
+                }
               />
               {seleccionado && compraAbierta && (
                 <PurchaseItemForm
@@ -280,21 +372,30 @@ export function ItemsPage({ modo }: ItemsPageProps) {
               className="objeto-modal-mobile"
               role="dialog"
               aria-modal="true"
-              onClick={() => { setSeleccionado(null); setCompraAbierta(false); }}
+              onClick={() => {
+                setSeleccionado(null);
+                setCompraAbierta(false);
+              }}
             >
-              <div
-                className="objeto-modal-mobile-content"
-                onClick={(e) => e.stopPropagation()}
-              >
+              <div className="objeto-modal-mobile-content" onClick={(e) => e.stopPropagation()}>
                 <ItemDetail
                   objeto={seleccionado}
                   cargando={cargandoDetalle}
                   error={errorDetalle}
-                  nombreTienda={tiendas.find((tienda) => tienda.idTienda === seleccionado?.idTienda)?.nombre}
-                  onComprar={!host && seleccionado.idTienda !== null ? () => setCompraAbierta(true) : undefined}
+                  nombreTienda={
+                    tiendas.find((tienda) => tienda.idTienda === seleccionado?.idTienda)?.nombre
+                  }
+                  onComprar={
+                    !host && seleccionado.idTienda !== null
+                      ? () => setCompraAbierta(true)
+                      : undefined
+                  }
                   deshabilitarCompra={host}
                   motivoDeshabilitado="Los anfitriones no pueden comprar objetos de la tienda"
-                  onCerrar={() => { setSeleccionado(null); setCompraAbierta(false); }}
+                  onCerrar={() => {
+                    setSeleccionado(null);
+                    setCompraAbierta(false);
+                  }}
                 />
                 {compraAbierta && (
                   <PurchaseItemForm
@@ -329,4 +430,3 @@ export function ItemsPage({ modo }: ItemsPageProps) {
     </section>
   );
 }
-

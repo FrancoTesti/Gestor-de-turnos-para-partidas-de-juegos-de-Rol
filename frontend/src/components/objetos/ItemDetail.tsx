@@ -23,7 +23,12 @@ export function ItemDetail({
   onCerrar,
 }: ItemDetailProps) {
   if (cargando) return <Loading message="Cargando detalle..." />;
-  if (error) return <p className="detalle-error" role="alert">{error}</p>;
+  if (error)
+    return (
+      <p className="detalle-error" role="alert">
+        {error}
+      </p>
+    );
   if (!objeto) return <p>Seleccioná un objeto para ver sus datos.</p>;
 
   return (
@@ -46,7 +51,10 @@ export function ItemDetail({
       <h2>{objeto.nombre}</h2>
       <p>{objeto.descripcion}</p>
       <dl>
-        <div><dt>Nivel</dt><dd>{objeto.nivelObjeto}</dd></div>
+        <div>
+          <dt>Nivel</dt>
+          <dd>{objeto.nivelObjeto}</dd>
+        </div>
         <div>
           <dt style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
             Valor <CoinIcon size={14} />
@@ -59,8 +67,19 @@ export function ItemDetail({
           </dt>
           <dd>{objeto.esUnico ? 'Sí' : 'No'}</dd>
         </div>
-        <div><dt>Posición</dt><dd>{objeto.posicion}</dd></div>
-        <div><dt>Ubicación</dt><dd>{nombreTienda ?? (objeto.idPersonaje ? `Inventario ${objeto.numInventario} del personaje #${objeto.idPersonaje}` : 'Sin asignar')}</dd></div>
+        <div>
+          <dt>Posición</dt>
+          <dd>{objeto.posicion}</dd>
+        </div>
+        <div>
+          <dt>Ubicación</dt>
+          <dd>
+            {nombreTienda ??
+              (objeto.idPersonaje
+                ? `Inventario ${objeto.numInventario} del personaje #${objeto.idPersonaje}`
+                : 'Sin asignar')}
+          </dd>
+        </div>
       </dl>
       {objeto.esUnico && (objeto.idPersonaje !== null || objeto.idTienda === null) ? (
         <button
@@ -73,7 +92,8 @@ export function ItemDetail({
           Ya comprado
         </button>
       ) : (
-        objeto.idTienda !== null && (onComprar || deshabilitarCompra) && (
+        objeto.idTienda !== null &&
+        (onComprar || deshabilitarCompra) && (
           <button
             className="btn-comprar"
             type="button"
@@ -88,4 +108,3 @@ export function ItemDetail({
     </div>
   );
 }
-

@@ -18,7 +18,10 @@ async function ingresar(page: Page, nickname: string) {
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
-test('registro, login, partida y sesión persistentes; expiración de autenticación', async ({ page, context }) => {
+test('registro, login, partida y sesión persistentes; expiración de autenticación', async ({
+  page,
+  context,
+}) => {
   await registrar(page, 'host_e2e');
   await ingresar(page, 'host_e2e');
   await page.goto('/games');
@@ -28,7 +31,10 @@ test('registro, login, partida y sesión persistentes; expiración de autenticac
   await expect(page.getByRole('row').filter({ hasText: 'Campaña E2E' })).toBeVisible();
   await page.goto('/sessions');
   const partida = page.getByLabel(/^Partida:/);
-  const option = await partida.locator('option').filter({ hasText: 'Campaña E2E' }).getAttribute('value');
+  const option = await partida
+    .locator('option')
+    .filter({ hasText: 'Campaña E2E' })
+    .getAttribute('value');
   expect(option).toBeTruthy();
   await partida.selectOption(option!);
   await page.getByLabel(/^Número Sesión:/).fill('1');
@@ -38,11 +44,17 @@ test('registro, login, partida y sesión persistentes; expiración de autenticac
   const filaSesion = page.getByRole('row').filter({ hasText: 'Campaña E2E' });
   await expect(filaSesion).toContainText('Planificada');
   await page.reload();
-  await expect(page.getByRole('row').filter({ hasText: 'Campaña E2E' })).toContainText('Planificada');
+  await expect(page.getByRole('row').filter({ hasText: 'Campaña E2E' })).toContainText(
+    'Planificada',
+  );
   // Invalida la cookie en el servidor, sin cambiar el estado React: el próximo 401 debe limpiar la sesión.
   const logout = await context.request.post('/api/auth/logout');
   expect(logout.ok()).toBeTruthy();
-  await page.getByRole('row').filter({ hasText: 'Campaña E2E' }).getByRole('button', { name: 'Ver detalle' }).click();
+  await page
+    .getByRole('row')
+    .filter({ hasText: 'Campaña E2E' })
+    .getByRole('button', { name: 'Ver detalle' })
+    .click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/sessions');
   await expect(page).toHaveURL(/\/login$/);
@@ -58,7 +70,10 @@ test('cerrar sesión impide volver a las páginas privadas', async ({ page }) =>
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test('dos usuarios completan juego, recompensas, karma y comercio con inventarios', async ({ page: host, browser }) => {
+test('dos usuarios completan juego, recompensas, karma y comercio con inventarios', async ({
+  page: host,
+  browser,
+}) => {
   test.setTimeout(120_000);
   const player = await browser.newPage({ baseURL: 'http://127.0.0.1:5174' });
   try {
@@ -67,7 +82,9 @@ test('dos usuarios completan juego, recompensas, karma y comercio con inventario
     await host.goto('/classes');
     await host.getByRole('button', { name: '+ Nueva Clase', exact: true }).click();
     await host.getByLabel('Nombre de la Clase *', { exact: true }).fill('Explorador E2E');
-    await host.getByLabel('Descripción de la Clase *', { exact: true }).fill('Exploración y supervivencia');
+    await host
+      .getByLabel('Descripción de la Clase *', { exact: true })
+      .fill('Exploración y supervivencia');
     await host.getByRole('button', { name: 'Crear Clase', exact: true }).click();
     await expect(host.getByRole('status')).toContainText('Clase creada correctamente');
     await host.goto('/games');
@@ -82,9 +99,14 @@ test('dos usuarios completan juego, recompensas, karma y comercio con inventario
     await player.getByRole('button', { name: '+ Crear Personaje', exact: true }).click();
     await player.getByLabel('Nombre ficticio *', { exact: true }).fill('Arwen E2E');
     await player.getByLabel('Raza *', { exact: true }).fill('Elfa');
-    await player.getByRole('combobox', { name: 'Clase de personaje *', exact: true }).selectOption({ label: 'Explorador E2E' });
+    await player
+      .getByRole('combobox', { name: 'Clase de personaje *', exact: true })
+      .selectOption({ label: 'Explorador E2E' });
     const games = player.getByRole('combobox', { name: 'Partida *', exact: true });
-    const gameId = await games.locator('option').filter({ hasText: 'Aventura compartida' }).getAttribute('value');
+    const gameId = await games
+      .locator('option')
+      .filter({ hasText: 'Aventura compartida' })
+      .getAttribute('value');
     await games.selectOption(gameId!);
     await player.getByRole('button', { name: 'Crear Personaje', exact: true }).click();
     await expect(player.getByRole('status')).toContainText('Personaje creado correctamente');
@@ -115,19 +137,29 @@ test('dos usuarios completan juego, recompensas, karma y comercio con inventario
     await host.getByRole('button', { name: 'Completar misión', exact: true }).click();
     await expect(host.getByRole('status')).toContainText('Misión completada');
     await expect(missionRow).toContainText('Completada');
-    await expect(host.getByRole('button', { name: 'Completar misión', exact: true })).toHaveCount(0);
+    await expect(host.getByRole('button', { name: 'Completar misión', exact: true })).toHaveCount(
+      0,
+    );
 
     await player.reload();
     const stats = player.locator('.personaje-card').filter({ hasText: 'Arwen E2E' });
-    await expect(stats.locator('.stat-item').filter({ hasText: 'XP' }).locator('.stat-val')).toHaveText('50');
-    await expect(stats.locator('.stat-item').filter({ hasText: 'Dinero' }).locator('.stat-val')).toContainText('200');
+    await expect(
+      stats.locator('.stat-item').filter({ hasText: 'XP' }).locator('.stat-val'),
+    ).toHaveText('50');
+    await expect(
+      stats.locator('.stat-item').filter({ hasText: 'Dinero' }).locator('.stat-val'),
+    ).toContainText('200');
     await host.goto('/sessions');
     await sessionRow.getByRole('button', { name: 'Ver detalle' }).click();
     await host.getByRole('button', { name: 'Finalizar Sesión', exact: true }).click();
     await expect(host.getByRole('status')).toContainText('Sesión finalizada');
     await expect(sessionRow).toContainText('Finalizada');
     await player.goto('/sessions');
-    await player.getByRole('row').filter({ hasText: 'Aventura compartida' }).getByRole('button', { name: 'Ver detalle' }).click();
+    await player
+      .getByRole('row')
+      .filter({ hasText: 'Aventura compartida' })
+      .getByRole('button', { name: 'Ver detalle' })
+      .click();
     await player.getByRole('button', { name: 'Enviar Calificación', exact: true }).click();
     await expect(player.getByRole('status')).toContainText('Calificación enviada');
     await host.goto('/profiles');
@@ -136,7 +168,9 @@ test('dos usuarios completan juego, recompensas, karma y comercio con inventario
     await host.goto('/stores');
     await host.getByRole('button', { name: '+ Nueva Tienda', exact: true }).click();
     await host.getByLabel('Nombre de la tienda *', { exact: true }).fill('Armería E2E');
-    await host.getByRole('combobox', { name: 'Tipo de tienda *', exact: true }).selectOption('Armas');
+    await host
+      .getByRole('combobox', { name: 'Tipo de tienda *', exact: true })
+      .selectOption('Armas');
     await host.getByRole('button', { name: 'Crear Tienda', exact: true }).click();
     await expect(host.getByRole('status')).toContainText('Tienda creada');
     await host.goto('/objects');
@@ -146,9 +180,13 @@ test('dos usuarios completan juego, recompensas, karma y comercio con inventario
     await host.getByLabel('Tipo', { exact: true }).fill('Arma');
     await host.getByLabel('Valor', { exact: true }).fill('40');
     await host.getByLabel('Nivel', { exact: true }).fill('1');
-    await host.getByRole('combobox', { name: 'Tienda (opcional)', exact: true }).selectOption({ label: 'Armería E2E' });
+    await host
+      .getByRole('combobox', { name: 'Tienda (opcional)', exact: true })
+      .selectOption({ label: 'Armería E2E' });
     await host.getByLabel(/Objeto Único/).check();
-    const createdObject = host.waitForResponse(r => r.url().endsWith('/api/objetos') && r.request().method() === 'POST');
+    const createdObject = host.waitForResponse(
+      (r) => r.url().endsWith('/api/objetos') && r.request().method() === 'POST',
+    );
     await host.getByRole('button', { name: 'Guardar', exact: true }).click();
     const objectResponse = await createdObject;
     expect(objectResponse.status()).toBe(201);
@@ -157,19 +195,28 @@ test('dos usuarios completan juego, recompensas, karma y comercio con inventario
     await player.getByRole('button', { name: /Arco E2E/ }).click();
     await player.getByRole('button', { name: 'Comprar objeto', exact: true }).click();
     await player.getByRole('button', { name: 'Confirmar compra', exact: true }).click();
-    await expect(player.getByRole('status')).toHaveText('Compra realizada con éxito. Saldo restante: $160.');
+    await expect(player.getByRole('status')).toHaveText(
+      'Compra realizada con éxito. Saldo restante: $160.',
+    );
 
     await player.goto('/inventory');
     await player.getByRole('button', { name: 'Crear', exact: true }).click();
     const characterSelect = player.getByRole('combobox', { name: 'Personaje', exact: true });
-    const characterId = await characterSelect.locator('option').filter({ hasText: 'Arwen E2E' }).getAttribute('value');
+    const characterId = await characterSelect
+      .locator('option')
+      .filter({ hasText: 'Arwen E2E' })
+      .getAttribute('value');
     await characterSelect.selectOption(characterId!);
     await player.getByLabel('Número de inventario', { exact: true }).fill('2');
     await player.getByLabel('Capacidad', { exact: true }).fill('3');
     await player.getByRole('button', { name: 'Guardar', exact: true }).click();
-    const inventoryRow = player.locator('tbody tr').filter({ has: player.locator('td:nth-child(2), td:nth-child(3)', { hasText: /^2$/ }) });
+    const inventoryRow = player
+      .locator('tbody tr')
+      .filter({ has: player.locator('td:nth-child(2), td:nth-child(3)', { hasText: /^2$/ }) });
     await inventoryRow.getByRole('button', { name: 'Ver detalle' }).click();
-    await player.getByRole('combobox', { name: 'Objeto del personaje', exact: true }).selectOption(String(idObjeto));
+    await player
+      .getByRole('combobox', { name: 'Objeto del personaje', exact: true })
+      .selectOption(String(idObjeto));
     await player.getByRole('combobox', { name: /^Posición destino/ }).selectOption('2');
     await player.getByRole('button', { name: 'Mover objeto', exact: true }).click();
     await expect(player.getByText('Casillero #2', { exact: true })).toBeVisible();
@@ -177,12 +224,17 @@ test('dos usuarios completan juego, recompensas, karma y comercio con inventario
     await player.getByText('Arco E2E', { exact: true }).click();
     await expect(player.getByRole('heading', { name: 'Detalle y Venta de Objeto' })).toBeVisible();
     const storeSelect = player.getByRole('combobox', { name: 'Tienda receptora', exact: true });
-    const storeId = await storeSelect.locator('option').filter({ hasText: 'Armería E2E' }).getAttribute('value');
+    const storeId = await storeSelect
+      .locator('option')
+      .filter({ hasText: 'Armería E2E' })
+      .getAttribute('value');
     await storeSelect.selectOption(storeId!);
     await player.getByRole('button', { name: /Vender por \$/i }).click();
     await expect(player.getByText('Arco E2E', { exact: true })).toHaveCount(0);
     await player.goto('/characters');
-    await expect(stats.locator('.stat-item').filter({ hasText: 'Dinero' }).locator('.stat-val')).toContainText(/18[89]|19[0-2]/);
+    await expect(
+      stats.locator('.stat-item').filter({ hasText: 'Dinero' }).locator('.stat-val'),
+    ).toContainText(/18[89]|19[0-2]/);
   } finally {
     await player.close();
   }

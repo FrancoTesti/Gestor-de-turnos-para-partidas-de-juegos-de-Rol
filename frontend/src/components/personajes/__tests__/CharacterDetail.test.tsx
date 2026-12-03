@@ -28,7 +28,7 @@ describe('CharacterDetail', () => {
     render(
       <MemoryRouter>
         <CharacterDetail personaje={personajeMock} clases={clasesMock} />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Thorin Escudo de Roble')).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('CharacterDetail', () => {
     expect(linkInventarios).toHaveClass('btn-emerald');
     expect(linkInventarios).toHaveAttribute(
       'href',
-      '/inventory?personaje=Thorin%20Escudo%20de%20Roble'
+      '/inventory?personaje=Thorin%20Escudo%20de%20Roble',
     );
   });
 
@@ -52,7 +52,7 @@ describe('CharacterDetail', () => {
     render(
       <MemoryRouter>
         <CharacterDetail personaje={personajeMock} onEditar={onEditarMock} />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     const btnEditar = screen.getByRole('button', { name: /editar este personaje/i });
@@ -68,7 +68,7 @@ describe('CharacterDetail', () => {
     expect(linkInventarios).toBeInTheDocument();
     expect(linkInventarios).toHaveAttribute(
       'href',
-      '/inventory?personaje=Thorin%20Escudo%20de%20Roble'
+      '/inventory?personaje=Thorin%20Escudo%20de%20Roble',
     );
   });
 });

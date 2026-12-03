@@ -51,7 +51,10 @@
   border-radius: var(--radius-md);
   padding: 1.5rem;
   box-shadow: var(--shadow);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -67,7 +70,9 @@
 .personaje-card.seleccionado {
   border-color: var(--accent);
   background: var(--accent-bg);
-  box-shadow: 0 0 0 2px var(--accent), var(--accent-glow);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--accent-glow);
 }
 
 .personaje-badge-id {

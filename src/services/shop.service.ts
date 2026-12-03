@@ -22,7 +22,11 @@ export class TiendaService {
   }
 
   async getById(id: number): Promise<TiendaPublicaDTO | null> {
-    const tienda = await this.em.findOne(Tienda, { idTienda: id }, { populate: ['clase', 'partida'] });
+    const tienda = await this.em.findOne(
+      Tienda,
+      { idTienda: id },
+      { populate: ['clase', 'partida'] },
+    );
     return tienda ? this.toPublicShop(tienda) : null;
   }
 
@@ -56,12 +60,16 @@ export class TiendaService {
 
     if (data.idClase !== undefined) {
       tienda.clase = data.idClase ? await this.em.findOne(Clase, { idClase: data.idClase }) : null;
-      if (data.idClase && !tienda.clase) throw new ErrorValidacionTienda('La clase indicada no existe');
+      if (data.idClase && !tienda.clase)
+        throw new ErrorValidacionTienda('La clase indicada no existe');
     }
 
     if (data.idPartida !== undefined) {
-      tienda.partida = data.idPartida ? await this.em.findOne(Partida, { idPartida: data.idPartida }) : null;
-      if (data.idPartida && !tienda.partida) throw new ErrorValidacionTienda('La partida indicada no existe');
+      tienda.partida = data.idPartida
+        ? await this.em.findOne(Partida, { idPartida: data.idPartida })
+        : null;
+      if (data.idPartida && !tienda.partida)
+        throw new ErrorValidacionTienda('La partida indicada no existe');
     }
 
     if (data.nombre !== undefined) tienda.nombre = data.nombre;

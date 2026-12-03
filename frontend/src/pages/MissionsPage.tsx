@@ -2,7 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useUser } from '../context/UserContext';
 import { api } from '../services/api';
 import type { Mision, Sesion, Partida, Personaje } from '../interfaces';
-import { getMissions, createMission, updateMission, deleteMission, completeMission } from '../services/mission.service';
+import {
+  getMissions,
+  createMission,
+  updateMission,
+  deleteMission,
+  completeMission,
+} from '../services/mission.service';
 import { getSession } from '../services/session.service';
 import type { SessionParticipant } from '../services/session.service';
 import { Alert } from '../components/ui/Alert';
@@ -15,7 +21,11 @@ function getErrorMessage(e: unknown): string {
 }
 
 function formatMissionError(mensaje: string): string {
-  if (/(idPartida|numSesion).*Too small/i.test(mensaje) || /(idPartida|numSesion).*>0/i.test(mensaje) || /sesión.*(válida|curso)/i.test(mensaje)) {
+  if (
+    /(idPartida|numSesion).*Too small/i.test(mensaje) ||
+    /(idPartida|numSesion).*>0/i.test(mensaje) ||
+    /sesión.*(válida|curso)/i.test(mensaje)
+  ) {
     return 'Debes seleccionar una sesión en curso para crear la misión.';
   }
   if (/numMision.*(Too big|demasiado grande|2147483647)/i.test(mensaje)) {
@@ -43,7 +53,7 @@ export function MissionsPage() {
   const { usuarioLogueado, rolDe } = useUser();
   const userId = usuarioLogueado?.idUsuario ?? 0;
   const host = rolDe(userId) === 'anfitrion';
-  
+
   const [misiones, setMisiones] = useState<Mision[]>([]);
   const [sesiones, setSesiones] = useState<Sesion[]>([]);
   const [partidas, setPartidas] = useState<Partida[]>([]);
@@ -58,8 +68,16 @@ export function MissionsPage() {
   const [errorAvisoModal, setErrorAvisoModal] = useState<string | null>(null);
   const [aviso, setAviso] = useState('');
   const [revision, setRevision] = useState(0);
-  
-  const estadoInicialMision = { idPartida: '', numSesion: '', numMision: '', descripcion: '', dineroTotal: 0, xpTotal: 0, asistenciaGrupoGrande: 0 };
+
+  const estadoInicialMision = {
+    idPartida: '',
+    numSesion: '',
+    numMision: '',
+    descripcion: '',
+    dineroTotal: 0,
+    xpTotal: 0,
+    asistenciaGrupoGrande: 0,
+  };
   const [nuevaMision, setNuevaMision] = useState(estadoInicialMision);
   const [errorFormulario, setErrorFormulario] = useState('');
   const [editando, setEditando] = useState(false);
@@ -86,16 +104,22 @@ export function MissionsPage() {
           setPersonajes(pjs);
         }
       })
-      .catch((e: unknown) => { if (activo) setErrorAvisoModal(getErrorMessage(e)); })
-      .finally(() => { if (activo) setLoading(false); });
-    return () => { activo = false; };
+      .catch((e: unknown) => {
+        if (activo) setErrorAvisoModal(getErrorMessage(e));
+      })
+      .finally(() => {
+        if (activo) setLoading(false);
+      });
+    return () => {
+      activo = false;
+    };
   }, [revision]);
 
   function recargar() {
     setLoading(true);
     setErrorFormulario('');
     setErrorAvisoModal(null);
-    setRevision(value => value + 1);
+    setRevision((value) => value + 1);
   }
 
   const handleCrearOActualizar = async (e: React.FormEvent) => {
@@ -106,7 +130,14 @@ export function MissionsPage() {
     const idPartidaNum = Number(nuevaMision.idPartida);
     const numSesionNum = Number(nuevaMision.numSesion);
 
-    if (!nuevaMision.idPartida || !nuevaMision.numSesion || !idPartidaNum || !numSesionNum || idPartidaNum <= 0 || numSesionNum <= 0) {
+    if (
+      !nuevaMision.idPartida ||
+      !nuevaMision.numSesion ||
+      !idPartidaNum ||
+      !numSesionNum ||
+      idPartidaNum <= 0 ||
+      numSesionNum <= 0
+    ) {
       const msg = 'Debes seleccionar una sesión en curso para crear la misión.';
       setErrorFormulario(msg);
       setErrorAvisoModal(msg);
@@ -114,7 +145,13 @@ export function MissionsPage() {
     }
 
     const numMisionNum = Number(nuevaMision.numMision);
-    if (editando && (!nuevaMision.numMision || isNaN(numMisionNum) || !Number.isInteger(numMisionNum) || numMisionNum <= 0)) {
+    if (
+      editando &&
+      (!nuevaMision.numMision ||
+        isNaN(numMisionNum) ||
+        !Number.isInteger(numMisionNum) ||
+        numMisionNum <= 0)
+    ) {
       const msg = 'El número de misión debe ser un número entero mayor a 0.';
       setErrorFormulario(msg);
       setErrorAvisoModal(msg);
@@ -129,7 +166,12 @@ export function MissionsPage() {
     }
 
     const dineroNum = Number(nuevaMision.dineroTotal);
-    if (isNaN(dineroNum) || !Number.isInteger(dineroNum) || dineroNum < 0 || dineroNum > 2147483647) {
+    if (
+      isNaN(dineroNum) ||
+      !Number.isInteger(dineroNum) ||
+      dineroNum < 0 ||
+      dineroNum > 2147483647
+    ) {
       const msg = 'El dinero total debe ser un valor entero positivo (máximo 2.147.483.647).';
       setErrorFormulario(msg);
       setErrorAvisoModal(msg);
@@ -146,17 +188,12 @@ export function MissionsPage() {
 
     try {
       if (editando) {
-        await updateMission(
-          idPartidaNum,
-          numSesionNum,
-          numMisionNum,
-          {
-            descripcion: nuevaMision.descripcion.trim(),
-            dineroTotal: dineroNum,
-            xpTotal: xpNum,
-            asistenciaGrupoGrande: Number(nuevaMision.asistenciaGrupoGrande)
-          }
-        );
+        await updateMission(idPartidaNum, numSesionNum, numMisionNum, {
+          descripcion: nuevaMision.descripcion.trim(),
+          dineroTotal: dineroNum,
+          xpTotal: xpNum,
+          asistenciaGrupoGrande: Number(nuevaMision.asistenciaGrupoGrande),
+        });
       } else {
         await createMission({
           idPartida: idPartidaNum,
@@ -164,7 +201,7 @@ export function MissionsPage() {
           descripcion: nuevaMision.descripcion.trim(),
           dineroTotal: dineroNum,
           xpTotal: xpNum,
-          asistenciaGrupoGrande: Number(nuevaMision.asistenciaGrupoGrande)
+          asistenciaGrupoGrande: Number(nuevaMision.asistenciaGrupoGrande),
         });
       }
       recargar();
@@ -187,7 +224,7 @@ export function MissionsPage() {
       descripcion: m.descripcion,
       dineroTotal: m.dineroTotal,
       xpTotal: m.xpTotal,
-      asistenciaGrupoGrande: m.asistenciaGrupoGrande
+      asistenciaGrupoGrande: m.asistenciaGrupoGrande,
     });
     setEditando(true);
   };
@@ -199,7 +236,11 @@ export function MissionsPage() {
   const confirmarEliminacion = async () => {
     if (!misionAEliminar) return;
     try {
-      await deleteMission(misionAEliminar.idPartida, misionAEliminar.numSesion, misionAEliminar.numMision);
+      await deleteMission(
+        misionAEliminar.idPartida,
+        misionAEliminar.numSesion,
+        misionAEliminar.numMision,
+      );
       recargar();
       setAviso('Misión eliminada.');
     } catch (e: unknown) {
@@ -246,39 +287,48 @@ export function MissionsPage() {
   };
 
   const misPersonajes = useMemo(() => {
-    return personajes.filter(p => Number(p.idUsuarioJugador) === Number(userId));
+    return personajes.filter((p) => Number(p.idUsuarioJugador) === Number(userId));
   }, [personajes, userId]);
 
   const partidasDelUsuario = useMemo(() => {
-    return partidas.filter(p => {
+    return partidas.filter((p) => {
       const esAnfitrion = Number(p.idUsuarioAnfitrion) === Number(userId);
-      const tienePjEnPartida = misPersonajes.some(pj => Number(pj.idPartida) === Number(p.idPartida));
+      const tienePjEnPartida = misPersonajes.some(
+        (pj) => Number(pj.idPartida) === Number(p.idPartida),
+      );
       return esAnfitrion || tienePjEnPartida;
     });
   }, [partidas, userId, misPersonajes]);
 
   const misionesFiltradas = useMemo(() => {
-    const idsPermitidos = new Set(partidasDelUsuario.map(p => Number(p.idPartida)));
-    const base = partidas.length > 0
-      ? misiones.filter(m => idsPermitidos.has(Number(m.idPartida)))
-      : misiones;
+    const idsPermitidos = new Set(partidasDelUsuario.map((p) => Number(p.idPartida)));
+    const base =
+      partidas.length > 0
+        ? misiones.filter((m) => idsPermitidos.has(Number(m.idPartida)))
+        : misiones;
     if (filtroPartida) {
-      return base.filter(m => String(m.idPartida) === String(filtroPartida));
+      return base.filter((m) => String(m.idPartida) === String(filtroPartida));
     }
     return base;
   }, [misiones, filtroPartida, partidas.length, partidasDelUsuario]);
 
   const esAnfitrionDePartida = (idPartida: number) => {
     if (!host) return false;
-    const p = partidas.find(pt => Number(pt.idPartida) === Number(idPartida));
+    const p = partidas.find((pt) => Number(pt.idPartida) === Number(idPartida));
     return p ? Number(p.idUsuarioAnfitrion) === Number(userId) : true;
   };
 
   // Reparto derivado (igual que el backend): partes iguales enteras entre los participantes.
   const cantParticipantes = participantes?.length ?? 0;
   const sinParticipantes = participantes !== null && cantParticipantes === 0;
-  const dineroPorParticipante = selectedMision && cantParticipantes > 0 ? Math.floor(selectedMision.dineroTotal / cantParticipantes) : 0;
-  const xpPorParticipante = selectedMision && cantParticipantes > 0 ? Math.floor(selectedMision.xpTotal / cantParticipantes) : 0;
+  const dineroPorParticipante =
+    selectedMision && cantParticipantes > 0
+      ? Math.floor(selectedMision.dineroTotal / cantParticipantes)
+      : 0;
+  const xpPorParticipante =
+    selectedMision && cantParticipantes > 0
+      ? Math.floor(selectedMision.xpTotal / cantParticipantes)
+      : 0;
 
   if (loading) return <Loading />;
 
@@ -288,12 +338,33 @@ export function MissionsPage() {
         <p className="app-eyebrow">Objetivos y Recompensas</p>
         <h1>Gestión de Misiones</h1>
       </div>
-      
-      {aviso && <p role="status" className="mensaje-exito">{aviso}</p>}
+
+      {aviso && (
+        <p role="status" className="mensaje-exito">
+          {aviso}
+        </p>
+      )}
 
       {/* Selector de Partida */}
-      <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1.25rem', background: 'var(--bg-card)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', boxSizing: 'border-box', width: '100%' }}>
-        <label htmlFor="filtro-partida-misiones" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: '1rem',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          marginBottom: '1.25rem',
+          background: 'var(--bg-card)',
+          padding: '0.85rem 1rem',
+          borderRadius: 'var(--radius-sm)',
+          border: '1px solid var(--border)',
+          boxSizing: 'border-box',
+          width: '100%',
+        }}
+      >
+        <label
+          htmlFor="filtro-partida-misiones"
+          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}
+        >
           <span>Partida:</span>
         </label>
         <select
@@ -301,7 +372,15 @@ export function MissionsPage() {
           aria-label="Filtrar por Partida"
           value={filtroPartida}
           onChange={(e) => setFiltroPartida(e.target.value)}
-          style={{ padding: '0.45rem 0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', background: 'var(--bg-card-secondary)', color: 'var(--text-h)', maxWidth: '100%', boxSizing: 'border-box' }}
+          style={{
+            padding: '0.45rem 0.75rem',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--border)',
+            background: 'var(--bg-card-secondary)',
+            color: 'var(--text-h)',
+            maxWidth: '100%',
+            boxSizing: 'border-box',
+          }}
         >
           <option value="">Todas mis partidas ({partidasDelUsuario.length})</option>
           {partidasDelUsuario.map((p) => (
@@ -324,158 +403,253 @@ export function MissionsPage() {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
         <div className="tabla-scroll">
-            <table className="app-table">
-              <thead>
-                <tr>
-                  <th>Partida</th>
-                  <th>Sesión</th>
-                  <th>Misión</th>
-                  <th>Descripción</th>
-                  <th>Premio</th>
-                  <th>Estado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {misionesFiltradas.map(m => {
-                  return (
-                    <tr key={`${m.idPartida}-${m.numSesion}-${m.numMision}`}>
-                      <td style={{ fontWeight: 600, color: 'var(--text-h)' }}>{partidas.find(p => p.idPartida === m.idPartida)?.nombre || `Partida #${m.idPartida}`}</td>
-                      <td>S{m.numSesion}</td>
-                      <td>M{m.numMision}</td>
-                      <td>{m.descripcion}</td>
-                      <td style={{ fontWeight: 600 }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--success-text)' }}>
-                          <CoinIcon size={14} /> {m.dineroTotal}
-                        </span>
-                        <span style={{ color: 'var(--text-muted)', margin: '0 0.35rem', fontWeight: 400 }}>|</span>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--accent-text)' }}>
-                          <ZapIcon size={14} /> {m.xpTotal} XP
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.35rem' }}>
-                          {m.estado ? (
-                            <span className="badge badge-success">Completada</span>
-                          ) : (
-                            <span className="badge badge-warning">Pendiente</span>
-                          )}
-                          {m.estado && (
-                            <span className="recompensa-chip" title="Monto que recibió cada personaje participante de la sesión">
-                              <span>Por participante:</span>
-                              <span className="monto-oro"><CoinIcon size={12} /> +${m.dineroOtorgadoAJugadores}</span>
-                              <span className="monto-separador">|</span>
-                              <span className="monto-xp"><ZapIcon size={12} /> +{m.xpOtorgadoJugadores} XP</span>
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td>
-                        {!m.estado && esAnfitrionDePartida(m.idPartida) && (
-                          <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                            <button className="btn-primary btn-small" onClick={() => handleSeleccionar(m)}>Completar</button>
-                            <button className="btn-secondary btn-small" onClick={() => handleEditar(m)}>Editar</button>
-                            <button className="btn-danger btn-small" onClick={() => void handleEliminar(m)} aria-label="Eliminar misión" title="Eliminar misión">
-                              <CloseIcon size={13} />
-                            </button>
-                          </div>
+          <table className="app-table">
+            <thead>
+              <tr>
+                <th>Partida</th>
+                <th>Sesión</th>
+                <th>Misión</th>
+                <th>Descripción</th>
+                <th>Premio</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {misionesFiltradas.map((m) => {
+                return (
+                  <tr key={`${m.idPartida}-${m.numSesion}-${m.numMision}`}>
+                    <td style={{ fontWeight: 600, color: 'var(--text-h)' }}>
+                      {partidas.find((p) => p.idPartida === m.idPartida)?.nombre ||
+                        `Partida #${m.idPartida}`}
+                    </td>
+                    <td>S{m.numSesion}</td>
+                    <td>M{m.numMision}</td>
+                    <td>{m.descripcion}</td>
+                    <td style={{ fontWeight: 600 }}>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.2rem',
+                          color: 'var(--success-text)',
+                        }}
+                      >
+                        <CoinIcon size={14} /> {m.dineroTotal}
+                      </span>
+                      <span
+                        style={{ color: 'var(--text-muted)', margin: '0 0.35rem', fontWeight: 400 }}
+                      >
+                        |
+                      </span>
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.2rem',
+                          color: 'var(--accent-text)',
+                        }}
+                      >
+                        <ZapIcon size={14} /> {m.xpTotal} XP
+                      </span>
+                    </td>
+                    <td>
+                      <div
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'flex-start',
+                          gap: '0.35rem',
+                        }}
+                      >
+                        {m.estado ? (
+                          <span className="badge badge-success">Completada</span>
+                        ) : (
+                          <span className="badge badge-warning">Pendiente</span>
                         )}
                         {m.estado && (
-                          <button
-                            type="button"
-                            className="btn-secondary btn-small"
-                            onClick={() => handleVerReparto(m)}
+                          <span
+                            className="recompensa-chip"
+                            title="Monto que recibió cada personaje participante de la sesión"
                           >
-                            Ver reparto
-                          </button>
+                            <span>Por participante:</span>
+                            <span className="monto-oro">
+                              <CoinIcon size={12} /> +${m.dineroOtorgadoAJugadores}
+                            </span>
+                            <span className="monto-separador">|</span>
+                            <span className="monto-xp">
+                              <ZapIcon size={12} /> +{m.xpOtorgadoJugadores} XP
+                            </span>
+                          </span>
                         )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+                    </td>
+                    <td>
+                      {!m.estado && esAnfitrionDePartida(m.idPartida) && (
+                        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <button
+                            className="btn-primary btn-small"
+                            onClick={() => handleSeleccionar(m)}
+                          >
+                            Completar
+                          </button>
+                          <button
+                            className="btn-secondary btn-small"
+                            onClick={() => handleEditar(m)}
+                          >
+                            Editar
+                          </button>
+                          <button
+                            className="btn-danger btn-small"
+                            onClick={() => void handleEliminar(m)}
+                            aria-label="Eliminar misión"
+                            title="Eliminar misión"
+                          >
+                            <CloseIcon size={13} />
+                          </button>
+                        </div>
+                      )}
+                      {m.estado && (
+                        <button
+                          type="button"
+                          className="btn-secondary btn-small"
+                          onClick={() => handleVerReparto(m)}
+                        >
+                          Ver reparto
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
-          {host && (
-            <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '1.5rem', marginTop: '1.5rem', boxShadow: 'var(--shadow)' }}>
-              <form onSubmit={(e) => void handleCrearOActualizar(e)} className="app-form">
-                <h3 style={{ marginTop: 0 }}>{editando ? `Editar Misión #${nuevaMision.numMision}` : 'Crear Misión'}</h3>
-                <label>Sesión en Curso:
-                  <select
-                    required
-                    disabled={editando}
-                    value={nuevaMision.idPartida && nuevaMision.numSesion ? `${nuevaMision.idPartida}-${nuevaMision.numSesion}` : ''}
-                    onChange={e => {
-                      setErrorFormulario('');
-                      if (!e.target.value) {
-                        setNuevaMision({ ...nuevaMision, idPartida: '', numSesion: '' });
-                      } else {
-                        const [p, s] = e.target.value.split('-');
-                        setNuevaMision({ ...nuevaMision, idPartida: p, numSesion: s });
-                      }
-                    }}
-                  >
-                    <option value="">Seleccionar...</option>
-                    {sesiones.filter(s => (s.estadoSesion === 1 || editando) && esAnfitrionDePartida(s.idPartida)).map(s => (
-                      <option key={`${s.idPartida}-${s.numSesion}`} value={`${s.idPartida}-${s.numSesion}`}>
-                        Partida {partidas.find(p => p.idPartida === s.idPartida)?.nombre} - S{s.numSesion}
+        {host && (
+          <div
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-md)',
+              padding: '1.5rem',
+              marginTop: '1.5rem',
+              boxShadow: 'var(--shadow)',
+            }}
+          >
+            <form onSubmit={(e) => void handleCrearOActualizar(e)} className="app-form">
+              <h3 style={{ marginTop: 0 }}>
+                {editando ? `Editar Misión #${nuevaMision.numMision}` : 'Crear Misión'}
+              </h3>
+              <label>
+                Sesión en Curso:
+                <select
+                  required
+                  disabled={editando}
+                  value={
+                    nuevaMision.idPartida && nuevaMision.numSesion
+                      ? `${nuevaMision.idPartida}-${nuevaMision.numSesion}`
+                      : ''
+                  }
+                  onChange={(e) => {
+                    setErrorFormulario('');
+                    if (!e.target.value) {
+                      setNuevaMision({ ...nuevaMision, idPartida: '', numSesion: '' });
+                    } else {
+                      const [p, s] = e.target.value.split('-');
+                      setNuevaMision({ ...nuevaMision, idPartida: p, numSesion: s });
+                    }
+                  }}
+                >
+                  <option value="">Seleccionar...</option>
+                  {sesiones
+                    .filter(
+                      (s) =>
+                        (s.estadoSesion === 1 || editando) && esAnfitrionDePartida(s.idPartida),
+                    )
+                    .map((s) => (
+                      <option
+                        key={`${s.idPartida}-${s.numSesion}`}
+                        value={`${s.idPartida}-${s.numSesion}`}
+                      >
+                        Partida {partidas.find((p) => p.idPartida === s.idPartida)?.nombre} - S
+                        {s.numSesion}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label>Descripción:
+                </select>
+              </label>
+              <label>
+                Descripción:
+                <input
+                  type="text"
+                  required
+                  value={nuevaMision.descripcion}
+                  onChange={(e) => {
+                    setNuevaMision({ ...nuevaMision, descripcion: e.target.value });
+                    setErrorFormulario('');
+                  }}
+                />
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <label>
+                  Dinero Total:
                   <input
-                    type="text"
+                    type="number"
+                    min="0"
+                    max="2147483647"
                     required
-                    value={nuevaMision.descripcion}
-                    onChange={e => { setNuevaMision({ ...nuevaMision, descripcion: e.target.value }); setErrorFormulario(''); }}
+                    value={nuevaMision.dineroTotal}
+                    onChange={(e) => {
+                      setNuevaMision({ ...nuevaMision, dineroTotal: Number(e.target.value) });
+                      setErrorFormulario('');
+                    }}
                   />
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                  <label>
-                    Dinero Total:
-                    <input
-                      type="number"
-                      min="0"
-                      max="2147483647"
-                      required
-                      value={nuevaMision.dineroTotal}
-                      onChange={e => { setNuevaMision({ ...nuevaMision, dineroTotal: Number(e.target.value) }); setErrorFormulario(''); }}
-                    />
-                  </label>
-                  <label>
-                    XP Total:
-                    <input
-                      type="number"
-                      min="0"
-                      max="2147483647"
-                      required
-                      value={nuevaMision.xpTotal}
-                      onChange={e => { setNuevaMision({ ...nuevaMision, xpTotal: Number(e.target.value) }); setErrorFormulario(''); }}
-                    />
-                  </label>
-                </div>
-                <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
-                  <button type="submit" className="btn-primary">{editando ? 'Guardar Cambios' : 'Crear Misión'}</button>
-                  {editando && (
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => { setEditando(false); setNuevaMision(estadoInicialMision); setErrorFormulario(''); }}
-                    >
-                      Cancelar
-                    </button>
-                  )}
-                </div>
-                {errorFormulario && (
-                  <div style={{ marginTop: '1rem' }}>
-                    <Alert type="warning" message={errorFormulario} onClose={() => setErrorFormulario('')} />
-                  </div>
+                <label>
+                  XP Total:
+                  <input
+                    type="number"
+                    min="0"
+                    max="2147483647"
+                    required
+                    value={nuevaMision.xpTotal}
+                    onChange={(e) => {
+                      setNuevaMision({ ...nuevaMision, xpTotal: Number(e.target.value) });
+                      setErrorFormulario('');
+                    }}
+                  />
+                </label>
+              </div>
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
+                <button type="submit" className="btn-primary">
+                  {editando ? 'Guardar Cambios' : 'Crear Misión'}
+                </button>
+                {editando && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => {
+                      setEditando(false);
+                      setNuevaMision(estadoInicialMision);
+                      setErrorFormulario('');
+                    }}
+                  >
+                    Cancelar
+                  </button>
                 )}
-              </form>
-            </div>
-          )}
+              </div>
+              {errorFormulario && (
+                <div style={{ marginTop: '1rem' }}>
+                  <Alert
+                    type="warning"
+                    message={errorFormulario}
+                    onClose={() => setErrorFormulario('')}
+                  />
+                </div>
+              )}
+            </form>
+          </div>
+        )}
       </div>
 
       <Modal
@@ -489,12 +663,15 @@ export function MissionsPage() {
         {selectedMision && (
           <>
             <p>
-              La recompensa total ({selectedMision.dineroTotal} de oro y {selectedMision.xpTotal} XP) se reparte
-              en partes iguales entre los participantes de la sesión.
+              La recompensa total ({selectedMision.dineroTotal} de oro y {selectedMision.xpTotal}{' '}
+              XP) se reparte en partes iguales entre los participantes de la sesión.
             </p>
             {participantes === null && <p>Cargando participantes…</p>}
             {sinParticipantes && (
-              <Alert type="warning" message="La sesión no tiene participantes: no se puede completar la misión." />
+              <Alert
+                type="warning"
+                message="La sesión no tiene participantes: no se puede completar la misión."
+              />
             )}
             {cantParticipantes > 0 && (
               <>
@@ -502,11 +679,14 @@ export function MissionsPage() {
                   <strong>
                     Cada uno recibe {dineroPorParticipante} de oro y {xpPorParticipante} de XP
                   </strong>{' '}
-                  ({cantParticipantes} {cantParticipantes === 1 ? 'participante' : 'participantes'}).
+                  ({cantParticipantes} {cantParticipantes === 1 ? 'participante' : 'participantes'}
+                  ).
                 </p>
                 <ul className="reparto-lista">
-                  {participantes?.map(p => (
-                    <li key={p.idPersonaje} className="reparto-fila">{p.nombre}</li>
+                  {participantes?.map((p) => (
+                    <li key={p.idPersonaje} className="reparto-fila">
+                      {p.nombre}
+                    </li>
                   ))}
                 </ul>
               </>
@@ -529,20 +709,36 @@ export function MissionsPage() {
             <p>
               Cada participante recibió{' '}
               <strong>
-                {misionDetalleReparto.dineroOtorgadoAJugadores} de oro y {misionDetalleReparto.xpOtorgadoJugadores} de XP
-              </strong>.
+                {misionDetalleReparto.dineroOtorgadoAJugadores} de oro y{' '}
+                {misionDetalleReparto.xpOtorgadoJugadores} de XP
+              </strong>
+              .
             </p>
             {participantes === null && <p>Cargando participantes…</p>}
             <ul className="reparto-lista">
-              {participantes?.map(p => {
-                const esMio = personajes.some(pj => Number(pj.idPersonaje) === Number(p.idPersonaje) && Number(pj.idUsuarioJugador) === Number(userId));
+              {participantes?.map((p) => {
+                const esMio = personajes.some(
+                  (pj) =>
+                    Number(pj.idPersonaje) === Number(p.idPersonaje) &&
+                    Number(pj.idUsuarioJugador) === Number(userId),
+                );
                 return (
-                  <li key={p.idPersonaje} className={esMio ? 'reparto-fila reparto-fila-propia' : 'reparto-fila'}>
-                    <span>{p.nombre}{esMio && ' (Tu personaje)'}</span>
+                  <li
+                    key={p.idPersonaje}
+                    className={esMio ? 'reparto-fila reparto-fila-propia' : 'reparto-fila'}
+                  >
+                    <span>
+                      {p.nombre}
+                      {esMio && ' (Tu personaje)'}
+                    </span>
                     <span className="reparto-montos">
-                      <span className="monto-oro"><CoinIcon size={14} /> +${misionDetalleReparto.dineroOtorgadoAJugadores}</span>
+                      <span className="monto-oro">
+                        <CoinIcon size={14} /> +${misionDetalleReparto.dineroOtorgadoAJugadores}
+                      </span>
                       <span className="monto-separador">|</span>
-                      <span className="monto-xp"><ZapIcon size={14} /> +{misionDetalleReparto.xpOtorgadoJugadores} XP</span>
+                      <span className="monto-xp">
+                        <ZapIcon size={14} /> +{misionDetalleReparto.xpOtorgadoJugadores} XP
+                      </span>
                     </span>
                   </li>
                 );
@@ -565,5 +761,3 @@ export function MissionsPage() {
     </div>
   );
 }
-
-

@@ -1,12 +1,9 @@
-import { useState } from "react";
+import { useState } from 'react';
 import { z } from 'zod';
 import type { Usuario } from '../../interfaces';
 import './users.css';
 
-export type UserFormData = Omit<
-  Usuario,
-  'idUsuario'
-> & {
+export type UserFormData = Omit<Usuario, 'idUsuario'> & {
   idUsuario?: number;
   contrasena?: string;
 };
@@ -40,19 +37,26 @@ const contrasenaMin = 'La contraseña debe tener al menos 6 caracteres.';
 // Alta: la contraseña es obligatoria.
 const usuarioNuevoSchema = z.object({
   ...camposBase,
-  contrasena: z.string().min(1, 'La contraseña es obligatoria.').min(6, contrasenaMin).max(100, contrasenaMax),
+  contrasena: z
+    .string()
+    .min(1, 'La contraseña es obligatoria.')
+    .min(6, contrasenaMin)
+    .max(100, contrasenaMax),
 });
 // Edición: vacía significa "mantener la actual".
 const usuarioEditadoSchema = z.object({
   ...camposBase,
-  contrasena: z.string().max(100, contrasenaMax).refine((v) => v === '' || v.length >= 6, contrasenaMin),
+  contrasena: z
+    .string()
+    .max(100, contrasenaMax)
+    .refine((v) => v === '' || v.length >= 6, contrasenaMin),
 });
 
 const initialForm: UserFormData = {
-  nombreUsuario: "",
-  contrasena: "",
-  imagen: "",
-  nickname: "",
+  nombreUsuario: '',
+  contrasena: '',
+  imagen: '',
+  nickname: '',
 };
 
 export function UserForm(props: UserFormProps) {
@@ -60,14 +64,12 @@ export function UserForm(props: UserFormProps) {
   return <UserFormBody key={props.usuario?.idUsuario ?? 'nuevo'} {...props} />;
 }
 
-function UserFormBody({
-  usuario,
-  onGuardar,
-  onCancelar,
-}: UserFormProps) {
+function UserFormBody({ usuario, onGuardar, onCancelar }: UserFormProps) {
   const isEditing = Boolean(usuario);
 
-  const [form, setForm] = useState<UserFormData>(() => usuario ? { ...usuario, contrasena: '' } : initialForm);
+  const [form, setForm] = useState<UserFormData>(() =>
+    usuario ? { ...usuario, contrasena: '' } : initialForm,
+  );
   const [errores, setErrores] = useState<Errors>({});
   const [guardando, setGuardando] = useState(false);
   const [errorServidor, setErrorServidor] = useState('');
@@ -113,7 +115,7 @@ function UserFormBody({
 
   return (
     <form className="usuario-formulario" onSubmit={handleSubmit} noValidate>
-      <h2>{isEditing ? "Editar Usuario" : "Nuevo Usuario"}</h2>
+      <h2>{isEditing ? 'Editar Usuario' : 'Nuevo Usuario'}</h2>
       {errorServidor && <p role="alert">{errorServidor}</p>}
 
       <div className="form-group">
@@ -124,13 +126,11 @@ function UserFormBody({
           id="nombreUsuario"
           type="text"
           value={form.nombreUsuario}
-          onChange={(e) => handleChange("nombreUsuario", e.target.value)}
+          onChange={(e) => handleChange('nombreUsuario', e.target.value)}
           disabled={guardando}
           placeholder="Ej: juanperez"
         />
-        {errores.nombreUsuario && (
-          <span className="campo-error">{errores.nombreUsuario}</span>
-        )}
+        {errores.nombreUsuario && <span className="campo-error">{errores.nombreUsuario}</span>}
       </div>
 
       <div className="form-group">
@@ -141,36 +141,27 @@ function UserFormBody({
           id="nickname"
           type="text"
           value={form.nickname}
-          onChange={(e) => handleChange("nickname", e.target.value)}
+          onChange={(e) => handleChange('nickname', e.target.value)}
           disabled={guardando}
           placeholder="Ej: ElDestructor99"
         />
-        {errores.nickname && (
-          <span className="campo-error">{errores.nickname}</span>
-        )}
+        {errores.nickname && <span className="campo-error">{errores.nickname}</span>}
       </div>
 
       <div className="form-group">
         <label htmlFor="contrasena">
           Contraseña {!isEditing && <span className="required">*</span>}
-          {isEditing && (
-            <small className="hint">
-              {" "}
-              (Dejar vacío para mantener la actual)
-            </small>
-          )}
+          {isEditing && <small className="hint"> (Dejar vacío para mantener la actual)</small>}
         </label>
         <input
           id="contrasena"
           type="password"
-          value={form.contrasena || ""}
-          onChange={(e) => handleChange("contrasena", e.target.value)}
+          value={form.contrasena || ''}
+          onChange={(e) => handleChange('contrasena', e.target.value)}
           disabled={guardando}
-          placeholder={isEditing ? "••••••••" : "Ingrese una contraseña"}
+          placeholder={isEditing ? '••••••••' : 'Ingrese una contraseña'}
         />
-        {errores.contrasena && (
-          <span className="campo-error">{errores.contrasena}</span>
-        )}
+        {errores.contrasena && <span className="campo-error">{errores.contrasena}</span>}
       </div>
 
       <div className="form-group">
@@ -179,7 +170,7 @@ function UserFormBody({
           id="imagen"
           type="text"
           value={form.imagen}
-          onChange={(e) => handleChange("imagen", e.target.value)}
+          onChange={(e) => handleChange('imagen', e.target.value)}
           disabled={guardando}
           placeholder="https://ejemplo.com/avatar.jpg"
         />
@@ -188,19 +179,12 @@ function UserFormBody({
 
       <div className="form-actions">
         <button type="submit" className="btn-primary" disabled={guardando}>
-          {guardando ? "Guardando..." : isEditing ? "Actualizar" : "Guardar"}
+          {guardando ? 'Guardando...' : isEditing ? 'Actualizar' : 'Guardar'}
         </button>
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={onCancelar}
-          disabled={guardando}
-        >
+        <button type="button" className="btn-secondary" onClick={onCancelar} disabled={guardando}>
           Cancelar
         </button>
       </div>
     </form>
   );
 }
-
-

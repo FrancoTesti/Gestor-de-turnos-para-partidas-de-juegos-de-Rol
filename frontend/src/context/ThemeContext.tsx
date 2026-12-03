@@ -136,7 +136,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme, accentColor, setAccentColor }}>
+    <ThemeContext.Provider
+      value={{ theme, resolvedTheme, setTheme, toggleTheme, accentColor, setAccentColor }}
+    >
       {children}
     </ThemeContext.Provider>
   );

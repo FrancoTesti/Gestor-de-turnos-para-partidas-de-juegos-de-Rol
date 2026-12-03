@@ -35,11 +35,7 @@ describe('ItemDetail', () => {
   it('muestra el botón "Comprar objeto" cuando el objeto está en tienda y se provee onComprar', () => {
     const onComprar = vi.fn();
     render(
-      <ItemDetail
-        objeto={objetoEnTienda}
-        nombreTienda="Armería Élfica"
-        onComprar={onComprar}
-      />
+      <ItemDetail objeto={objetoEnTienda} nombreTienda="Armería Élfica" onComprar={onComprar} />,
     );
 
     expect(screen.getByText('Arco Élfico')).toBeInTheDocument();
@@ -52,12 +48,7 @@ describe('ItemDetail', () => {
   });
 
   it('muestra un botón rojo deshabilitado que dice "Ya comprado" cuando un objeto único ya fue comprado', () => {
-    render(
-      <ItemDetail
-        objeto={objetoUnicoComprado}
-        onComprar={vi.fn()}
-      />
-    );
+    render(<ItemDetail objeto={objetoUnicoComprado} onComprar={vi.fn()} />);
 
     expect(screen.getByText('Anillo Único')).toBeInTheDocument();
     const btnYaComprado = screen.getByRole('button', { name: /ya comprado/i });

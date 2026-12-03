@@ -29,12 +29,23 @@ const posicionInvalida = 'Ingresá una posición entera mayor o igual a cero.';
 
 // Los inputs entregan texto: el esquema valida y convierte los numéricos.
 const objetoSchema = z.object({
-  nombre: z.string().trim().min(1, 'El nombre es obligatorio.').max(100, 'No puede superar 100 caracteres.'),
+  nombre: z
+    .string()
+    .trim()
+    .min(1, 'El nombre es obligatorio.')
+    .max(100, 'No puede superar 100 caracteres.'),
   descripcion: z.string().trim().min(1, 'La descripción es obligatoria.'),
-  tipoObjeto: z.string().trim().min(1, 'El tipo es obligatorio.').max(50, 'No puede superar 50 caracteres.'),
+  tipoObjeto: z
+    .string()
+    .trim()
+    .min(1, 'El tipo es obligatorio.')
+    .max(50, 'No puede superar 50 caracteres.'),
   valor: z.coerce.number({ error: valorInvalido }).int(valorInvalido).min(0, valorInvalido),
   nivelObjeto: z.coerce.number({ error: nivelInvalido }).int(nivelInvalido).min(1, nivelInvalido),
-  posicion: z.coerce.number({ error: posicionInvalida }).int(posicionInvalida).min(0, posicionInvalida),
+  posicion: z.coerce
+    .number({ error: posicionInvalida })
+    .int(posicionInvalida)
+    .min(0, posicionInvalida),
 });
 
 const emptyForm: ItemFormData = {
@@ -51,18 +62,23 @@ export function ItemForm(props: ItemFormProps) {
   return <ItemFormBody key={props.objeto?.idObjeto ?? 'nuevo'} {...props} />;
 }
 
-function ItemFormBody({
-  objeto,
-  tiendas,
-  onGuardar,
-  onCancelar,
-}: ItemFormProps) {
-  const [form, setForm] = useState<ItemFormData>(() => objeto ? {
-    nombre: objeto.nombre, descripcion: objeto.descripcion, tipoObjeto: objeto.tipoObjeto,
-    valor: String(objeto.valor), nivelObjeto: String(objeto.nivelObjeto),
-    idTienda: objeto.idTienda === null ? '' : String(objeto.idTienda), posicion: String(objeto.posicion),
-  } : emptyForm);
-  const [esUnico, setEsUnico] = useState<boolean>(() => objeto ? (objeto.esUnico ?? false) : false);
+function ItemFormBody({ objeto, tiendas, onGuardar, onCancelar }: ItemFormProps) {
+  const [form, setForm] = useState<ItemFormData>(() =>
+    objeto
+      ? {
+          nombre: objeto.nombre,
+          descripcion: objeto.descripcion,
+          tipoObjeto: objeto.tipoObjeto,
+          valor: String(objeto.valor),
+          nivelObjeto: String(objeto.nivelObjeto),
+          idTienda: objeto.idTienda === null ? '' : String(objeto.idTienda),
+          posicion: String(objeto.posicion),
+        }
+      : emptyForm,
+  );
+  const [esUnico, setEsUnico] = useState<boolean>(() =>
+    objeto ? (objeto.esUnico ?? false) : false,
+  );
   const [errores, setErrores] = useState<Errors>({});
   const [guardando, setGuardando] = useState(false);
 
@@ -101,18 +117,35 @@ function ItemFormBody({
       <h2>{objeto ? 'Editar objeto' : 'Nuevo objeto'}</h2>
 
       <FormField label="Nombre" error={errores.nombre}>
-        <input value={form.nombre} onChange={(e) => handleChange('nombre', e.target.value)} disabled={guardando} />
+        <input
+          value={form.nombre}
+          onChange={(e) => handleChange('nombre', e.target.value)}
+          disabled={guardando}
+        />
       </FormField>
 
       <FormField label="Descripción" error={errores.descripcion}>
-        <textarea rows={4} value={form.descripcion} onChange={(e) => handleChange('descripcion', e.target.value)} disabled={guardando} />
+        <textarea
+          rows={4}
+          value={form.descripcion}
+          onChange={(e) => handleChange('descripcion', e.target.value)}
+          disabled={guardando}
+        />
       </FormField>
 
       <FormField label="Tipo" error={errores.tipoObjeto}>
-        <input value={form.tipoObjeto} onChange={(e) => handleChange('tipoObjeto', e.target.value)} placeholder="Arma, armadura, poción..." disabled={guardando} />
+        <input
+          value={form.tipoObjeto}
+          onChange={(e) => handleChange('tipoObjeto', e.target.value)}
+          placeholder="Arma, armadura, poción..."
+          disabled={guardando}
+        />
       </FormField>
 
-      <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.5rem 0' }}>
+      <div
+        className="form-group"
+        style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.5rem 0' }}
+      >
         <input
           id="esUnicoCheck"
           type="checkbox"
@@ -127,16 +160,47 @@ function ItemFormBody({
 
       <div className="objeto-campos-numericos">
         <FormField label="Valor" error={errores.valor}>
-          <input type="number" min="0" step="0.01" value={form.valor} onChange={(e) => handleChange('valor', e.target.value)} disabled={guardando} />
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={form.valor}
+            onChange={(e) => handleChange('valor', e.target.value)}
+            disabled={guardando}
+          />
         </FormField>
         <FormField label="Nivel" error={errores.nivelObjeto}>
-          <input type="number" min="0" step="1" value={form.nivelObjeto} onChange={(e) => handleChange('nivelObjeto', e.target.value)} disabled={guardando} />
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={form.nivelObjeto}
+            onChange={(e) => handleChange('nivelObjeto', e.target.value)}
+            disabled={guardando}
+          />
         </FormField>
         <FormField label="Posición" error={errores.posicion}>
-          <input type="number" min="0" step="1" value={form.posicion} onChange={(e) => handleChange('posicion', e.target.value)} disabled={guardando} />
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={form.posicion}
+            onChange={(e) => handleChange('posicion', e.target.value)}
+            disabled={guardando}
+          />
         </FormField>
       </div>
-      <div style={{ margin: '0.25rem 0 0.75rem 0', fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+      <div
+        style={{
+          margin: '0.25rem 0 0.75rem 0',
+          fontSize: '0.8rem',
+          color: 'var(--text-muted)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.5rem',
+          flexWrap: 'wrap',
+        }}
+      >
         <span>💡 Progresión RPG: +25% de valor por nivel superior.</span>
         {Number(form.nivelObjeto) > (objeto?.nivelObjeto ?? 1) && (
           <button
@@ -153,29 +217,48 @@ function ItemFormBody({
               }
             }}
           >
-            ⚡ Calcular valor para Nivel {form.nivelObjeto} (+{((Number(form.nivelObjeto) - (objeto?.nivelObjeto ?? 1)) * 25)}%)
+            ⚡ Calcular valor para Nivel {form.nivelObjeto} (+
+            {(Number(form.nivelObjeto) - (objeto?.nivelObjeto ?? 1)) * 25}%)
           </button>
         )}
       </div>
 
       <FormField label="Tienda (opcional)">
-        <select value={form.idTienda} onChange={(e) => handleChange('idTienda', e.target.value)} disabled={guardando}>
+        <select
+          value={form.idTienda}
+          onChange={(e) => handleChange('idTienda', e.target.value)}
+          disabled={guardando}
+        >
           <option value="">Sin tienda</option>
           {tiendas.map((tienda) => (
-            <option key={tienda.idTienda} value={tienda.idTienda}>{tienda.nombre}</option>
+            <option key={tienda.idTienda} value={tienda.idTienda}>
+              {tienda.nombre}
+            </option>
           ))}
         </select>
       </FormField>
 
       <div className="form-actions">
-        <button className="btn-primary" type="submit" disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar'}</button>
-        <button className="btn-secondary" type="button" onClick={onCancelar} disabled={guardando}>Cancelar</button>
+        <button className="btn-primary" type="submit" disabled={guardando}>
+          {guardando ? 'Guardando...' : 'Guardar'}
+        </button>
+        <button className="btn-secondary" type="button" onClick={onCancelar} disabled={guardando}>
+          Cancelar
+        </button>
       </div>
     </form>
   );
 }
 
-export function FormField({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
+export function FormField({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="form-group">
       <span>{label}</span>
@@ -184,4 +267,3 @@ export function FormField({ label, error, children }: { label: string; error?: s
     </label>
   );
 }
-

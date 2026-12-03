@@ -73,7 +73,8 @@ export function ClassesPage({ modo }: ClassesPageProps) {
 
   // La vista y la clase en edición se derivan de la ruta, no se guardan en estado.
   const enFormulario = modo !== undefined;
-  const enEdicion = modo === 'editar' ? clases.find((c) => c.idClase === Number(id)) ?? null : null;
+  const enEdicion =
+    modo === 'editar' ? (clases.find((c) => c.idClase === Number(id)) ?? null) : null;
 
   function reload() {
     setCargando(true);
@@ -128,19 +129,41 @@ export function ClassesPage({ modo }: ClassesPageProps) {
   }
 
   const clasesFiltradas = busqueda.trim()
-    ? clases.filter((c) =>
-        c.nombreClase.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()) ||
-        c.descripcionClase.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()),
+    ? clases.filter(
+        (c) =>
+          c.nombreClase.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()) ||
+          c.descripcionClase.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()),
       )
     : clases;
 
-  const claseSeleccionada = seleccionada && clasesFiltradas.some((c) => c.idClase === seleccionada.idClase) ? seleccionada : null;
+  const claseSeleccionada =
+    seleccionada && clasesFiltradas.some((c) => c.idClase === seleccionada.idClase)
+      ? seleccionada
+      : null;
 
   return (
     <section style={{ padding: '0.5rem 0' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <header
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '1.25rem',
+          flexWrap: 'wrap',
+          gap: '1rem',
+        }}
+      >
         <div>
-          <p style={{ fontSize: '0.8rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', margin: 0 }}>
+          <p
+            style={{
+              fontSize: '0.8rem',
+              color: 'var(--accent)',
+              textTransform: 'uppercase',
+              fontWeight: 700,
+              letterSpacing: '0.05em',
+              margin: 0,
+            }}
+          >
             Catálogo del sistema
           </p>
           <h1 style={{ margin: '0.25rem 0 0' }}>Clases de Personaje</h1>
@@ -153,15 +176,46 @@ export function ClassesPage({ modo }: ClassesPageProps) {
       </header>
 
       {mensaje && (
-        <p role="status" style={{ color: 'var(--success-text)', background: 'var(--success-bg)', border: '1px solid var(--success-border)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontWeight: 500 }}>
+        <p
+          role="status"
+          style={{
+            color: 'var(--success-text)',
+            background: 'var(--success-bg)',
+            border: '1px solid var(--success-border)',
+            padding: '0.85rem 1rem',
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: '1rem',
+            fontWeight: 500,
+          }}
+        >
           {mensaje}
         </p>
       )}
       {error && (
-        <div role="alert" style={{ color: 'var(--error-text)', background: 'var(--error-bg)', border: '1px solid var(--error-border)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div
+          role="alert"
+          style={{
+            color: 'var(--error-text)',
+            background: 'var(--error-bg)',
+            border: '1px solid var(--error-border)',
+            padding: '0.85rem 1rem',
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: '1rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
+          }}
+        >
           <span>{error}</span>
           {!enFormulario && (
-            <button type="button" onClick={reload} className="btn-secondary" style={{ marginLeft: '1rem' }}>
+            <button
+              type="button"
+              onClick={reload}
+              className="btn-secondary"
+              style={{ marginLeft: '1rem' }}
+            >
               Reintentar
             </button>
           )}
@@ -188,12 +242,27 @@ export function ClassesPage({ modo }: ClassesPageProps) {
             onGuardar={handleSave}
             onCancelar={() => navigate('/classes')}
           />
-          {guardando && <p role="status" style={{ marginTop: '0.75rem', color: 'var(--text-muted)' }}>Guardando…</p>}
+          {guardando && (
+            <p role="status" style={{ marginTop: '0.75rem', color: 'var(--text-muted)' }}>
+              Guardando…
+            </p>
+          )}
         </div>
       ) : (
         <>
-          <div style={{ marginBottom: '1.25rem', display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <label htmlFor="buscarClase" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div
+            style={{
+              marginBottom: '1.25rem',
+              display: 'flex',
+              gap: '0.75rem',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+            }}
+          >
+            <label
+              htmlFor="buscarClase"
+              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+            >
               <span>Buscar:</span>
               <input
                 id="buscarClase"
@@ -201,7 +270,14 @@ export function ClassesPage({ modo }: ClassesPageProps) {
                 placeholder="Nombre o descripción"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                style={{ padding: '0.55rem 0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', background: 'var(--bg-card-secondary)', color: 'var(--text-h)', width: '260px' }}
+                style={{
+                  padding: '0.55rem 0.85rem',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg-card-secondary)',
+                  color: 'var(--text-h)',
+                  width: '260px',
+                }}
               />
             </label>
             {busqueda && (
@@ -212,8 +288,19 @@ export function ClassesPage({ modo }: ClassesPageProps) {
           </div>
 
           {!cargando && !error && clasesFiltradas.length === 0 && (
-            <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '1rem', background: 'var(--bg-card)', borderRadius: 'var(--radius-md)', border: '1px dashed var(--border)' }}>
-              {busqueda ? 'No hay clases que coincidan con la búsqueda.' : 'No hay clases registradas en el sistema.'}
+            <p
+              style={{
+                color: 'var(--text-muted)',
+                fontStyle: 'italic',
+                padding: '1rem',
+                background: 'var(--bg-card)',
+                borderRadius: 'var(--radius-md)',
+                border: '1px dashed var(--border)',
+              }}
+            >
+              {busqueda
+                ? 'No hay clases que coincidan con la búsqueda.'
+                : 'No hay clases registradas en el sistema.'}
             </p>
           )}
 
@@ -233,18 +320,19 @@ export function ClassesPage({ modo }: ClassesPageProps) {
               role="dialog"
               aria-modal="true"
             >
-              <div
-                className="usuario-modal-content"
-                onClick={(e) => e.stopPropagation()}
-              >
+              <div className="usuario-modal-content" onClick={(e) => e.stopPropagation()}>
                 <ClassDetail
                   clase={claseSeleccionada}
                   onVolver={() => setSeleccionada(null)}
                   onCerrar={() => setSeleccionada(null)}
-                  onEditar={esAnfitrion ? (c) => {
-                    setSeleccionada(null);
-                    navigate(`/classes/${c.idClase}/edit`);
-                  } : undefined}
+                  onEditar={
+                    esAnfitrion
+                      ? (c) => {
+                          setSeleccionada(null);
+                          navigate(`/classes/${c.idClase}/edit`);
+                        }
+                      : undefined
+                  }
                 />
                 <button
                   type="button"
@@ -262,5 +350,3 @@ export function ClassesPage({ modo }: ClassesPageProps) {
     </section>
   );
 }
-
-

@@ -9,8 +9,10 @@ export interface ExtendedPlayer extends Jugador {
 
 export type CreatePlayerData = { idUsuario: number; estado: boolean };
 
-export const createPlayer = (data: CreatePlayerData) => api<ExtendedPlayer>('/jugadores', 'POST', data);
+export const createPlayer = (data: CreatePlayerData) =>
+  api<ExtendedPlayer>('/jugadores', 'POST', data);
 
-export const updatePlayer = (id: number, data: Partial<CreatePlayerData>) => api<ExtendedPlayer>(`/jugadores/${id}`, 'PUT', data);
+export const updatePlayer = (id: number, data: Partial<CreatePlayerData>) =>
+  api<ExtendedPlayer>(`/jugadores/${id}`, 'PUT', data);
 
 export const deletePlayer = (id: number) => api<void>(`/jugadores/${id}`, 'DELETE');

@@ -50,7 +50,7 @@ describe('PlayerController', () => {
           clase: { nombre: 'Guerrero' },
           atributos: { fuerza: 10, destreza: 10, inteligencia: 10, constitucion: 10 },
           personajes: [],
-        } as any
+        } as any,
       ];
       vi.mocked(mockService.getAll!).mockResolvedValue(mockJugadores);
 

@@ -41,7 +41,13 @@ const mocks = vi.hoisted(() => {
   ];
 
   const mockPartidas = [
-    { idPartida: 1, nombre: 'Mina Perdida', estado: 'activa', limiteJugadores: 4, esPrivada: false },
+    {
+      idPartida: 1,
+      nombre: 'Mina Perdida',
+      estado: 'activa',
+      limiteJugadores: 4,
+      esPrivada: false,
+    },
     { idPartida: 2, nombre: 'Torre Arcana', estado: 'activa', limiteJugadores: 2, esPrivada: true },
   ];
 
@@ -69,12 +75,14 @@ vi.mock('../../services/class.service', () => ({
 
 vi.mock('../../services/character.service', () => ({
   getCharacters: vi.fn().mockImplementation(() => Promise.resolve(mocks.mockPersonajes)),
-  createCharacter: vi.fn().mockImplementation((data) =>
-    Promise.resolve({ idPersonaje: 3, ...data, nivel: 1, xp: 0, dinero: 100 }),
-  ),
-  updateCharacter: vi.fn().mockImplementation((id, data) =>
-    Promise.resolve({ idPersonaje: id, ...data }),
-  ),
+  createCharacter: vi
+    .fn()
+    .mockImplementation((data) =>
+      Promise.resolve({ idPersonaje: 3, ...data, nivel: 1, xp: 0, dinero: 100 }),
+    ),
+  updateCharacter: vi
+    .fn()
+    .mockImplementation((id, data) => Promise.resolve({ idPersonaje: id, ...data })),
   deleteCharacter: vi.fn().mockResolvedValue(undefined),
 }));
 

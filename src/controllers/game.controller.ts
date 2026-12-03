@@ -14,7 +14,7 @@ export class GameController {
   async getSessionDetail(req: Request, res: Response): Promise<void> {
     const detalle = await this.service.getSessionDetail(
       routeId(req.params.game),
-      routeId(req.params.number)
+      routeId(req.params.number),
     );
     res.json(detalle);
   }
@@ -32,7 +32,7 @@ export class GameController {
         idPartida: routeId(req.params.game),
         numSesion: routeId(req.params.number),
       },
-      true
+      true,
     );
     res.json(actualizada);
   }
@@ -41,7 +41,7 @@ export class GameController {
     await this.service.deleteSession(
       req.identity!.idUsuario,
       routeId(req.params.game),
-      routeId(req.params.number)
+      routeId(req.params.number),
     );
     res.sendStatus(204);
   }
@@ -51,7 +51,7 @@ export class GameController {
       req.identity!.idUsuario,
       routeId(req.params.game),
       routeId(req.params.number),
-      req.body
+      req.body,
     );
     res.json(resultado);
   }
@@ -60,7 +60,7 @@ export class GameController {
     const resultado = await this.service.finish(
       req.identity!.idUsuario,
       routeId(req.params.game),
-      routeId(req.params.number)
+      routeId(req.params.number),
     );
     res.json(resultado);
   }
@@ -70,7 +70,7 @@ export class GameController {
       req.identity!.idUsuario,
       routeId(req.params.game),
       routeId(req.params.number),
-      req.body
+      req.body,
     );
     res.json(resultado);
   }
@@ -84,7 +84,7 @@ export class GameController {
     const mision = await this.service.getMissionDetail(
       routeId(req.params.game),
       routeId(req.params.number),
-      routeId(req.params.mission)
+      routeId(req.params.mission),
     );
     res.json(mision);
   }
@@ -103,7 +103,7 @@ export class GameController {
         numSesion: routeId(req.params.number),
         numMision: routeId(req.params.mission),
       },
-      true
+      true,
     );
     res.json(actualizada);
   }
@@ -113,7 +113,7 @@ export class GameController {
       req.identity!.idUsuario,
       routeId(req.params.game),
       routeId(req.params.number),
-      routeId(req.params.mission)
+      routeId(req.params.mission),
     );
     res.sendStatus(204);
   }
@@ -123,7 +123,7 @@ export class GameController {
       req.identity!.idUsuario,
       routeId(req.params.game),
       routeId(req.params.number),
-      routeId(req.params.mission)
+      routeId(req.params.mission),
     );
     res.json(resultado);
   }
@@ -137,7 +137,7 @@ export class GameController {
     const detalle = await this.service.getInventoryDetail(
       req.identity!.idUsuario,
       routeId(req.params.character),
-      routeId(req.params.number)
+      routeId(req.params.number),
     );
     res.json(detalle);
   }
@@ -155,7 +155,7 @@ export class GameController {
         idPersonaje: routeId(req.params.character),
         numInventario: routeId(req.params.number),
       },
-      true
+      true,
     );
     res.json(actualizado);
   }
@@ -164,7 +164,7 @@ export class GameController {
     await this.service.deleteInventory(
       req.identity!.idUsuario,
       routeId(req.params.character),
-      routeId(req.params.number)
+      routeId(req.params.number),
     );
     res.sendStatus(204);
   }
@@ -174,7 +174,7 @@ export class GameController {
       req.identity!.idUsuario,
       routeId(req.params.character),
       routeId(req.params.number),
-      req.body
+      req.body,
     );
     res.json(resultado);
   }
@@ -183,7 +183,7 @@ export class GameController {
     const resultado = await this.service.sell(
       req.identity!.idUsuario,
       routeId(req.params.id),
-      req.body
+      req.body,
     );
     res.json(resultado);
   }
@@ -191,7 +191,7 @@ export class GameController {
   async getSuggestedItems(req: Request, res: Response): Promise<void> {
     const items = await this.service.getSuggestedItems(
       req.identity!.idUsuario,
-      routeId(req.params.character)
+      routeId(req.params.character),
     );
     res.json(items);
   }

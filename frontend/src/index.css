@@ -14,7 +14,7 @@
   --border-subtle: #1f1f23;
   --border-focus: #a855f7;
   --code-bg: #1e1e24;
-  
+
   --text: #e4e4e7;
   --text-h: #fafafa;
   --text-muted: #a1a1aa;
@@ -278,7 +278,9 @@
    Base Elements Reset & Typography
    ========================================================================== */
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -293,7 +295,9 @@ body {
   background-color: var(--bg);
   color: var(--text);
   font-family: var(--sans);
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
 
 #root {
@@ -302,7 +306,12 @@ body {
   flex-direction: column;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--heading);
   font-weight: 700;
   color: var(--text-h);
@@ -468,7 +477,9 @@ button,
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1), transform 0.1s ease-out;
+  transition:
+    all 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.1s ease-out;
   user-select: none;
   text-decoration: none;
   background-color: var(--bg-card-secondary);
@@ -502,7 +513,9 @@ button:disabled,
   color: #ffffff !important;
   font-weight: 700;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .btn-primary:hover:not(:disabled),
@@ -520,7 +533,9 @@ button:disabled,
   color: #ffffff !important;
   font-weight: 700;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .btn-emerald:hover:not(:disabled),
@@ -584,7 +599,9 @@ button:disabled,
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-lg);
   padding: 1.75rem;
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 4px 20px -2px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -594,13 +611,17 @@ button:disabled,
 
 .bento-card:hover {
   border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 12px 32px -4px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 [data-theme='light'] .bento-card {
   background-color: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 1);
+  box-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 [data-theme='light'] .bento-card:hover {
@@ -608,11 +629,21 @@ button:disabled,
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
 }
 
-.bento-col-12 { grid-column: span 12; }
-.bento-col-8 { grid-column: span 8; }
-.bento-col-6 { grid-column: span 6; }
-.bento-col-4 { grid-column: span 4; }
-.bento-col-3 { grid-column: span 3; }
+.bento-col-12 {
+  grid-column: span 12;
+}
+.bento-col-8 {
+  grid-column: span 8;
+}
+.bento-col-6 {
+  grid-column: span 6;
+}
+.bento-col-4 {
+  grid-column: span 4;
+}
+.bento-col-3 {
+  grid-column: span 3;
+}
 
 @media (max-width: 900px) {
   .bento-col-8,
@@ -972,9 +1003,15 @@ button:disabled,
   white-space: nowrap;
 }
 
-.monto-oro { color: var(--success-text); }
-.monto-xp { color: var(--accent-text); }
-.monto-separador { color: var(--text-muted); }
+.monto-oro {
+  color: var(--success-text);
+}
+.monto-xp {
+  color: var(--accent-text);
+}
+.monto-separador {
+  color: var(--text-muted);
+}
 
 .reparto-lista {
   list-style: none;

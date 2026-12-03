@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { createUserSchema, crearUsuarioSchema, updateUserSchema, actualizarUsuarioSchema } from '../schemas/user.schema';
+import {
+  createUserSchema,
+  crearUsuarioSchema,
+  updateUserSchema,
+  actualizarUsuarioSchema,
+} from '../schemas/user.schema';
 
 describe('Zod Validation Schemas - Usuario', () => {
   describe('crearUsuarioSchema', () => {
@@ -49,7 +54,9 @@ describe('Zod Validation Schemas - Usuario', () => {
       const resultado = actualizarUsuarioSchema.safeParse(vacio);
       expect(resultado.success).toBe(false);
       if (!resultado.success) {
-        expect(resultado.error.issues[0].message).toBe('Debe enviar al menos un campo para actualizar');
+        expect(resultado.error.issues[0].message).toBe(
+          'Debe enviar al menos un campo para actualizar',
+        );
       }
     });
 

@@ -44,28 +44,19 @@ export function UserList({
   onEliminar,
   cargando = false,
 }: UserListProps) {
-  function handleKeyDownSelect(
-    event: KeyboardEvent<HTMLDivElement>,
-    usuario: Usuario,
-  ) {
+  function handleKeyDownSelect(event: KeyboardEvent<HTMLDivElement>, usuario: Usuario) {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       onSeleccionar?.(usuario);
     }
   }
 
-  function handleEditUser(
-    event: MouseEvent<HTMLButtonElement>,
-    usuario: Usuario,
-  ) {
+  function handleEditUser(event: MouseEvent<HTMLButtonElement>, usuario: Usuario) {
     event.stopPropagation();
     onEditar?.(usuario);
   }
 
-  function handleDeleteUser(
-    event: MouseEvent<HTMLButtonElement>,
-    idUsuario: number,
-  ) {
+  function handleDeleteUser(event: MouseEvent<HTMLButtonElement>, idUsuario: number) {
     event.stopPropagation();
     onEliminar?.(idUsuario);
   }
@@ -99,24 +90,17 @@ export function UserList({
 
       <div className="usuario-grid">
         {usuarios.map((usuario) => {
-          const esSeleccionado =
-            usuarioSeleccionadoId === usuario.idUsuario;
+          const esSeleccionado = usuarioSeleccionadoId === usuario.idUsuario;
 
           return (
             <div
               key={usuario.idUsuario}
-              className={`usuario-card ${
-                esSeleccionado ? 'seleccionado' : ''
-              }`}
+              className={`usuario-card ${esSeleccionado ? 'seleccionado' : ''}`}
               onClick={() => onSeleccionar?.(usuario)}
-              onKeyDown={(event) =>
-                handleKeyDownSelect(event, usuario)
-              }
+              onKeyDown={(event) => handleKeyDownSelect(event, usuario)}
               role={onSeleccionar ? 'button' : undefined}
               tabIndex={onSeleccionar ? 0 : undefined}
-              aria-pressed={
-                onSeleccionar ? esSeleccionado : undefined
-              }
+              aria-pressed={onSeleccionar ? esSeleccionado : undefined}
             >
               <UserAvatar imagen={usuario.imagen} nickname={usuario.nickname} />
 
@@ -129,12 +113,7 @@ export function UserList({
               {(onEditar || onEliminar) && (
                 <div className="usuario-acciones">
                   {onEditar && (
-                    <button
-                      type="button"
-                      onClick={(event) =>
-                        handleEditUser(event, usuario)
-                      }
-                    >
+                    <button type="button" onClick={(event) => handleEditUser(event, usuario)}>
                       Editar
                     </button>
                   )}
@@ -143,12 +122,7 @@ export function UserList({
                     <button
                       type="button"
                       className="boton-eliminar"
-                      onClick={(event) =>
-                        handleDeleteUser(
-                          event,
-                          usuario.idUsuario,
-                        )
-                      }
+                      onClick={(event) => handleDeleteUser(event, usuario.idUsuario)}
                     >
                       Eliminar
                     </button>
@@ -162,4 +136,3 @@ export function UserList({
     </section>
   );
 }
-

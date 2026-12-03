@@ -26,21 +26,22 @@ export function PurchaseItemForm({
   const [error, setError] = useState<string | null>(null);
   const [errorAvisoModal, setErrorAvisoModal] = useState<string | null>(null);
 
-  const personajeSeleccionado = personajes.find(p => p.idPersonaje === idPersonaje);
+  const personajeSeleccionado = personajes.find((p) => p.idPersonaje === idPersonaje);
   const saldoActual = personajeSeleccionado ? personajeSeleccionado.dinero : 0;
   const saldoRestante = saldoActual - objeto.valor;
   const saldoInsuficiente = saldoActual < objeto.valor;
   const nivelInsuficiente = Boolean(
-    personajeSeleccionado && personajeSeleccionado.nivel < objeto.nivelObjeto
+    personajeSeleccionado && personajeSeleccionado.nivel < objeto.nivelObjeto,
   );
 
-  const disponibles = inventarios?.filter(i => i.idPersonaje === idPersonaje);
-  const elegido = disponibles?.find(i => i.numInventario === numInventario);
+  const disponibles = inventarios?.filter((i) => i.idPersonaje === idPersonaje);
+  const elegido = disponibles?.find((i) => i.numInventario === numInventario);
 
   async function handleSubmit(evento: React.FormEvent): Promise<void> {
     evento.preventDefault();
     setError(null);
-    if (!idPersonaje || numInventario < 1 || posicion < 0 || saldoInsuficiente || nivelInsuficiente) return;
+    if (!idPersonaje || numInventario < 1 || posicion < 0 || saldoInsuficiente || nivelInsuficiente)
+      return;
 
     setComprando(true);
     try {
@@ -58,7 +59,10 @@ export function PurchaseItemForm({
     <form className="compra-formulario" onSubmit={(evento) => void handleSubmit(evento)}>
       <h3>Comprar {objeto.nombre}</h3>
       <p className="compra-precio compra-precio-display">
-        Precio del objeto: <strong><CoinIcon size={14} /> ${objeto.valor}</strong>
+        Precio del objeto:{' '}
+        <strong>
+          <CoinIcon size={14} /> ${objeto.valor}
+        </strong>
       </p>
 
       {error && (
@@ -68,12 +72,25 @@ export function PurchaseItemForm({
       )}
 
       {personajes.length === 0 ? (
-        <p className="detalle-error" role="alert">No hay personajes disponibles para realizar la compra.</p>
+        <p className="detalle-error" role="alert">
+          No hay personajes disponibles para realizar la compra.
+        </p>
       ) : (
         <>
           <label>
             Personaje
-            <select value={idPersonaje} onChange={(e) => { const id = Number(e.target.value); setIdPersonaje(id); setNumInventario(inventarios?.find(i => i.idPersonaje === id)?.numInventario ?? 1); setPosicion(0); }} disabled={comprando}>
+            <select
+              value={idPersonaje}
+              onChange={(e) => {
+                const id = Number(e.target.value);
+                setIdPersonaje(id);
+                setNumInventario(
+                  inventarios?.find((i) => i.idPersonaje === id)?.numInventario ?? 1,
+                );
+                setPosicion(0);
+              }}
+              disabled={comprando}
+            >
               {personajes.map((personaje) => (
                 <option key={personaje.idPersonaje} value={personaje.idPersonaje}>
                   {personaje.nombreFicticio} — Saldo: ${personaje.dinero}
@@ -82,12 +99,20 @@ export function PurchaseItemForm({
             </select>
           </label>
 
-          <div className={`saldo-resumen ${saldoInsuficiente ? 'saldo-insuficiente' : 'saldo-suficiente'}`}>
+          <div
+            className={`saldo-resumen ${saldoInsuficiente ? 'saldo-insuficiente' : 'saldo-suficiente'}`}
+          >
             <p className="saldo-linea">
-              Saldo actual: <strong><CoinIcon size={14} />${saldoActual}</strong>
+              Saldo actual:{' '}
+              <strong>
+                <CoinIcon size={14} />${saldoActual}
+              </strong>
             </p>
             <p className={`saldo-linea ${saldoInsuficiente ? 'saldo-error' : 'saldo-ok'}`}>
-              Saldo después de la compra: <strong><CoinIcon size={14} />${saldoRestante}</strong>
+              Saldo después de la compra:{' '}
+              <strong>
+                <CoinIcon size={14} />${saldoRestante}
+              </strong>
             </p>
             {saldoInsuficiente && (
               <p role="alert" className="saldo-alerta">
@@ -96,30 +121,75 @@ export function PurchaseItemForm({
             )}
             {nivelInsuficiente && (
               <p role="alert" className="saldo-alerta">
-                Nivel insuficiente: tu personaje es nivel {personajeSeleccionado?.nivel} y el objeto requiere nivel {objeto.nivelObjeto}.
+                Nivel insuficiente: tu personaje es nivel {personajeSeleccionado?.nivel} y el objeto
+                requiere nivel {objeto.nivelObjeto}.
               </p>
             )}
           </div>
 
           <label>
             Número de inventario
-            {disponibles ? <select required value={elegido ? numInventario : ''} onChange={e => { setNumInventario(Number(e.target.value)); setPosicion(0); }}><option value="">Elegir inventario</option>{disponibles.map(i => <option key={i.numInventario} value={i.numInventario}>Inventario #{i.numInventario} ({i.cantidadEspacio} espacios)</option>)}</select> : <input type="number" min="1" step="1" value={numInventario} onChange={(e) => setNumInventario(Number(e.target.value))} disabled={comprando} />}
+            {disponibles ? (
+              <select
+                required
+                value={elegido ? numInventario : ''}
+                onChange={(e) => {
+                  setNumInventario(Number(e.target.value));
+                  setPosicion(0);
+                }}
+              >
+                <option value="">Elegir inventario</option>
+                {disponibles.map((i) => (
+                  <option key={i.numInventario} value={i.numInventario}>
+                    Inventario #{i.numInventario} ({i.cantidadEspacio} espacios)
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={numInventario}
+                onChange={(e) => setNumInventario(Number(e.target.value))}
+                disabled={comprando}
+              />
+            )}
           </label>
           <label>
             Posición en el inventario
-            <input type="number" min="0" max={elegido ? elegido.cantidadEspacio - 1 : undefined} step="1" value={posicion} onChange={(e) => setPosicion(Number(e.target.value))} disabled={comprando} />
+            <input
+              type="number"
+              min="0"
+              max={elegido ? elegido.cantidadEspacio - 1 : undefined}
+              step="1"
+              value={posicion}
+              onChange={(e) => setPosicion(Number(e.target.value))}
+              disabled={comprando}
+            />
           </label>
         </>
       )}
 
       <div className="compra-acciones">
-        <button className="btn-comprar" type="submit" disabled={comprando || personajes.length === 0 || saldoInsuficiente || nivelInsuficiente || (disponibles !== undefined && !elegido)}>
+        <button
+          className="btn-comprar"
+          type="submit"
+          disabled={
+            comprando ||
+            personajes.length === 0 ||
+            saldoInsuficiente ||
+            nivelInsuficiente ||
+            (disponibles !== undefined && !elegido)
+          }
+        >
           {comprando ? 'Comprando...' : 'Confirmar compra'}
         </button>
-        <button type="button" onClick={onCancelar} disabled={comprando}>Cancelar</button>
+        <button type="button" onClick={onCancelar} disabled={comprando}>
+          Cancelar
+        </button>
       </div>
       <NoticeModal mensaje={errorAvisoModal} onClose={() => setErrorAvisoModal(null)} />
     </form>
   );
 }
-

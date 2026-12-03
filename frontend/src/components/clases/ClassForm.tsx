@@ -23,14 +23,13 @@ export interface ClassFormProps {
   onCancelar: () => void;
 }
 
-export function ClassForm({
-  claseInicial,
-  onGuardar,
-  onCancelar,
-}: ClassFormProps) {
+export function ClassForm({ claseInicial, onGuardar, onCancelar }: ClassFormProps) {
   const [nombreClase, setNombreClase] = useState(claseInicial?.nombreClase ?? '');
   const [descripcionClase, setDescripcionClase] = useState(claseInicial?.descripcionClase ?? '');
-  const [fieldErrors, setFieldErrors] = useState<{ nombreClase?: string; descripcionClase?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<{
+    nombreClase?: string;
+    descripcionClase?: string;
+  }>({});
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -88,7 +87,9 @@ export function ClassForm({
             }}
             disabled={guardando}
           />
-          {fieldErrors.nombreClase && <span className="campo-error">{fieldErrors.nombreClase}</span>}
+          {fieldErrors.nombreClase && (
+            <span className="campo-error">{fieldErrors.nombreClase}</span>
+          )}
         </div>
 
         <div className="form-group">
@@ -104,7 +105,9 @@ export function ClassForm({
             }}
             disabled={guardando}
           />
-          {fieldErrors.descripcionClase && <span className="campo-error">{fieldErrors.descripcionClase}</span>}
+          {fieldErrors.descripcionClase && (
+            <span className="campo-error">{fieldErrors.descripcionClase}</span>
+          )}
         </div>
 
         <div className="clase-acciones">
@@ -119,4 +122,3 @@ export function ClassForm({
     </div>
   );
 }
-

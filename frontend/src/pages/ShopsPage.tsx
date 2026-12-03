@@ -32,10 +32,7 @@ import {
   type UpdateShopData,
   type CreateShopData,
 } from '../services/shop.service';
-import {
-  getItems,
-  type ItemPublic,
-} from '../services/item.service';
+import { getItems, type ItemPublic } from '../services/item.service';
 
 function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Error inesperado';
@@ -47,7 +44,16 @@ const tiendaSchema = z.object({
 });
 type ErroresTienda = Partial<Record<keyof z.infer<typeof tiendaSchema>, string>>;
 
-const TIPOS_TIENDA = ['General', 'Armas', 'Armaduras', 'Magia', 'Alquimia', 'Pociones', 'Reliquias', 'Otro'];
+const TIPOS_TIENDA = [
+  'General',
+  'Armas',
+  'Armaduras',
+  'Magia',
+  'Alquimia',
+  'Pociones',
+  'Reliquias',
+  'Otro',
+];
 
 export function ShopsPage() {
   const { usuarioLogueado, rolDe } = useUser();
@@ -91,7 +97,7 @@ export function ShopsPage() {
   function cargar() {
     setCargando(true);
     setError(null);
-    setRevision(value => value + 1);
+    setRevision((value) => value + 1);
   }
 
   useEffect(() => {
@@ -112,9 +118,15 @@ export function ShopsPage() {
           setObjetos(objs);
         }
       })
-      .catch((e) => { if (activo) setError(getErrorMessage(e)); })
-      .finally(() => { if (activo) setCargando(false); });
-    return () => { activo = false; };
+      .catch((e) => {
+        if (activo) setError(getErrorMessage(e));
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+    return () => {
+      activo = false;
+    };
   }, [revision]);
 
   // Personajes del usuario logueado
@@ -180,7 +192,9 @@ export function ShopsPage() {
 
       if (enEdicion) {
         const actualizada = await updateShop(enEdicion.idTienda, data as UpdateShopData);
-        setTiendas((prev) => prev.map((t) => t.idTienda === actualizada.idTienda ? actualizada : t));
+        setTiendas((prev) =>
+          prev.map((t) => (t.idTienda === actualizada.idTienda ? actualizada : t)),
+        );
         setSeleccionada(actualizada);
         setMensaje('Tienda actualizada correctamente.');
       } else {
@@ -218,11 +232,13 @@ export function ShopsPage() {
   const tiposTienda = [...new Set(tiendas.map((t) => t.claseTienda))].filter(Boolean).sort();
 
   const tiendasFiltradas = tiendas.filter((t) => {
-    const coincideTexto = !busqueda.trim() ||
+    const coincideTexto =
+      !busqueda.trim() ||
       t.nombre.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()) ||
       t.claseTienda.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase());
     const coincideTipo = !filtroTipo || t.claseTienda === filtroTipo;
-    const coincidePartida = !filtroPartida ||
+    const coincidePartida =
+      !filtroPartida ||
       t.idPartida === undefined ||
       t.idPartida === null ||
       String(t.idPartida) === String(filtroPartida);
@@ -257,9 +273,27 @@ export function ShopsPage() {
 
   return (
     <section style={{ padding: '0.5rem 0' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <header
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '1.25rem',
+          flexWrap: 'wrap',
+          gap: '1rem',
+        }}
+      >
         <div>
-          <p style={{ fontSize: '0.8rem', color: 'var(--accent)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', margin: 0 }}>
+          <p
+            style={{
+              fontSize: '0.8rem',
+              color: 'var(--accent)',
+              textTransform: 'uppercase',
+              fontWeight: 700,
+              letterSpacing: '0.05em',
+              margin: 0,
+            }}
+          >
             Comercio del sistema
           </p>
           <h1 style={{ margin: '0.25rem 0 0' }}>Tiendas</h1>
@@ -272,26 +306,82 @@ export function ShopsPage() {
       </header>
 
       {mensaje && (
-        <p role="status" style={{ color: 'var(--success-text)', background: 'var(--success-bg)', border: '1px solid var(--success-border)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontWeight: 500 }}>
+        <p
+          role="status"
+          style={{
+            color: 'var(--success-text)',
+            background: 'var(--success-bg)',
+            border: '1px solid var(--success-border)',
+            padding: '0.85rem 1rem',
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: '1rem',
+            fontWeight: 500,
+          }}
+        >
           {mensaje}
         </p>
       )}
       {error && (
-        <div role="alert" style={{ color: 'var(--error-text)', background: 'var(--error-bg)', border: '1px solid var(--error-border)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div
+          role="alert"
+          style={{
+            color: 'var(--error-text)',
+            background: 'var(--error-bg)',
+            border: '1px solid var(--error-border)',
+            padding: '0.85rem 1rem',
+            borderRadius: 'var(--radius-sm)',
+            marginBottom: '1rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '0.5rem',
+          }}
+        >
           <span>{error}</span>
-          <button type="button" onClick={cargar} className="btn-secondary">Reintentar</button>
+          <button type="button" onClick={cargar} className="btn-secondary">
+            Reintentar
+          </button>
         </div>
       )}
 
       {mostrarFormulario && (
-        <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border)', padding: '1.75rem', borderRadius: 'var(--radius-md)', maxWidth: '560px', width: '100%', boxSizing: 'border-box', marginBottom: '1.5rem', boxShadow: 'var(--shadow-lg)' }}>
+        <div
+          style={{
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border)',
+            padding: '1.75rem',
+            borderRadius: 'var(--radius-md)',
+            maxWidth: '560px',
+            width: '100%',
+            boxSizing: 'border-box',
+            marginBottom: '1.5rem',
+            boxShadow: 'var(--shadow-lg)',
+          }}
+        >
           <h2 style={{ marginTop: 0 }}>{enEdicion ? 'Editar Tienda' : 'Nueva Tienda'}</h2>
           {errorForm && (
-            <p role="alert" style={{ color: 'var(--error-text)', background: 'var(--error-bg)', border: '1px solid var(--error-border)', padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-sm)' }}>
+            <p
+              role="alert"
+              style={{
+                color: 'var(--error-text)',
+                background: 'var(--error-bg)',
+                border: '1px solid var(--error-border)',
+                padding: '0.65rem 0.85rem',
+                borderRadius: 'var(--radius-sm)',
+              }}
+            >
               {errorForm}
             </p>
           )}
-          <form onSubmit={(e) => { e.preventDefault(); void handleGuardar(e); }} noValidate style={{ display: 'grid', gap: '1rem' }}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleGuardar(e);
+            }}
+            noValidate
+            style={{ display: 'grid', gap: '1rem' }}
+          >
             <label>
               Nombre de la tienda *
               <input
@@ -321,10 +411,14 @@ export function ShopsPage() {
                 style={{ display: 'block', width: '100%', marginTop: '0.35rem' }}
               >
                 {TIPOS_TIENDA.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
                 ))}
               </select>
-              {erroresCampo.claseTienda && <span className="campo-error">{erroresCampo.claseTienda}</span>}
+              {erroresCampo.claseTienda && (
+                <span className="campo-error">{erroresCampo.claseTienda}</span>
+              )}
             </label>
             <label>
               Partida asignada (opcional)
@@ -335,11 +429,13 @@ export function ShopsPage() {
                 style={{ display: 'block', width: '100%', marginTop: '0.35rem' }}
               >
                 <option value="">Sin partida específica</option>
-                {partidas.filter((p) => Number(p.idUsuarioAnfitrion) === Number(userId)).map((p) => (
-                  <option key={p.idPartida} value={p.idPartida}>
-                    {p.nombre} (#{p.idPartida})
-                  </option>
-                ))}
+                {partidas
+                  .filter((p) => Number(p.idUsuarioAnfitrion) === Number(userId))
+                  .map((p) => (
+                    <option key={p.idPartida} value={p.idPartida}>
+                      {p.nombre} (#{p.idPartida})
+                    </option>
+                  ))}
               </select>
             </label>
             <label>
@@ -352,7 +448,9 @@ export function ShopsPage() {
               >
                 <option value="">Sin restricción de clase</option>
                 {clases.map((c) => (
-                  <option key={String(c.idClase)} value={c.idClase}>{c.nombreClase}</option>
+                  <option key={String(c.idClase)} value={c.idClase}>
+                    {c.nombreClase}
+                  </option>
                 ))}
               </select>
             </label>
@@ -364,7 +462,11 @@ export function ShopsPage() {
                 type="button"
                 className="btn-secondary"
                 disabled={guardando}
-                onClick={() => { setMostrarFormulario(false); setEnEdicion(null); setErrorForm(null); }}
+                onClick={() => {
+                  setMostrarFormulario(false);
+                  setEnEdicion(null);
+                  setErrorForm(null);
+                }}
               >
                 Cancelar
               </button>
@@ -374,8 +476,26 @@ export function ShopsPage() {
       )}
 
       {/* Filtros */}
-      <div className="tienda-filtros" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
-        <label htmlFor="filtro-buscar-tienda" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontWeight: 600 }}>
+      <div
+        className="tienda-filtros"
+        style={{
+          display: 'flex',
+          gap: '0.75rem',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          marginBottom: '1.25rem',
+        }}
+      >
+        <label
+          htmlFor="filtro-buscar-tienda"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+          }}
+        >
           <span>Buscar:</span>
         </label>
         <input
@@ -385,9 +505,28 @@ export function ShopsPage() {
           placeholder="Nombre o tipo"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          style={{ padding: '0.45rem 0.75rem', fontSize: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', background: 'var(--bg-card-secondary)', color: 'var(--text-h)', width: '180px', maxWidth: '100%', boxSizing: 'border-box' }}
+          style={{
+            padding: '0.45rem 0.75rem',
+            fontSize: '0.85rem',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--border)',
+            background: 'var(--bg-card-secondary)',
+            color: 'var(--text-h)',
+            width: '180px',
+            maxWidth: '100%',
+            boxSizing: 'border-box',
+          }}
         />
-        <label htmlFor="filtro-tipo-tienda" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontWeight: 600 }}>
+        <label
+          htmlFor="filtro-tipo-tienda"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+          }}
+        >
           <span>Tipo:</span>
         </label>
         <select
@@ -395,16 +534,36 @@ export function ShopsPage() {
           aria-label="Filtrar por tipo"
           value={filtroTipo}
           onChange={(e) => setFiltroTipo(e.target.value)}
-          style={{ padding: '0.45rem 0.75rem', fontSize: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', background: 'var(--bg-card-secondary)', color: 'var(--text-h)', maxWidth: '100%', boxSizing: 'border-box' }}
+          style={{
+            padding: '0.45rem 0.75rem',
+            fontSize: '0.85rem',
+            borderRadius: 'var(--radius-sm)',
+            border: '1px solid var(--border)',
+            background: 'var(--bg-card-secondary)',
+            color: 'var(--text-h)',
+            maxWidth: '100%',
+            boxSizing: 'border-box',
+          }}
         >
           <option value="">Todos los tipos</option>
           {tiposTienda.map((t) => (
-            <option key={t} value={t}>{t}</option>
+            <option key={t} value={t}>
+              {t}
+            </option>
           ))}
         </select>
         {partidas.length > 0 && (
           <>
-            <label htmlFor="filtro-partida-tienda" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontWeight: 600 }}>
+            <label
+              htmlFor="filtro-partida-tienda"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+              }}
+            >
               <span>Partida:</span>
             </label>
             <select
@@ -412,7 +571,16 @@ export function ShopsPage() {
               aria-label="Filtrar por partida"
               value={filtroPartida}
               onChange={(e) => setFiltroPartida(e.target.value)}
-              style={{ padding: '0.45rem 0.75rem', fontSize: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', background: 'var(--bg-card-secondary)', color: 'var(--text-h)', maxWidth: '100%', boxSizing: 'border-box' }}
+              style={{
+                padding: '0.45rem 0.75rem',
+                fontSize: '0.85rem',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border)',
+                background: 'var(--bg-card-secondary)',
+                color: 'var(--text-h)',
+                maxWidth: '100%',
+                boxSizing: 'border-box',
+              }}
             >
               <option value="">Todas las partidas</option>
               {(partidasDelUsuario.length > 0 ? partidasDelUsuario : partidas).map((p) => (
@@ -424,7 +592,16 @@ export function ShopsPage() {
           </>
         )}
         {(busqueda || filtroTipo || filtroPartida) && (
-          <button type="button" className="btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem' }} onClick={() => { setBusqueda(''); setFiltroTipo(''); setFiltroPartida(''); }}>
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem' }}
+            onClick={() => {
+              setBusqueda('');
+              setFiltroTipo('');
+              setFiltroPartida('');
+            }}
+          >
             Quitar filtros
           </button>
         )}
@@ -433,7 +610,16 @@ export function ShopsPage() {
       {cargando && <Loading message="Cargando tiendas..." />}
 
       {!cargando && !error && tiendasFiltradas.length === 0 && (
-        <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '1rem', background: 'var(--bg-card)', borderRadius: 'var(--radius-md)', border: '1px dashed var(--border)' }}>
+        <p
+          style={{
+            color: 'var(--text-muted)',
+            fontStyle: 'italic',
+            padding: '1rem',
+            background: 'var(--bg-card)',
+            borderRadius: 'var(--radius-md)',
+            border: '1px dashed var(--border)',
+          }}
+        >
           {busqueda || filtroTipo || filtroPartida
             ? 'No hay tiendas que coincidan con los filtros.'
             : 'No hay tiendas registradas en el sistema.'}
@@ -459,7 +645,8 @@ export function ShopsPage() {
                 <tr
                   key={String(t.idTienda)}
                   style={{
-                    background: seleccionada?.idTienda === t.idTienda ? 'var(--accent-bg)' : undefined,
+                    background:
+                      seleccionada?.idTienda === t.idTienda ? 'var(--accent-bg)' : undefined,
                     cursor: 'pointer',
                   }}
                   onClick={() => setSeleccionada(t)}
@@ -467,9 +654,7 @@ export function ShopsPage() {
                   <td style={{ color: 'var(--text-muted)' }}>#{t.idTienda}</td>
                   <td style={{ fontWeight: 600, color: 'var(--text-h)' }}>{t.nombre}</td>
                   <td>
-                    <span className="badge badge-info">
-                      {t.claseTienda}
-                    </span>
+                    <span className="badge badge-info">{t.claseTienda}</span>
                   </td>
                   <td style={{ color: 'var(--text)' }}>
                     {t.idPartida ? nombrePartida(t.idPartida) : 'Global'}
@@ -479,7 +664,10 @@ export function ShopsPage() {
                     <button
                       type="button"
                       className="btn-secondary"
-                      onClick={(e) => { e.stopPropagation(); setSeleccionada(t); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSeleccionada(t);
+                      }}
                       style={{ marginRight: '0.5rem' }}
                     >
                       Ver catálogo
@@ -490,14 +678,20 @@ export function ShopsPage() {
                           type="button"
                           className="btn-secondary"
                           style={{ marginRight: '0.5rem' }}
-                          onClick={(e) => { e.stopPropagation(); abrirFormularioEditar(t); }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            abrirFormularioEditar(t);
+                          }}
                         >
                           Editar
                         </button>
                         <button
                           type="button"
                           className="btn-danger"
-                          onClick={(e) => { e.stopPropagation(); setTiendaAEliminar(t.idTienda); }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTiendaAEliminar(t.idTienda);
+                          }}
                         >
                           Eliminar
                         </button>
@@ -513,17 +707,63 @@ export function ShopsPage() {
 
       {/* Panel de detalle y Catálogo de objetos de la tienda */}
       {seleccionada && (
-        <aside style={{ marginTop: '1.5rem', padding: '1.5rem', background: 'var(--bg-card)', borderRadius: 'var(--radius-md)', width: '100%', boxSizing: 'border-box', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <h3 style={{ marginTop: 0 }}>Tienda #{seleccionada.idTienda}: {seleccionada.nombre}</h3>
-            <button type="button" className="btn-secondary" onClick={() => setSeleccionada(null)} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+        <aside
+          style={{
+            marginTop: '1.5rem',
+            padding: '1.5rem',
+            background: 'var(--bg-card)',
+            borderRadius: 'var(--radius-md)',
+            width: '100%',
+            boxSizing: 'border-box',
+            border: '1px solid var(--border)',
+            boxShadow: 'var(--shadow-lg)',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '0.5rem',
+            }}
+          >
+            <h3 style={{ marginTop: 0 }}>
+              Tienda #{seleccionada.idTienda}: {seleccionada.nombre}
+            </h3>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setSeleccionada(null)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}
+            >
               <CloseIcon size={14} /> Cerrar
             </button>
           </div>
-          <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', margin: '1rem 0' }}>
-            <div><dt style={{ fontWeight: 600, color: 'var(--text-h)' }}>Tipo de tienda</dt><dd style={{ margin: 0, color: 'var(--text)' }}>{seleccionada.claseTienda}</dd></div>
-            <div><dt style={{ fontWeight: 600, color: 'var(--text-h)' }}>Partida</dt><dd style={{ margin: 0, color: 'var(--text)' }}>{nombrePartida(seleccionada.idPartida)}</dd></div>
-            <div><dt style={{ fontWeight: 600, color: 'var(--text-h)' }}>Clase vinculada</dt><dd style={{ margin: 0, color: 'var(--text)' }}>{nombreClase(seleccionada.idClase)}</dd></div>
+          <dl
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+              gap: '0.75rem',
+              margin: '1rem 0',
+            }}
+          >
+            <div>
+              <dt style={{ fontWeight: 600, color: 'var(--text-h)' }}>Tipo de tienda</dt>
+              <dd style={{ margin: 0, color: 'var(--text)' }}>{seleccionada.claseTienda}</dd>
+            </div>
+            <div>
+              <dt style={{ fontWeight: 600, color: 'var(--text-h)' }}>Partida</dt>
+              <dd style={{ margin: 0, color: 'var(--text)' }}>
+                {nombrePartida(seleccionada.idPartida)}
+              </dd>
+            </div>
+            <div>
+              <dt style={{ fontWeight: 600, color: 'var(--text-h)' }}>Clase vinculada</dt>
+              <dd style={{ margin: 0, color: 'var(--text)' }}>
+                {nombreClase(seleccionada.idClase)}
+              </dd>
+            </div>
           </dl>
 
           <hr style={{ borderColor: 'var(--border-subtle)', margin: '1.25rem 0' }} />
@@ -532,7 +772,8 @@ export function ShopsPage() {
             Catálogo de Objetos ({objetosDeTienda.length})
           </h4>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem 0' }}>
-            Venta según tipo de tienda ({seleccionada.claseTienda}). La compra de objetos es exclusiva de Catálogo &gt; Objetos.
+            Venta según tipo de tienda ({seleccionada.claseTienda}). La compra de objetos es
+            exclusiva de Catálogo &gt; Objetos.
           </p>
 
           {objetosDeTienda.length === 0 ? (
@@ -540,7 +781,13 @@ export function ShopsPage() {
               Actualmente no hay objetos asociados a esta tienda.
             </p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '0.75rem' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gap: '0.75rem',
+              }}
+            >
               {objetosDeTienda.map((obj) => (
                 <div
                   key={obj.idObjeto}
@@ -555,7 +802,13 @@ export function ShopsPage() {
                   }}
                 >
                   {/* Arriba de todo: Tipo de item */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
                     <span
                       style={{
                         fontSize: '0.75rem',
@@ -598,7 +851,13 @@ export function ShopsPage() {
 
                   {/* Descripción si existe */}
                   {obj.descripcion && (
-                    <p style={{ margin: '0.1rem 0 0.25rem 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                    <p
+                      style={{
+                        margin: '0.1rem 0 0.25rem 0',
+                        fontSize: '0.85rem',
+                        color: 'var(--text-muted)',
+                      }}
+                    >
                       {obj.descripcion}
                     </p>
                   )}
@@ -633,7 +892,13 @@ export function ShopsPage() {
                         >
                           Único
                         </span>
-                        <span style={{ color: 'var(--success-text)', fontSize: '0.75rem', fontWeight: 600 }}>
+                        <span
+                          style={{
+                            color: 'var(--success-text)',
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                          }}
+                        >
                           (Se puede vender)
                         </span>
                       </>
@@ -662,5 +927,3 @@ export function ShopsPage() {
     </section>
   );
 }
-
-

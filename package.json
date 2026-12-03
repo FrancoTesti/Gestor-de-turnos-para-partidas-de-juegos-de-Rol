@@ -17,7 +17,9 @@
     "schema:create": "ts-node ./node_modules/@mikro-orm/cli/cli.js schema:create --run",
     "schema:dump": "ts-node src/validate-entities.ts",
     "db:rls": "node scripts/enable-rls.mjs",
-    "db:probar": "node scripts/test-supabase-connection.mjs"
+    "db:probar": "node scripts/test-supabase-connection.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@mikro-orm/core": "^6.6.16",
@@ -43,6 +45,7 @@
     "@vitest/coverage-v8": "^4.1.11",
     "c8": "^12.0.0",
     "nodemon": "^3.1.14",
+    "prettier": "^3.10.2",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
     "vitest": "^4.1.11"

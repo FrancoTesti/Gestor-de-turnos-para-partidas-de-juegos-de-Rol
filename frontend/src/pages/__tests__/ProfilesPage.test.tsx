@@ -55,14 +55,18 @@ describe('ProfilesPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Cambiar estado' }));
     mocks.jugador = { idUsuario: 1, estado: false };
-    await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/jugadores/1', 'PUT', { estado: false }));
+    await waitFor(() =>
+      expect(mocks.api).toHaveBeenCalledWith('/jugadores/1', 'PUT', { estado: false }),
+    );
     await waitFor(() => expect(mocks.reload).toHaveBeenCalled());
     expect(await screen.findByText(/marcado como inactivo/)).toBeInTheDocument();
     // Tras el cambio se vuelve a pedir el perfil propio.
     expect(await screen.findByText('Estado: Inactivo')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Crear perfil de anfitrión' }));
-    await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/anfitriones', 'POST', { idUsuario: 1 }));
+    await waitFor(() =>
+      expect(mocks.api).toHaveBeenCalledWith('/anfitriones', 'POST', { idUsuario: 1 }),
+    );
   });
 
   it('muestra el karma y las partidas calculadas por el servidor', async () => {
@@ -70,13 +74,19 @@ describe('ProfilesPage', () => {
     render(<ProfilesPage />);
 
     expect(await screen.findByText('Karma: 1. Partidas activas: 1')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Crear perfil de anfitrión' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Crear perfil de anfitrión' }),
+    ).not.toBeInTheDocument();
   });
 
   it('muestra el error del servidor cuando un perfil tiene datos relacionados', async () => {
     render(<ProfilesPage />);
     const eliminar = await screen.findByRole('button', { name: 'Eliminar perfil de jugador' });
-    mocks.api.mockRejectedValueOnce(new Error('El registro tiene datos relacionados. Resolvé esas relaciones antes de eliminarlo.'));
+    mocks.api.mockRejectedValueOnce(
+      new Error(
+        'El registro tiene datos relacionados. Resolvé esas relaciones antes de eliminarlo.',
+      ),
+    );
 
     fireEvent.click(eliminar);
     // La baja se confirma en el modal de React.
@@ -94,9 +104,13 @@ describe('ProfilesPage', () => {
     fireEvent.change(screen.getByLabelText(/Nickname/), { target: { value: 'renzo2' } });
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
 
-    await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/usuarios/1', 'PUT', {
-      nombreUsuario: 'Renzo', nickname: 'renzo2', imagen: '',
-    }));
+    await waitFor(() =>
+      expect(mocks.api).toHaveBeenCalledWith('/usuarios/1', 'PUT', {
+        nombreUsuario: 'Renzo',
+        nickname: 'renzo2',
+        imagen: '',
+      }),
+    );
     expect(mocks.logout).not.toHaveBeenCalled();
   });
 
@@ -107,9 +121,14 @@ describe('ProfilesPage', () => {
     fireEvent.change(screen.getByLabelText(/Contraseña/), { target: { value: 'nuevaclave' } });
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }));
 
-    await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/usuarios/1', 'PUT', {
-      nombreUsuario: 'Renzo', nickname: 'renzo', imagen: '', contrasena: 'nuevaclave',
-    }));
+    await waitFor(() =>
+      expect(mocks.api).toHaveBeenCalledWith('/usuarios/1', 'PUT', {
+        nombreUsuario: 'Renzo',
+        nickname: 'renzo',
+        imagen: '',
+        contrasena: 'nuevaclave',
+      }),
+    );
     await waitFor(() => expect(mocks.logout).toHaveBeenCalled());
   });
 

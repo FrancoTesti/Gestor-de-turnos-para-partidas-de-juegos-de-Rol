@@ -10,23 +10,36 @@ let servidor: Server | undefined;
 
 async function levantar() {
   servidor = createApp({ em: {} } as unknown as MikroORM).listen(0, '127.0.0.1');
-  await new Promise<void>(resolve => servidor!.once('listening', resolve));
+  await new Promise<void>((resolve) => servidor!.once('listening', resolve));
   return (servidor.address() as AddressInfo).port;
 }
 
 // fetch no deja controlar Origin con seguridad; http.request sí.
 function postLogin(port: number, origin?: string): Promise<number> {
   return new Promise((resolve, reject) => {
-    const req = http.request({
-      host: '127.0.0.1', port, path: '/api/auth/login', method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) },
-    }, res => { res.resume(); resolve(res.statusCode ?? 0); });
+    const req = http.request(
+      {
+        host: '127.0.0.1',
+        port,
+        path: '/api/auth/login',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(origin ? { Origin: origin } : {}) },
+      },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      },
+    );
     req.on('error', reject);
     req.end('{"nickname":"x","contrasena":"y"}');
   });
 }
 
-afterEach(() => { servidor?.close(); servidor = undefined; vi.restoreAllMocks(); });
+afterEach(() => {
+  servidor?.close();
+  servidor = undefined;
+  vi.restoreAllMocks();
+});
 
 describe('origen de las peticiones que modifican datos', () => {
   it('rechaza con 403 un Origin ajeno', async () => {

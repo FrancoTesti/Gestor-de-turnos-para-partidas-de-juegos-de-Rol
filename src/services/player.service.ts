@@ -36,12 +36,18 @@ export class JugadorService {
   async getAll(): Promise<JugadorPublicoDTO[]> {
     // populate: ['usuario'] le dice a MikroORM que también cargue los datos del Usuario asociado
     const jugadores = await this.em.find(Jugador, {}, { populate: ['usuario'] });
-    return jugadores.filter((jugador) => !!jugador.usuario).map((jugador) => this.toPublicPlayer(jugador));
+    return jugadores
+      .filter((jugador) => !!jugador.usuario)
+      .map((jugador) => this.toPublicPlayer(jugador));
   }
 
   // busca un jugador por el idUsuario (que es su clave primaria)
   async getById(idUsuario: number): Promise<JugadorPublicoDTO | null> {
-    const jugador = await this.em.findOne(Jugador, { usuario: { idUsuario } }, { populate: ['usuario'] });
+    const jugador = await this.em.findOne(
+      Jugador,
+      { usuario: { idUsuario } },
+      { populate: ['usuario'] },
+    );
     return jugador ? this.toPublicPlayer(jugador) : null;
   }
 
@@ -54,14 +60,16 @@ export class JugadorService {
     }
 
     // regla 2: no puede registrarse dos veces como Jugador
-    const jugadorExistente = await this.em.findOne(Jugador, { usuario: { idUsuario: data.idUsuario } });
+    const jugadorExistente = await this.em.findOne(Jugador, {
+      usuario: { idUsuario: data.idUsuario },
+    });
     if (jugadorExistente) {
       throw new JugadorYaExisteError(data.idUsuario);
     }
 
     // creo el Jugador vinculado al Usuario encontrado
     const jugador = this.em.create(Jugador, {
-      usuario,           // la relacion OneToOne con el objeto Usuario completo
+      usuario, // la relacion OneToOne con el objeto Usuario completo
       estado: data.estado,
     });
 
@@ -70,8 +78,15 @@ export class JugadorService {
   }
 
   // actualiza el estado de un Jugador existente
-  async updatePlayer(idUsuario: number, data: ActualizarJugadorDTO): Promise<JugadorPublicoDTO | null> {
-    const jugador = await this.em.findOne(Jugador, { usuario: { idUsuario } }, { populate: ['usuario'] });
+  async updatePlayer(
+    idUsuario: number,
+    data: ActualizarJugadorDTO,
+  ): Promise<JugadorPublicoDTO | null> {
+    const jugador = await this.em.findOne(
+      Jugador,
+      { usuario: { idUsuario } },
+      { populate: ['usuario'] },
+    );
     if (!jugador) return null;
 
     // assign actualiza solo los campos que vienen en data (Partial)

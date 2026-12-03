@@ -33,7 +33,7 @@ export interface UserContextType {
     nombre: string,
     nickname: string,
     password: string,
-    tipo: 'jugador' | 'anfitrion'
+    tipo: 'jugador' | 'anfitrion',
   ) => Promise<void>;
   loguearse: (nickname: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -109,7 +109,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     nombreUsuario: string,
     nickname: string,
     contrasena: string,
-    tipo: 'jugador' | 'anfitrion'
+    tipo: 'jugador' | 'anfitrion',
   ) => {
     await api('/auth/register', 'POST', {
       nombreUsuario,
@@ -147,7 +147,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       if (esAnfitrion) return 'anfitrion';
       return esJugador ? 'jugador' : 'usuario';
     },
-    [idSesion, esAnfitrion, esJugador]
+    [idSesion, esAnfitrion, esJugador],
   );
 
   return (

@@ -47,7 +47,7 @@ export class UsuarioRepository {
   }
   // borra un usuario de la base de datos definitivamente
   async delete(usuario: Usuario): Promise<void> {
-    await this.em.transactional(async tx => {
+    await this.em.transactional(async (tx) => {
       // Las dos búsquedas van una detrás de la otra a propósito: dentro de una transacción hay una sola
       // conexión y el driver de PostgreSQL no admite consultas simultáneas sobre ella (Promise.all).
       // Los roles se borran con tx.remove (no con un DELETE directo) para que MikroORM los quite de su

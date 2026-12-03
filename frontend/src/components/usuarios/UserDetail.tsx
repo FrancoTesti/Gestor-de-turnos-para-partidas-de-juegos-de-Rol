@@ -1,8 +1,8 @@
-import { useState } from "react";
-import type { Usuario, BaseDetailProps } from "../../interfaces";
-import { Loading } from "../ui/Loading";
-import { CloseIcon } from "../ui";
-import "./users.css";
+import { useState } from 'react';
+import type { Usuario, BaseDetailProps } from '../../interfaces';
+import { Loading } from '../ui/Loading';
+import { CloseIcon } from '../ui';
+import './users.css';
 
 export interface UserDetailProps extends BaseDetailProps<Usuario> {
   usuario?: Usuario | null;
@@ -51,16 +51,27 @@ export function UserDetail({
     );
   }
 
-  const rawUrl = usuario.imagen?.trim() || "";
-  const fallbackUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${usuario.nickname || usuario.nombreUsuario || "user"}`;
+  const rawUrl = usuario.imagen?.trim() || '';
+  const fallbackUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${usuario.nickname || usuario.nombreUsuario || 'user'}`;
   const avatarUrl = rawUrl && errorUrl !== rawUrl ? rawUrl : fallbackUrl;
 
   return (
     <div className="usuario-detalle-card">
       {isImageOpen && (
         <div className="lightbox-overlay" onClick={() => setIsImageOpen(false)}>
-          <button className="lightbox-close" onClick={() => setIsImageOpen(false)} aria-label="Cerrar"><CloseIcon size={18} /></button>
-          <img src={avatarUrl} alt="Avatar" className="lightbox-image" onClick={(e) => e.stopPropagation()} />
+          <button
+            className="lightbox-close"
+            onClick={() => setIsImageOpen(false)}
+            aria-label="Cerrar"
+          >
+            <CloseIcon size={18} />
+          </button>
+          <img
+            src={avatarUrl}
+            alt="Avatar"
+            className="lightbox-image"
+            onClick={(e) => e.stopPropagation()}
+          />
         </div>
       )}
       <div className="detalle-header">
@@ -79,7 +90,12 @@ export function UserDetail({
       </div>
 
       <div className="detalle-body">
-        <div className="detalle-avatar-wrapper" onClick={() => setIsImageOpen(true)} style={{ cursor: "pointer" }} title="Ampliar imagen">
+        <div
+          className="detalle-avatar-wrapper"
+          onClick={() => setIsImageOpen(true)}
+          style={{ cursor: 'pointer' }}
+          title="Ampliar imagen"
+        >
           <img
             src={avatarUrl}
             alt={`Avatar de ${usuario.nombreUsuario}`}
@@ -98,9 +114,7 @@ export function UserDetail({
 
           <div className="detalle-campo">
             <span className="campo-etiqueta">Nombre de Usuario:</span>
-            <span className="campo-valor destacado">
-              {usuario.nombreUsuario}
-            </span>
+            <span className="campo-valor destacado">{usuario.nombreUsuario}</span>
           </div>
 
           <div className="detalle-campo">
@@ -111,10 +125,17 @@ export function UserDetail({
           <div className="detalle-campo">
             <span className="campo-etiqueta">URL de Imagen:</span>
             <span
-              className="campo-valor url" style={{ wordBreak: "break-all", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}
-              title={usuario.imagen || "No especificada"}
+              className="campo-valor url"
+              style={{
+                wordBreak: 'break-all',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
+              title={usuario.imagen || 'No especificada'}
             >
-              {usuario.imagen || "Avatar por defecto"}
+              {usuario.imagen || 'Avatar por defecto'}
             </span>
           </div>
         </div>
@@ -122,11 +143,7 @@ export function UserDetail({
 
       <div className="detalle-footer">
         {onEditar && (
-          <button
-            type="button"
-            className="btn-editar"
-            onClick={() => onEditar(usuario)}
-          >
+          <button type="button" className="btn-editar" onClick={() => onEditar(usuario)}>
             Editar
           </button>
         )}
@@ -143,5 +160,3 @@ export function UserDetail({
     </div>
   );
 }
-
-

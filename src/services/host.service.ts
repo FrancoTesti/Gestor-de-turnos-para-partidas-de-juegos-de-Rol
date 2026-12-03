@@ -39,14 +39,23 @@ export class AnfitrionService {
     return anfitriones
       .filter((anfitrion) => !!anfitrion.usuario)
       .map((anfitrion) =>
-        this.toPublicHost(anfitrion, partidasActivasPorAnfitrion.get(anfitrion.usuario.idUsuario) ?? 0),
+        this.toPublicHost(
+          anfitrion,
+          partidasActivasPorAnfitrion.get(anfitrion.usuario.idUsuario) ?? 0,
+        ),
       );
   }
 
   // busca un anfitrion por el idUsuario
   async getById(idUsuario: number): Promise<AnfitrionPublicoDTO | null> {
-    const anfitrion = await this.em.findOne(Anfitrion, { usuario: { idUsuario } }, { populate: ['usuario'] });
-    return anfitrion ? this.toPublicHost(anfitrion, await this.countActiveMatches(anfitrion)) : null;
+    const anfitrion = await this.em.findOne(
+      Anfitrion,
+      { usuario: { idUsuario } },
+      { populate: ['usuario'] },
+    );
+    return anfitrion
+      ? this.toPublicHost(anfitrion, await this.countActiveMatches(anfitrion))
+      : null;
   }
 
   // registra a un Usuario existente como Anfitrion
@@ -58,7 +67,9 @@ export class AnfitrionService {
     }
 
     // regla 2: no puede registrarse dos veces como Anfitrion
-    const anfitrionExistente = await this.em.findOne(Anfitrion, { usuario: { idUsuario: data.idUsuario } });
+    const anfitrionExistente = await this.em.findOne(Anfitrion, {
+      usuario: { idUsuario: data.idUsuario },
+    });
     if (anfitrionExistente) {
       throw new AnfitrionYaExisteError(data.idUsuario);
     }

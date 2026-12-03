@@ -63,11 +63,7 @@ export function Modal({
         <div className="modal-footer">
           {/* Un modal informativo solo tiene la acción de cierre. */}
           {type === 'confirm' && (
-            <button
-              className="btn btn-secondary"
-              onClick={handleCancel}
-              aria-label={cancelText}
-            >
+            <button className="btn btn-secondary" onClick={handleCancel} aria-label={cancelText}>
               {cancelText}
             </button>
           )}

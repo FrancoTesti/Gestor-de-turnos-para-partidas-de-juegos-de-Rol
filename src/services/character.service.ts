@@ -8,7 +8,11 @@ import { Objeto } from '../entities/Item.entity';
 import { PersonajeSesion } from '../entities/CharacterSession.entity';
 import { ErrorValidacion as ErrorValidacionPersonaje } from '../shared/validate';
 import { verifyPassword } from '../security/password';
-import type { ActualizarPersonajeDTO, CrearPersonajeDTO, PersonajePublicoDTO } from '../types/character.dto';
+import type {
+  ActualizarPersonajeDTO,
+  CrearPersonajeDTO,
+  PersonajePublicoDTO,
+} from '../types/character.dto';
 
 export class ErrorReferenciaNoEncontrada extends Error {
   constructor(mensaje: string) {
@@ -32,11 +36,9 @@ export class PersonajeService {
       whereClause.clase = { idClase: filtros.idClase };
     }
 
-    const personajes = await this.em.find(
-      Personaje,
-      whereClause,
-      { populate: ['clase', 'jugador', 'jugador.usuario', 'partida'] },
-    );
+    const personajes = await this.em.find(Personaje, whereClause, {
+      populate: ['clase', 'jugador', 'jugador.usuario', 'partida'],
+    });
 
     return personajes.map((personaje) => this.toPublicCharacter(personaje));
   }
@@ -61,9 +63,13 @@ export class PersonajeService {
       throw new ErrorReferenciaNoEncontrada(`No existe la Clase con ID ${data.idClase}`);
     }
 
-    const jugador = await this.em.findOne(Jugador, { usuario: { idUsuario: data.idUsuarioJugador } });
+    const jugador = await this.em.findOne(Jugador, {
+      usuario: { idUsuario: data.idUsuarioJugador },
+    });
     if (!jugador) {
-      throw new ErrorReferenciaNoEncontrada(`No existe el Jugador con ID de Usuario ${data.idUsuarioJugador}`);
+      throw new ErrorReferenciaNoEncontrada(
+        `No existe el Jugador con ID de Usuario ${data.idUsuarioJugador}`,
+      );
     }
 
     const partida = await this.em.findOne(
@@ -76,7 +82,10 @@ export class PersonajeService {
     }
     if (!partida.estado) throw new ErrorValidacionPersonaje('La partida está finalizada');
     if (!jugador.estado) throw new ErrorValidacionPersonaje('El jugador está inactivo');
-    if (partida.contrasena && !await verifyPassword(data.contrasenaPartida ?? '', partida.contrasena)) {
+    if (
+      partida.contrasena &&
+      !(await verifyPassword(data.contrasenaPartida ?? '', partida.contrasena))
+    ) {
       throw new ErrorValidacionPersonaje('Contraseña de partida incorrecta');
     }
 
@@ -102,13 +111,20 @@ export class PersonajeService {
 
     // El personaje y su inventario inicial se guardan con un único flush: MikroORM inserta primero
     // el personaje y usa el id generado como clave del inventario.
-    this.em.create(Inventario, { personaje: nuevoPersonaje, numInventario: 1, cantidadEspacio: 10 });
+    this.em.create(Inventario, {
+      personaje: nuevoPersonaje,
+      numInventario: 1,
+      cantidadEspacio: 10,
+    });
     await this.em.flush();
     await this.em.populate(nuevoPersonaje, ['clase', 'jugador', 'jugador.usuario', 'partida']);
     return this.toPublicCharacter(nuevoPersonaje);
   }
 
-  async updateCharacter(id: number, data: ActualizarPersonajeDTO): Promise<PersonajePublicoDTO | null> {
+  async updateCharacter(
+    id: number,
+    data: ActualizarPersonajeDTO,
+  ): Promise<PersonajePublicoDTO | null> {
     const personaje = await this.em.findOne(
       Personaje,
       { idPersonaje: id },
@@ -144,7 +160,9 @@ export class PersonajeService {
 
     const sesionesJugadas = await this.em.count(PersonajeSesion, { personaje });
     if (sesionesJugadas > 0) {
-      throw new ErrorValidacionPersonaje('No se puede borrar un personaje con historial de sesiones');
+      throw new ErrorValidacionPersonaje(
+        'No se puede borrar un personaje con historial de sesiones',
+      );
     }
     const objetosGuardados = await this.em.count(Objeto, { inventario: { personaje } });
     if (objetosGuardados > 0) {
@@ -169,7 +187,9 @@ export class PersonajeService {
       idClase: personaje.clase ? personaje.clase.idClase : 0,
       claseNombre: personaje.clase ? personaje.clase.nombreClase : undefined,
       idUsuarioJugador: usuarioJugador ? usuarioJugador.idUsuario : 0,
-      jugadorNombre: usuarioJugador ? (usuarioJugador.nickname || usuarioJugador.nombreUsuario) : undefined,
+      jugadorNombre: usuarioJugador
+        ? usuarioJugador.nickname || usuarioJugador.nombreUsuario
+        : undefined,
       idPartida: personaje.partida ? personaje.partida.idPartida : 0,
       partidaNombre: personaje.partida ? personaje.partida.nombre : undefined,
     };

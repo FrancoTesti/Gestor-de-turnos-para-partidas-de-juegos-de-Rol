@@ -18,12 +18,21 @@ beforeEach(() => {
   mocks.registrar.mockResolvedValue(undefined);
 });
 
-const renderRegister = () => render(<MemoryRouter><RegisterPage /></MemoryRouter>);
+const renderRegister = () =>
+  render(
+    <MemoryRouter>
+      <RegisterPage />
+    </MemoryRouter>,
+  );
 const completar = (contrasena = 'PruebaSegura123', repetida = contrasena) => {
-  fireEvent.change(screen.getByPlaceholderText('Nombre y apellido'), { target: { value: 'Emanuel Salomón' } });
+  fireEvent.change(screen.getByPlaceholderText('Nombre y apellido'), {
+    target: { value: 'Emanuel Salomón' },
+  });
   fireEvent.change(screen.getByPlaceholderText('Nickname'), { target: { value: 'emasalomon' } });
   fireEvent.change(screen.getByPlaceholderText('Contraseña'), { target: { value: contrasena } });
-  fireEvent.change(screen.getByPlaceholderText('Repetir contraseña'), { target: { value: repetida } });
+  fireEvent.change(screen.getByPlaceholderText('Repetir contraseña'), {
+    target: { value: repetida },
+  });
 };
 
 describe('Registro de cuentas', () => {
@@ -32,7 +41,14 @@ describe('Registro de cuentas', () => {
     completar();
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }));
 
-    await waitFor(() => expect(mocks.registrar).toHaveBeenCalledWith('Emanuel Salomón', 'emasalomon', 'PruebaSegura123', 'jugador'));
+    await waitFor(() =>
+      expect(mocks.registrar).toHaveBeenCalledWith(
+        'Emanuel Salomón',
+        'emasalomon',
+        'PruebaSegura123',
+        'jugador',
+      ),
+    );
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith('/login'));
   });
 
@@ -42,7 +58,14 @@ describe('Registro de cuentas', () => {
     fireEvent.click(screen.getByLabelText('Anfitrión'));
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }));
 
-    await waitFor(() => expect(mocks.registrar).toHaveBeenCalledWith('Emanuel Salomón', 'emasalomon', 'PruebaSegura123', 'anfitrion'));
+    await waitFor(() =>
+      expect(mocks.registrar).toHaveBeenCalledWith(
+        'Emanuel Salomón',
+        'emasalomon',
+        'PruebaSegura123',
+        'anfitrion',
+      ),
+    );
   });
 
   it('avisa si las contraseñas no coinciden y no llama al servidor', () => {
@@ -64,7 +87,9 @@ describe('Registro de cuentas', () => {
   });
 
   it('muestra el rechazo del servidor cuando el nickname ya existe', async () => {
-    mocks.registrar.mockRejectedValue(new Error('Ese nickname ya está en uso. Elegí otro para poder iniciar sesión.'));
+    mocks.registrar.mockRejectedValue(
+      new Error('Ese nickname ya está en uso. Elegí otro para poder iniciar sesión.'),
+    );
     renderRegister();
     completar();
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }));

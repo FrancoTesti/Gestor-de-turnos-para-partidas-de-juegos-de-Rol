@@ -49,7 +49,8 @@ async function medir(page: Page): Promise<Medicion> {
         if (
           contenedoresValidos.test(padre.className || '') &&
           (estilo.overflowX === 'auto' || estilo.overflowX === 'scroll')
-        ) return true;
+        )
+          return true;
         padre = padre.parentElement;
       }
       return false;
@@ -61,7 +62,10 @@ async function medir(page: Page): Promise<Medicion> {
       const caja = elemento.getBoundingClientRect();
       if (caja.width === 0 || caja.height === 0) continue;
       if (caja.right > anchoVentana + 1 || caja.left < -1) {
-        const clases = typeof elemento.className === 'string' ? elemento.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
+        const clases =
+          typeof elemento.className === 'string'
+            ? elemento.className.trim().split(/\s+/).slice(0, 2).join('.')
+            : '';
         const desborde = {
           selector: `${elemento.tagName.toLowerCase()}${clases ? `.${clases}` : ''}`,
           izquierda: Math.round(caja.left),
@@ -73,7 +77,8 @@ async function medir(page: Page): Promise<Medicion> {
     }
     const deduplicar = (lista: Desborde[]) => {
       const unicos = new Map<string, Desborde>();
-      for (const desborde of lista) if (!unicos.has(desborde.selector)) unicos.set(desborde.selector, desborde);
+      for (const desborde of lista)
+        if (!unicos.has(desborde.selector)) unicos.set(desborde.selector, desborde);
       return [...unicos.values()].slice(0, 10);
     };
     return {
@@ -103,11 +108,16 @@ test('ninguna pantalla desborda horizontalmente en 375, 768 y 1280', async ({ pa
       await page.goto(ruta);
       await esperarCarga(page);
       const medicion = await medir(page);
-      await page.screenshot({ path: testInfo.outputPath(`${nombre}-${ancho}.png`), fullPage: true });
+      await page.screenshot({
+        path: testInfo.outputPath(`${nombre}-${ancho}.png`),
+        fullPage: true,
+      });
       if (medicion.anchoDocumento > medicion.anchoVentana + 1 || medicion.recortados.length) {
         problemas.push(
           `${nombre} a ${ancho}px: documento ${medicion.anchoDocumento}px, ventana ${medicion.anchoVentana}px` +
-          (medicion.recortados.length ? `, recortados: ${medicion.recortados.map(d => `${d.selector} (${d.izquierda}..${d.derecha})`).join(', ')}` : ''),
+            (medicion.recortados.length
+              ? `, recortados: ${medicion.recortados.map((d) => `${d.selector} (${d.izquierda}..${d.derecha})`).join(', ')}`
+              : ''),
         );
       }
     }
@@ -117,7 +127,10 @@ test('ninguna pantalla desborda horizontalmente en 375, 768 y 1280', async ({ pa
 });
 
 test('login y registro no desbordan en pantalla chica', async ({ browser }, testInfo) => {
-  const contexto = await browser.newContext({ viewport: { width: 375, height: 800 }, baseURL: 'http://127.0.0.1:5174' });
+  const contexto = await browser.newContext({
+    viewport: { width: 375, height: 800 },
+    baseURL: 'http://127.0.0.1:5174',
+  });
   const page = await contexto.newPage();
   const problemas: string[] = [];
   try {
@@ -127,7 +140,9 @@ test('login y registro no desbordan en pantalla chica', async ({ browser }, test
       const medicion = await medir(page);
       await page.screenshot({ path: testInfo.outputPath(`${nombre}-375.png`), fullPage: true });
       if (medicion.anchoDocumento > medicion.anchoVentana + 1 || medicion.recortados.length) {
-        problemas.push(`${nombre} a 375px: documento ${medicion.anchoDocumento}px, recortados: ${medicion.recortados.map(d => d.selector).join(', ')}`);
+        problemas.push(
+          `${nombre} a 375px: documento ${medicion.anchoDocumento}px, recortados: ${medicion.recortados.map((d) => d.selector).join(', ')}`,
+        );
       }
     }
   } finally {

@@ -6,9 +6,9 @@ export type EstadoPartida = 'activa' | 'finalizada';
 export interface CrearPartidaDTO {
   nombre: string;
   estado: EstadoPartida;
-  limiteJugadores: number;  // debe ser > 0 (se valida en el validator)
-  esPrivada: boolean;       // true = requiere contraseña, false = pública
-  contrasena?: string;      // solo obligatoria si esPrivada === true
+  limiteJugadores: number; // debe ser > 0 (se valida en el validator)
+  esPrivada: boolean; // true = requiere contraseña, false = pública
+  contrasena?: string; // solo obligatoria si esPrivada === true
   idUsuarioAnfitrion: number; // el Anfitrion ya tiene que existir
 }
 

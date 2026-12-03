@@ -9,9 +9,7 @@ const mocks = vi.hoisted(() => {
     { idTienda: 2, nombre: 'Boticario Mágico', claseTienda: 'Pociones', idClase: null },
   ];
 
-  const mockClases: Clase[] = [
-    { idClase: 1, nombreClase: 'Guerrero', descripcionClase: 'Fuerza' },
-  ];
+  const mockClases: Clase[] = [{ idClase: 1, nombreClase: 'Guerrero', descripcionClase: 'Fuerza' }];
 
   let currentRole = 'anfitrion';
 
@@ -203,6 +201,8 @@ describe('ShopsPage', () => {
     // No debe haber botón de Comprar ni selector de comprar como personaje
     expect(within(aside).queryByRole('button', { name: /Comprar/i })).not.toBeInTheDocument();
     expect(within(aside).queryByLabelText(/Comprar como/i)).not.toBeInTheDocument();
-    expect(within(aside).queryByText(/Los anfitriones administran las tiendas/i)).not.toBeInTheDocument();
+    expect(
+      within(aside).queryByText(/Los anfitriones administran las tiendas/i),
+    ).not.toBeInTheDocument();
   });
 });

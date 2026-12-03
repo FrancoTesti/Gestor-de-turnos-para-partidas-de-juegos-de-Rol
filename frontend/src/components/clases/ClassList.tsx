@@ -50,7 +50,9 @@ export function ClassList({
   return (
     <section className="clase-container">
       <header className="entity-header">
-        <h3 className="clase-contador">Mostrando {clases.length} clase{clases.length !== 1 ? "s" : ""}</h3>
+        <h3 className="clase-contador">
+          Mostrando {clases.length} clase{clases.length !== 1 ? 's' : ''}
+        </h3>
         {onNuevo && (
           <button type="button" className="btn-primary" onClick={onNuevo}>
             + Nueva Clase
@@ -138,4 +140,3 @@ export function ClassList({
     </section>
   );
 }
-

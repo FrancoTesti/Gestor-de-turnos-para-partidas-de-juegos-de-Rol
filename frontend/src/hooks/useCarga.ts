@@ -22,7 +22,12 @@ interface Estado<T> {
  * para que la vista lo muestre y ofrezca reintentar con `recargar`.
  */
 export function useCarga<T>(cargar: () => Promise<T>): Carga<T> {
-  const [estado, setEstado] = useState<Estado<T>>({ datos: null, error: '', origen: null, revision: -1 });
+  const [estado, setEstado] = useState<Estado<T>>({
+    datos: null,
+    error: '',
+    origen: null,
+    revision: -1,
+  });
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {

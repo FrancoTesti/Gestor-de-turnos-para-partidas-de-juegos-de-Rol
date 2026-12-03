@@ -47,7 +47,9 @@ describe('PurchaseItemForm', () => {
     expect(container.textContent).toContain('Saldo después de la compra: $60');
 
     fireEvent.change(screen.getByLabelText('Número de inventario'), { target: { value: '2' } });
-    fireEvent.change(screen.getByLabelText('Posición en el inventario'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Posición en el inventario'), {
+      target: { value: '3' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar compra' }));
 
     await waitFor(() => {

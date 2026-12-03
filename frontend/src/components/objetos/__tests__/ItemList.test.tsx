@@ -61,7 +61,14 @@ describe('ItemList', () => {
   it('permite editar y eliminar objetos libres', () => {
     const onEditar = vi.fn();
     const onEliminar = vi.fn();
-    render(<ItemList objetos={[objetoMock]} onSeleccionar={vi.fn()} onEditar={onEditar} onEliminar={onEliminar} />);
+    render(
+      <ItemList
+        objetos={[objetoMock]}
+        onSeleccionar={vi.fn()}
+        onEditar={onEditar}
+        onEliminar={onEliminar}
+      />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
     expect(onEditar).toHaveBeenCalledWith(objetoMock);
@@ -71,7 +78,14 @@ describe('ItemList', () => {
   });
 
   it('oculta acciones cuando el objeto pertenece a un personaje', () => {
-    render(<ItemList objetos={[objetoPersonaje]} onSeleccionar={vi.fn()} onEditar={vi.fn()} onEliminar={vi.fn()} />);
+    render(
+      <ItemList
+        objetos={[objetoPersonaje]}
+        onSeleccionar={vi.fn()}
+        onEditar={vi.fn()}
+        onEliminar={vi.fn()}
+      />,
+    );
     expect(screen.queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Eliminar' })).not.toBeInTheDocument();
   });

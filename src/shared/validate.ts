@@ -8,7 +8,10 @@ export interface FieldError {
 
 // El middleware de errores la responde como HTTP 400 (con el detalle por campo si lo trae).
 export class ValidationError extends Error {
-  constructor(message: string, public errors?: FieldError[]) {
+  constructor(
+    message: string,
+    public errors?: FieldError[],
+  ) {
     super(message);
     this.name = 'ValidationError';
   }
@@ -27,7 +30,9 @@ export function validatePayload<T>(schema: ZodType<T>, data: unknown): T {
   const resultado = schema.safeParse(data);
   if (!resultado.success) {
     const detalle = resultado.error.issues
-      .map((issue) => (issue.path.length > 0 ? `${issue.path.join('.')}: ${issue.message}` : issue.message))
+      .map((issue) =>
+        issue.path.length > 0 ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
+      )
       .join('; ');
     throw new ValidationError(detalle || 'Datos de entrada inválidos');
   }
@@ -43,7 +48,10 @@ export function validate(schema: ZodTypeAny): RequestHandler {
     if (!resultado.success) {
       throw new ValidationError(
         'Datos de entrada inválidos',
-        resultado.error.issues.map((issue) => ({ campo: issue.path.join('.') || 'body', mensaje: issue.message })),
+        resultado.error.issues.map((issue) => ({
+          campo: issue.path.join('.') || 'body',
+          mensaje: issue.message,
+        })),
       );
     }
     req.body = resultado.data;

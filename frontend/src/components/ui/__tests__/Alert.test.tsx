@@ -13,17 +13,13 @@ describe('Alert Component', () => {
   });
 
   it('debe renderizar mensaje de éxito', () => {
-    render(
-      <Alert type="success" message="Usuario creado exitosamente" onClose={() => {}} />
-    );
+    render(<Alert type="success" message="Usuario creado exitosamente" onClose={() => {}} />);
 
     expect(screen.getByText('Usuario creado exitosamente')).toBeInTheDocument();
   });
 
   it('debe renderizar mensaje de error', () => {
-    render(
-      <Alert type="error" message="Error al crear usuario" onClose={() => {}} />
-    );
+    render(<Alert type="error" message="Error al crear usuario" onClose={() => {}} />);
 
     expect(screen.getByText('Error al crear usuario')).toBeInTheDocument();
   });
@@ -31,9 +27,7 @@ describe('Alert Component', () => {
   it('debe llamar a onClose después de 3 segundos', () => {
     const mockOnClose = vi.fn();
 
-    render(
-      <Alert type="success" message="Test" onClose={mockOnClose} />
-    );
+    render(<Alert type="success" message="Test" onClose={mockOnClose} />);
 
     // Avanza 3 segundos
     vi.advanceTimersByTime(3000);
@@ -42,9 +36,7 @@ describe('Alert Component', () => {
   });
 
   it('debe tener el tipo correcto en la clase CSS', () => {
-    const { container } = render(
-      <Alert type="warning" message="Advertencia" onClose={() => {}} />
-    );
+    const { container } = render(<Alert type="warning" message="Advertencia" onClose={() => {}} />);
 
     const alertDiv = container.querySelector('.alert');
     expect(alertDiv).toHaveClass('alert-warning');

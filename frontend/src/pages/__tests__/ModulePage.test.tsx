@@ -3,18 +3,47 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { ModulePage } from '../ModulePage';
 const mocks = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock('../../services/api', () => ({ api: mocks.api }));
-vi.mock('../../context/UserContext', () => ({ useUser: () => ({ usuarioLogueado: { idUsuario: 1 }, rolDe: () => 'anfitrion' }) }));
+vi.mock('../../context/UserContext', () => ({
+  useUser: () => ({ usuarioLogueado: { idUsuario: 1 }, rolDe: () => 'anfitrion' }),
+}));
 beforeEach(() => {
   mocks.api.mockReset();
   mocks.api.mockImplementation(async (path: string, method = 'GET') => {
     if (method !== 'GET') return {};
-    if (path === '/partidas') return [{ idPartida: 1, nombre: 'Campaña', idUsuarioAnfitrion: 1, nicknameAnfitrion: 'host', estado: 'activa', esPrivada: false, limiteJugadores: 4 }];
-    if (path === '/clases') return [{ idClase: 1, nombreClase: 'Guerrero', descripcionClase: 'Combate' }];
-    if (path === '/misiones') return [{ idPartida: 1, numSesion: 2, numMision: 3, descripcion: 'Rescate', xpTotal: 20, dineroTotal: 10, asistenciaGrupoGrande: 0, estado: false }];
+    if (path === '/partidas')
+      return [
+        {
+          idPartida: 1,
+          nombre: 'Campaña',
+          idUsuarioAnfitrion: 1,
+          nicknameAnfitrion: 'host',
+          estado: 'activa',
+          esPrivada: false,
+          limiteJugadores: 4,
+        },
+      ];
+    if (path === '/clases')
+      return [{ idClase: 1, nombreClase: 'Guerrero', descripcionClase: 'Combate' }];
+    if (path === '/misiones')
+      return [
+        {
+          idPartida: 1,
+          numSesion: 2,
+          numMision: 3,
+          descripcion: 'Rescate',
+          xpTotal: 20,
+          dineroTotal: 10,
+          asistenciaGrupoGrande: 0,
+          estado: false,
+        },
+      ];
     return [];
   });
 });
-it.each([['partidas', 'Partidas'], ['inventarios', 'Inventarios']] as const)('carga módulo %s desde API', async (resource, title) => {
+it.each([
+  ['partidas', 'Partidas'],
+  ['inventarios', 'Inventarios'],
+] as const)('carga módulo %s desde API', async (resource, title) => {
   render(<ModulePage resource={resource} />);
   expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
   await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
@@ -26,7 +55,15 @@ it('guarda partida propia sin enviar contraseña para una partida pública', asy
   fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
   fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Nueva' } });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-  await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/partidas', 'POST', { nombre: 'Nueva', estado: 'activa', limiteJugadores: 4, esPrivada: false, idUsuarioAnfitrion: 1 }));
+  await waitFor(() =>
+    expect(mocks.api).toHaveBeenCalledWith('/partidas', 'POST', {
+      nombre: 'Nueva',
+      estado: 'activa',
+      limiteJugadores: 4,
+      esPrivada: false,
+      idUsuarioAnfitrion: 1,
+    }),
+  );
 });
 
 it('filtra partidas por idPartida numérico sin confundirse con otros campos numéricos', async () => {
@@ -34,8 +71,24 @@ it('filtra partidas por idPartida numérico sin confundirse con otros campos num
     if (method !== 'GET') return {};
     if (path === '/partidas') {
       return [
-        { idPartida: 1, nombre: 'Campaña de prueba', idUsuarioAnfitrion: 1, nicknameAnfitrion: 'dm_demo', estado: 'activa', esPrivada: false, limiteJugadores: 4 },
-        { idPartida: 4, nombre: 'Aventura Especial', idUsuarioAnfitrion: 2, nicknameAnfitrion: 'franco', estado: 'activa', esPrivada: false, limiteJugadores: 1 },
+        {
+          idPartida: 1,
+          nombre: 'Campaña de prueba',
+          idUsuarioAnfitrion: 1,
+          nicknameAnfitrion: 'dm_demo',
+          estado: 'activa',
+          esPrivada: false,
+          limiteJugadores: 4,
+        },
+        {
+          idPartida: 4,
+          nombre: 'Aventura Especial',
+          idUsuarioAnfitrion: 2,
+          nicknameAnfitrion: 'franco',
+          estado: 'activa',
+          esPrivada: false,
+          limiteJugadores: 1,
+        },
       ];
     }
     return [];
@@ -68,13 +121,26 @@ it('muestra el encabezado de nickname del anfitrión formateado y separado', asy
 });
 
 it('mantiene el detalle abierto y recarga los datos al actualizar en inventarios', async () => {
-  const inventario = { idPersonaje: 10, numInventario: 1, cantidadEspacio: 4, objetos: [{ idObjeto: 5, nombre: 'Daga', posicion: 0, valor: 20 }] };
-  const inventarioActualizado = { idPersonaje: 10, numInventario: 1, cantidadEspacio: 4, objetos: [{ idObjeto: 5, nombre: 'Daga', posicion: 2, valor: 20 }] };
+  const inventario = {
+    idPersonaje: 10,
+    numInventario: 1,
+    cantidadEspacio: 4,
+    objetos: [{ idObjeto: 5, nombre: 'Daga', posicion: 0, valor: 20 }],
+  };
+  const inventarioActualizado = {
+    idPersonaje: 10,
+    numInventario: 1,
+    cantidadEspacio: 4,
+    objetos: [{ idObjeto: 5, nombre: 'Daga', posicion: 2, valor: 20 }],
+  };
 
   mocks.api.mockImplementation(async (path: string, method = 'GET') => {
     if (path === '/inventarios' && method === 'GET') return [inventario];
     if (path === '/inventarios/10/1' && method === 'GET') return inventarioActualizado;
-    if (path === '/objetos' && method === 'GET') return [{ idObjeto: 5, idPersonaje: 10, nombre: 'Daga', posicion: 0, valor: 20, numInventario: 1 }];
+    if (path === '/objetos' && method === 'GET')
+      return [
+        { idObjeto: 5, idPersonaje: 10, nombre: 'Daga', posicion: 0, valor: 20, numInventario: 1 },
+      ];
     if (path === '/inventarios/10/1/mover' && method === 'POST') return {};
     return [];
   });
@@ -95,7 +161,10 @@ it('mantiene el detalle abierto y recarga los datos al actualizar en inventarios
   await waitFor(() => {
     expect(screen.getByRole('heading', { name: 'Detalle' })).toBeInTheDocument();
   });
-  expect(mocks.api).toHaveBeenCalledWith('/inventarios/10/1/mover', 'POST', { idObjeto: 5, posicion: 2 });
+  expect(mocks.api).toHaveBeenCalledWith('/inventarios/10/1/mover', 'POST', {
+    idObjeto: 5,
+    posicion: 2,
+  });
   expect(mocks.api).toHaveBeenCalledWith('/inventarios/10/1');
 });
 
@@ -119,7 +188,7 @@ it('separa Id de Personaje y Nombre en columnas distintas en inventarios y permi
   await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
   // Encabezados separados
-  const ths = screen.getAllByRole('columnheader').map(th => th.textContent);
+  const ths = screen.getAllByRole('columnheader').map((th) => th.textContent);
   expect(ths).toContain('Id Personaje');
   expect(ths).toContain('Personaje');
   expect(ths).toContain('Núm. Inventario');
@@ -146,12 +215,8 @@ it('separa Id de Personaje y Nombre en columnas distintas en inventarios y permi
 });
 
 it('aplica las alineaciones requeridas a la tabla de inventarios (izq, centro, der)', async () => {
-  const inventarios = [
-    { idPersonaje: 10, numInventario: 1, cantidadEspacio: 10 },
-  ];
-  const personajes = [
-    { idPersonaje: 10, nombreFicticio: 'Legolas' },
-  ];
+  const inventarios = [{ idPersonaje: 10, numInventario: 1, cantidadEspacio: 10 }];
+  const personajes = [{ idPersonaje: 10, nombreFicticio: 'Legolas' }];
 
   mocks.api.mockImplementation(async (path: string, method = 'GET') => {
     if (path === '/inventarios' && method === 'GET') return inventarios;
@@ -206,7 +271,9 @@ it('inicializa el filtro de búsqueda desde query param personaje y filtra inven
   render(<ModulePage resource="inventarios" />);
   await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
 
-  const inputBuscar = screen.getByPlaceholderText('Filtrar por cualquier campo...') as HTMLInputElement;
+  const inputBuscar = screen.getByPlaceholderText(
+    'Filtrar por cualquier campo...',
+  ) as HTMLInputElement;
   expect(inputBuscar.value).toBe('Gimli');
 
   // Solo debe estar en el documento Gimli (#20), mientras Legolas (#10) queda filtrado

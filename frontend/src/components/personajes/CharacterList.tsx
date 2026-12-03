@@ -31,9 +31,8 @@ export function CharacterList({
   const [filtroClase, setFiltroClase] = useState<number | 'todas'>('todas');
   const [personajeAEliminar, setPersonajeAEliminar] = useState<number | null>(null);
 
-  const personajesFiltrados = filtroClase === 'todas'
-    ? personajes
-    : personajes.filter((p) => p.idClase === filtroClase);
+  const personajesFiltrados =
+    filtroClase === 'todas' ? personajes : personajes.filter((p) => p.idClase === filtroClase);
 
   useEffect(() => {
     if (
@@ -113,7 +112,12 @@ export function CharacterList({
           </div>
 
           {onNuevo && (
-            <button type="button" className="btn-purple" onClick={onNuevo} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <button
+              type="button"
+              className="btn-purple"
+              onClick={onNuevo}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+            >
               <PlusIcon size={15} /> Crear Personaje
             </button>
           )}
@@ -162,19 +166,44 @@ export function CharacterList({
                       <span className="stat-lbl">XP</span>
                     </div>
                     <div className="stat-item">
-                      <span className="stat-val" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
-                        <CoinIcon size={16} style={{ color: '#f59e0b', flexShrink: 0 }} /> {p.dinero}
+                      <span
+                        className="stat-val"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.25rem',
+                        }}
+                      >
+                        <CoinIcon size={16} style={{ color: '#f59e0b', flexShrink: 0 }} />{' '}
+                        {p.dinero}
                       </span>
                       <span className="stat-lbl">Dinero</span>
                     </div>
                   </div>
 
                   <div className="personaje-meta">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
-                      <UserIcon size={14} /> <span><strong>Jugador:</strong> {jugadorNombre}</span>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                        marginBottom: '0.25rem',
+                      }}
+                    >
+                      <UserIcon size={14} />{' '}
+                      <span>
+                        <strong>Jugador:</strong> {jugadorNombre}
+                      </span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                      <SwordsIcon size={14} /> <span><strong>Partida:</strong> {nombrePartida} <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>(#{p.idPartida})</span></span>
+                      <SwordsIcon size={14} />{' '}
+                      <span>
+                        <strong>Partida:</strong> {nombrePartida}{' '}
+                        <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                          (#{p.idPartida})
+                        </span>
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -221,5 +250,3 @@ export function CharacterList({
     </section>
   );
 }
-
-

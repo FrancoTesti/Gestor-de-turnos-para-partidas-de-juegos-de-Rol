@@ -40,7 +40,7 @@ describe('DashboardPage', () => {
     render(
       <MemoryRouter>
         <DashboardPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(screen.getByText('Messi18122022')).toBeInTheDocument();
@@ -53,14 +53,18 @@ describe('DashboardPage', () => {
     render(
       <MemoryRouter>
         <DashboardPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     const fila = (await screen.findByText('usuario_2')).closest('li')!;
     expect(fila).toHaveTextContent('anfitrion');
     expect(screen.getByText('usuario_1').closest('li')).toHaveTextContent('usuario');
     expect(screen.getByText('25')).toBeInTheDocument();
-    expect(mocks.api.mock.calls.map(c => c[0]).sort()).toEqual(['/anfitriones', '/jugadores', '/usuarios']);
+    expect(mocks.api.mock.calls.map((c) => c[0]).sort()).toEqual([
+      '/anfitriones',
+      '/jugadores',
+      '/usuarios',
+    ]);
   });
 
   it('muestra el error y permite reintentar si falla la carga del directorio', async () => {
@@ -68,7 +72,7 @@ describe('DashboardPage', () => {
     render(
       <MemoryRouter>
         <DashboardPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
@@ -80,7 +84,7 @@ describe('DashboardPage', () => {
     render(
       <MemoryRouter>
         <DashboardPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     // Debe mostrar los primeros 20 usuarios en la página 1

@@ -30,7 +30,9 @@ export function createApp(orm: MikroORM) {
   if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
   // Middleware CORS para permitir peticiones desde el frontend
-  const allowedOrigin = (process.env.CORS_ORIGIN ?? 'http://localhost:5173').trim().replace(/\/+$/, '');
+  const allowedOrigin = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
+    .trim()
+    .replace(/\/+$/, '');
   const allowedOrigins = [allowedOrigin];
   if (allowedOrigin === 'http://localhost:5173') {
     allowedOrigins.push('http://127.0.0.1:5173');
@@ -50,7 +52,10 @@ export function createApp(orm: MikroORM) {
     res.header('Cache-Control', 'no-store');
     res.header('Vary', 'Origin');
     res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+    res.header(
+      'Access-Control-Allow-Headers',
+      'Origin, X-Requested-With, Content-Type, Accept, Authorization',
+    );
     if (req.method === 'OPTIONS') {
       res.sendStatus(204);
       return;
@@ -65,7 +70,9 @@ export function createApp(orm: MikroORM) {
     // el propio servidor, que es el caso de la app publicada con el frontend servido por la API.
     // Un sitio ajeno manda su propio Origin, que no coincide con ninguno de los dos.
     const origenPropio = `${req.protocol}://${req.get('host')}`;
-    const origenValido = req.headers.origin && (allowedOrigins.includes(req.headers.origin) || req.headers.origin === origenPropio);
+    const origenValido =
+      req.headers.origin &&
+      (allowedOrigins.includes(req.headers.origin) || req.headers.origin === origenPropio);
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin && !origenValido) {
       throw new HttpError(403, 'Origen no permitido');
     }
@@ -82,8 +89,14 @@ export function createApp(orm: MikroORM) {
       message: 'API del Gestor de Turnos para Juegos de Rol funcionando correctamente',
       timestamp: new Date().toISOString(),
       endpoints: [
-        '/api/usuarios', '/api/clases', '/api/objetos', '/api/tiendas',
-        '/api/jugadores', '/api/anfitriones', '/api/partidas', '/api/personajes',
+        '/api/usuarios',
+        '/api/clases',
+        '/api/objetos',
+        '/api/tiendas',
+        '/api/jugadores',
+        '/api/anfitriones',
+        '/api/partidas',
+        '/api/personajes',
       ],
     });
   });
@@ -105,13 +118,18 @@ export function createApp(orm: MikroORM) {
   // de sesión es SameSite=Strict. En desarrollo no existe esa carpeta y Vite atiende el frontend.
   const frontendDist = path.resolve(__dirname, '../frontend/dist');
   if (existsSync(path.join(frontendDist, 'index.html'))) {
-    app.use(express.static(frontendDist, {
-      index: false,
-      setHeaders: (res, archivo) => {
-        // Los archivos de Vite llevan hash en el nombre; el HTML debe revalidarse siempre.
-        res.setHeader('Cache-Control', archivo.endsWith('.html') ? 'no-cache' : 'public, max-age=3600');
-      },
-    }));
+    app.use(
+      express.static(frontendDist, {
+        index: false,
+        setHeaders: (res, archivo) => {
+          // Los archivos de Vite llevan hash en el nombre; el HTML debe revalidarse siempre.
+          res.setHeader(
+            'Cache-Control',
+            archivo.endsWith('.html') ? 'no-cache' : 'public, max-age=3600',
+          );
+        },
+      }),
+    );
     // Fallback para las rutas de React (/dashboard, /profiles...) al recargar la página.
     app.get(/^\/(?!api(\/|$)).*/, (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
@@ -146,7 +164,8 @@ async function main() {
   });
 }
 
-if (require.main === module) main().catch((error) => {
-  console.error('No se pudo iniciar el servidor:', error);
-  process.exit(1);
-});
+if (require.main === module)
+  main().catch((error) => {
+    console.error('No se pudo iniciar el servidor:', error);
+    process.exit(1);
+  });

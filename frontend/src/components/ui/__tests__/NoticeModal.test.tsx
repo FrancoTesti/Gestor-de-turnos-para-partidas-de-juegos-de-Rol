@@ -10,7 +10,7 @@ describe('NoticeModal', () => {
 
   it('no renderiza nada si isOpen es false', () => {
     const { container } = render(
-      <NoticeModal isOpen={false} mensaje="Error de prueba" onClose={() => {}} />
+      <NoticeModal isOpen={false} mensaje="Error de prueba" onClose={() => {}} />,
     );
     expect(container.firstChild).toBeNull();
   });

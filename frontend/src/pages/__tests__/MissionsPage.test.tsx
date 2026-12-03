@@ -22,7 +22,7 @@ const mockHostUser = {
   rolDe: () => 'anfitrion',
   login: vi.fn(),
   logout: vi.fn(),
-  verificarRol: vi.fn()
+  verificarRol: vi.fn(),
 };
 
 describe('MissionsPage - Interfaz y Validaciones', () => {
@@ -30,9 +30,10 @@ describe('MissionsPage - Interfaz y Validaciones', () => {
     vi.clearAllMocks();
     vi.mocked(userContextModule.useUser).mockReturnValue(mockHostUser as any);
     const mockMisionesData = [
-      { idPartida: 1, numSesion: 1, numMision: 1, dineroTotal: 100, xpTotal: 50, estado: false }
+      { idPartida: 1, numSesion: 1, numMision: 1, dineroTotal: 100, xpTotal: 50, estado: false },
     ];
-    if (misionService.getMissions) (misionService.getMissions as any).mockResolvedValue(mockMisionesData);
+    if (misionService.getMissions)
+      (misionService.getMissions as any).mockResolvedValue(mockMisionesData);
     (apiModule.api as any).mockResolvedValue([]);
   });
 
@@ -77,7 +78,9 @@ describe('MissionsPage - Interfaz y Validaciones', () => {
     const { fireEvent } = await import('@testing-library/react');
     render(<MissionsPage />);
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Crear Misión' })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Crear Misión' })).toBeInTheDocument(),
+    );
 
     expect(screen.queryByLabelText(/Número Misión:/i)).not.toBeInTheDocument();
 
@@ -88,7 +91,9 @@ describe('MissionsPage - Interfaz y Validaciones', () => {
     fireEvent.submit(form);
 
     await waitFor(() => {
-      expect(screen.getAllByText(/Debes seleccionar una sesión en curso para crear la misión/i)[0]).toBeInTheDocument();
+      expect(
+        screen.getAllByText(/Debes seleccionar una sesión en curso para crear la misión/i)[0],
+      ).toBeInTheDocument();
     });
 
     if (misionService.createMission) expect(misionService.createMission).not.toHaveBeenCalled();
@@ -97,20 +102,27 @@ describe('MissionsPage - Interfaz y Validaciones', () => {
   it('traduce el error de Too small del backend y lo muestra en el cartel de advertencia de Crear Misión', async () => {
     (apiModule.api as any).mockImplementation((path: string) => {
       if (path === '/sesiones') {
-        return Promise.resolve([{ idPartida: 1, numSesion: 1, estadoSesion: 1, duracionSesion: 60, cantJugadores: 2 }]);
+        return Promise.resolve([
+          { idPartida: 1, numSesion: 1, estadoSesion: 1, duracionSesion: 60, cantJugadores: 2 },
+        ]);
       }
       if (path === '/partidas') {
         return Promise.resolve([{ idPartida: 1, nombre: 'Partida Alfa', idUsuarioAnfitrion: 1 }]);
       }
       return Promise.resolve([]);
     });
-    const errRejection = new Error('idPartida: Too small: expected number to be >0; numSesion: Too small: expected number to be >0');
-    if (misionService.createMission) (misionService.createMission as any).mockRejectedValue(errRejection);
+    const errRejection = new Error(
+      'idPartida: Too small: expected number to be >0; numSesion: Too small: expected number to be >0',
+    );
+    if (misionService.createMission)
+      (misionService.createMission as any).mockRejectedValue(errRejection);
 
     const { fireEvent } = await import('@testing-library/react');
     render(<MissionsPage />);
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Crear Misión' })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Crear Misión' })).toBeInTheDocument(),
+    );
 
     const selectSesion = screen.getByLabelText(/Sesión en Curso:/i);
     fireEvent.change(selectSesion, { target: { value: '1-1' } });
@@ -122,7 +134,9 @@ describe('MissionsPage - Interfaz y Validaciones', () => {
     fireEvent.submit(form);
 
     await waitFor(() => {
-      expect(screen.getAllByText(/Debes seleccionar una sesión en curso para crear la misión/i)[0]).toBeInTheDocument();
+      expect(
+        screen.getAllByText(/Debes seleccionar una sesión en curso para crear la misión/i)[0],
+      ).toBeInTheDocument();
     });
   });
 });

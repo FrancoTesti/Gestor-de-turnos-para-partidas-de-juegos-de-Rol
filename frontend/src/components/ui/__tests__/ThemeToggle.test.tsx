@@ -8,7 +8,7 @@ describe('ThemeToggle', () => {
     render(
       <ThemeProvider>
         <ThemeToggle showLabel />
-      </ThemeProvider>
+      </ThemeProvider>,
     );
 
     const btn = screen.getByRole('button', { name: /cambiar tema visual/i });

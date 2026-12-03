@@ -13,7 +13,9 @@ import {
 
 describe('ErrorRenderer', () => {
   it('clasifica errores de validación, conflicto, no encontrado, permisos y red', () => {
-    expect(classifyError({ status: 400, message: 'El nombre es obligatorio' }).category).toBe('validation');
+    expect(classifyError({ status: 400, message: 'El nombre es obligatorio' }).category).toBe(
+      'validation',
+    );
     expect(classifyError('El precio debe ser positivo').category).toBe('validation');
     expect(classifyError('Ya existe una clase con ese nombre').category).toBe('conflict');
     expect(classifyError('Personaje no encontrado').category).toBe('not_found');

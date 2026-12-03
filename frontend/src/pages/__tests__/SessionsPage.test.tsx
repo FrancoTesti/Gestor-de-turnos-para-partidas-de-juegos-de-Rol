@@ -35,17 +35,20 @@ const partidas = [
   { idPartida: 1, nombre: 'Campaña test', idUsuarioAnfitrion: 1 },
   { idPartida: 2, nombre: 'Mesa ajena', idUsuarioAnfitrion: 9 },
 ];
-const apiPorRuta = (personajes: unknown[] = []) => (path: string) =>
-  Promise.resolve(path === '/partidas' ? partidas : path === '/personajes' ? personajes : []);
+const apiPorRuta =
+  (personajes: unknown[] = []) =>
+  (path: string) =>
+    Promise.resolve(path === '/partidas' ? partidas : path === '/personajes' ? personajes : []);
 
 describe('SessionsPage - Flujo de estados', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(userContextModule.useUser).mockReturnValue(mockHostUser as any);
     const mockSesiones = [
-      { idPartida: 1, numSesion: 1, estadoSesion: 0, duracionSesion: 60, cantJugadores: 2 }
+      { idPartida: 1, numSesion: 1, estadoSesion: 0, duracionSesion: 60, cantJugadores: 2 },
     ];
-    if (sesionService.getSessions) (sesionService.getSessions as any).mockResolvedValue(mockSesiones);
+    if (sesionService.getSessions)
+      (sesionService.getSessions as any).mockResolvedValue(mockSesiones);
     vi.mocked(misionService.getMissions).mockResolvedValue([]);
     (apiModule.api as any).mockImplementation(apiPorRuta());
   });
@@ -61,8 +64,24 @@ describe('SessionsPage - Flujo de estados', () => {
 
   it('muestra misión, oro y XP en la tabla sin necesidad de abrir un detalle', async () => {
     vi.mocked(misionService.getMissions).mockResolvedValue([
-      { idPartida: 1, numSesion: 1, numMision: 1, descripcion: 'Rescatar al herrero', estado: true, dineroOtorgadoAJugadores: 150, xpOtorgadoJugadores: 40 },
-      { idPartida: 1, numSesion: 1, numMision: 2, descripcion: 'Pendiente', estado: false, dineroOtorgadoAJugadores: 999, xpOtorgadoJugadores: 999 },
+      {
+        idPartida: 1,
+        numSesion: 1,
+        numMision: 1,
+        descripcion: 'Rescatar al herrero',
+        estado: true,
+        dineroOtorgadoAJugadores: 150,
+        xpOtorgadoJugadores: 40,
+      },
+      {
+        idPartida: 1,
+        numSesion: 1,
+        numMision: 2,
+        descripcion: 'Pendiente',
+        estado: false,
+        dineroOtorgadoAJugadores: 999,
+        xpOtorgadoJugadores: 999,
+      },
     ] as any);
     render(<SessionsPage />);
     expect(await screen.findByText('Rescatar al herrero')).toBeInTheDocument();
@@ -76,10 +95,12 @@ describe('SessionsPage - Flujo de estados', () => {
       { idPartida: 1, numSesion: 1, estadoSesion: 0, duracionSesion: 60, cantJugadores: 2 },
       { idPartida: 2, numSesion: 5, estadoSesion: 1, duracionSesion: 60, cantJugadores: 2 },
     ]);
-    (apiModule.api as any).mockImplementation(apiPorRuta([
-      { idPersonaje: 3, idUsuarioJugador: 7, idPartida: 2 },
-      { idPersonaje: 4, idUsuarioJugador: 8, idPartida: 1 },
-    ]));
+    (apiModule.api as any).mockImplementation(
+      apiPorRuta([
+        { idPersonaje: 3, idUsuarioJugador: 7, idPartida: 2 },
+        { idPersonaje: 4, idUsuarioJugador: 8, idPartida: 1 },
+      ]),
+    );
     render(<SessionsPage />);
     expect(await screen.findByText('Mesa ajena')).toBeInTheDocument();
     expect(screen.queryByText('Campaña test')).not.toBeInTheDocument();
@@ -113,7 +134,9 @@ describe('SessionsPage - Flujo de estados', () => {
     const { fireEvent } = await import('@testing-library/react');
     render(<SessionsPage />);
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Crear Sesión' })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Crear Sesión' })).toBeInTheDocument(),
+    );
 
     const selectPartida = screen.getByRole('combobox');
     fireEvent.change(selectPartida, { target: { value: '1' } });
@@ -125,7 +148,9 @@ describe('SessionsPage - Flujo de estados', () => {
     fireEvent.submit(form);
 
     await waitFor(() => {
-      expect(screen.getAllByText(/El número de sesión es demasiado grande/i)[0]).toBeInTheDocument();
+      expect(
+        screen.getAllByText(/El número de sesión es demasiado grande/i)[0],
+      ).toBeInTheDocument();
       expect(screen.getAllByText(/2.147.483.647/i)[0]).toBeInTheDocument();
     });
 
@@ -139,13 +164,18 @@ describe('SessionsPage - Flujo de estados', () => {
       }
       return Promise.resolve([]);
     });
-    const errRejection = new Error('numSesion: Too big: expected int to be <=9007199254740991; numSesion: Too big: expected number to be <=2147483647');
-    if (sesionService.createSession) (sesionService.createSession as any).mockRejectedValue(errRejection);
+    const errRejection = new Error(
+      'numSesion: Too big: expected int to be <=9007199254740991; numSesion: Too big: expected number to be <=2147483647',
+    );
+    if (sesionService.createSession)
+      (sesionService.createSession as any).mockRejectedValue(errRejection);
 
     const { fireEvent } = await import('@testing-library/react');
     render(<SessionsPage />);
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: 'Crear Sesión' })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Crear Sesión' })).toBeInTheDocument(),
+    );
 
     const selectPartida = screen.getByRole('combobox');
     fireEvent.change(selectPartida, { target: { value: '1' } });
@@ -157,7 +187,9 @@ describe('SessionsPage - Flujo de estados', () => {
     fireEvent.click(btnCrear);
 
     await waitFor(() => {
-      expect(screen.getAllByText(/El número de sesión es demasiado grande/i)[0]).toBeInTheDocument();
+      expect(
+        screen.getAllByText(/El número de sesión es demasiado grande/i)[0],
+      ).toBeInTheDocument();
     });
   });
 });

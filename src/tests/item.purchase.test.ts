@@ -19,9 +19,22 @@ describe('ObjetoService.comprarObjeto', () => {
   let tienda: Tienda;
 
   beforeEach(() => {
-    tienda = Object.assign(new Tienda(), { idTienda: 1, nombre: 'Armería', claseTienda: 'general' });
-    personaje = Object.assign(new Personaje(), { idPersonaje: 10, nombreFicticio: 'Arthas', dinero: 100, nivel: 1 });
-    inventario = Object.assign(new Inventario(), { personaje, numInventario: 1, cantidadEspacio: 2 });
+    tienda = Object.assign(new Tienda(), {
+      idTienda: 1,
+      nombre: 'Armería',
+      claseTienda: 'general',
+    });
+    personaje = Object.assign(new Personaje(), {
+      idPersonaje: 10,
+      nombreFicticio: 'Arthas',
+      dinero: 100,
+      nivel: 1,
+    });
+    inventario = Object.assign(new Inventario(), {
+      personaje,
+      numInventario: 1,
+      cantidadEspacio: 2,
+    });
     objeto = Object.assign(new Objeto(), {
       idObjeto: 5,
       nombre: 'Espada',
@@ -37,20 +50,27 @@ describe('ObjetoService.comprarObjeto', () => {
   });
 
   // objetosEnInventario: lo que ya hay guardado en el inventario destino (una sola consulta lo trae todo)
-  function crearServicio(options?: { objetosEnInventario?: Partial<Objeto>[]; errorFlush?: Error }) {
+  function crearServicio(options?: {
+    objetosEnInventario?: Partial<Objeto>[];
+    errorFlush?: Error;
+  }) {
     const tx = {
-      findOne: vi.fn()
+      findOne: vi
+        .fn()
         .mockResolvedValueOnce(objeto)
         .mockResolvedValueOnce(personaje)
         .mockResolvedValueOnce(inventario),
       find: vi.fn().mockResolvedValue(options?.objetosEnInventario ?? []),
       count: vi.fn(),
       create: vi.fn((_cls, data) => Object.assign(new Objeto(), { idObjeto: 999, ...data })),
-      flush: options?.errorFlush ? vi.fn().mockRejectedValue(options.errorFlush) : vi.fn().mockResolvedValue(undefined),
+      flush: options?.errorFlush
+        ? vi.fn().mockRejectedValue(options.errorFlush)
+        : vi.fn().mockResolvedValue(undefined),
     };
     const em = {
       transactional: vi.fn(async (callback: (transaction: EntityManager) => Promise<unknown>) =>
-        callback(tx as unknown as EntityManager)),
+        callback(tx as unknown as EntityManager),
+      ),
     } as unknown as EntityManager;
 
     return { service: new ObjetoService(em), em, tx };
@@ -74,8 +94,9 @@ describe('ObjetoService.comprarObjeto', () => {
     personaje.dinero = 20;
     const { service, tx } = crearServicio();
 
-    await expect(service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }))
-      .rejects.toThrow(DineroInsuficienteError);
+    await expect(
+      service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }),
+    ).rejects.toThrow(DineroInsuficienteError);
 
     expect(personaje.dinero).toBe(20);
     expect(objeto.tienda).toBe(tienda);
@@ -83,10 +104,13 @@ describe('ObjetoService.comprarObjeto', () => {
   });
 
   it('rechaza la compra si el inventario está lleno', async () => {
-    const { service, tx } = crearServicio({ objetosEnInventario: [{ posicion: 0 }, { posicion: 1 }] });
+    const { service, tx } = crearServicio({
+      objetosEnInventario: [{ posicion: 0 }, { posicion: 1 }],
+    });
 
-    await expect(service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }))
-      .rejects.toThrow(InventarioLlenoError);
+    await expect(
+      service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }),
+    ).rejects.toThrow(InventarioLlenoError);
 
     expect(personaje.dinero).toBe(100);
     expect(objeto.inventario).toBeNull();
@@ -97,8 +121,9 @@ describe('ObjetoService.comprarObjeto', () => {
     const ocupado = Object.assign(new Objeto(), { idObjeto: 8, posicion: 1 });
     const { service, tx } = crearServicio({ objetosEnInventario: [ocupado] });
 
-    await expect(service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }))
-      .rejects.toThrow(PosicionOcupadaError);
+    await expect(
+      service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }),
+    ).rejects.toThrow(PosicionOcupadaError);
 
     expect(personaje.dinero).toBe(100);
     expect(tx.flush).not.toHaveBeenCalled();
@@ -106,13 +131,16 @@ describe('ObjetoService.comprarObjeto', () => {
 
   it('propaga un error de escritura (el rollback real se prueba contra MySQL)', async () => {
     const { service } = crearServicio({ errorFlush: new Error('Fallo de base de datos') });
-    await expect(service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }))
-      .rejects.toThrow('Fallo de base de datos');
+    await expect(
+      service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }),
+    ).rejects.toThrow('Fallo de base de datos');
   });
 
   it('rechaza posiciones fuera de capacidad sin escribir', async () => {
     const { service, tx } = crearServicio();
-    await expect(service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 2 })).rejects.toThrow('capacidad');
+    await expect(
+      service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 2 }),
+    ).rejects.toThrow('capacidad');
     expect(tx.flush).not.toHaveBeenCalled();
   });
 
@@ -127,13 +155,16 @@ describe('ObjetoService.comprarObjeto', () => {
     expect(objeto.tienda).toBe(tienda);
     expect(objeto.inventario).toBeNull();
     // Se creó una nueva instancia para el inventario
-    expect(tx.create).toHaveBeenCalledWith(Objeto, expect.objectContaining({
-      nombre: 'Espada',
-      esUnico: false,
-      posicion: 1,
-      tienda: null,
-      inventario,
-    }));
+    expect(tx.create).toHaveBeenCalledWith(
+      Objeto,
+      expect.objectContaining({
+        nombre: 'Espada',
+        esUnico: false,
+        posicion: 1,
+        tienda: null,
+        inventario,
+      }),
+    );
     expect(tx.flush).toHaveBeenCalledOnce();
     expect(resultado.objeto.idObjeto).toBe(999);
   });
@@ -156,11 +187,11 @@ describe('ObjetoService.comprarObjeto', () => {
     objeto.nivelObjeto = 5;
     const { service, tx } = crearServicio();
 
-    await expect(service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }))
-      .rejects.toThrow(NivelInsuficienteError);
+    await expect(
+      service.buyItem(5, { idPersonaje: 10, numInventario: 1, posicion: 1 }),
+    ).rejects.toThrow(NivelInsuficienteError);
 
     expect(personaje.dinero).toBe(100);
     expect(tx.flush).not.toHaveBeenCalled();
   });
 });
-

@@ -56,10 +56,7 @@ export async function deleteItem(idObjeto: number): Promise<void> {
   await api<void>(`${OBJETOS_URL}/${idObjeto}`, 'DELETE');
 }
 
-export async function buyItem(
-  idObjeto: number,
-  data: BuyItemData,
-): Promise<BuyItemResult> {
+export async function buyItem(idObjeto: number, data: BuyItemData): Promise<BuyItemResult> {
   return api<BuyItemResult>(`${OBJETOS_URL}/${idObjeto}/comprar`, 'POST', data);
 }
 export const purchaseItem = buyItem;

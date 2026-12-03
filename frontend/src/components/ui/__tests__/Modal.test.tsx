@@ -13,7 +13,7 @@ describe('Modal Component', () => {
         cancelText="No"
         onConfirm={() => {}}
         onCancel={() => {}}
-      />
+      />,
     );
 
     expect(screen.getByText('Confirmar Acción')).toBeInTheDocument();
@@ -30,7 +30,7 @@ describe('Modal Component', () => {
         cancelText="No"
         onConfirm={() => {}}
         onCancel={() => {}}
-      />
+      />,
     );
 
     expect(container.querySelector('.modal-overlay')).not.toBeInTheDocument();
@@ -48,7 +48,7 @@ describe('Modal Component', () => {
         cancelText="Cancelar"
         onConfirm={mockConfirm}
         onCancel={() => {}}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByText('Aceptar'));
@@ -67,7 +67,7 @@ describe('Modal Component', () => {
         cancelText="No"
         onConfirm={() => {}}
         onCancel={mockCancel}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByText('No'));

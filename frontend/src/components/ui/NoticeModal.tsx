@@ -25,7 +25,7 @@ export function NoticeModal({
     if (onCerrar) onCerrar();
   }, [onClose, onCerrar]);
 
-  const estaAbierto = isOpen !== undefined ? (isOpen && Boolean(mensaje)) : Boolean(mensaje);
+  const estaAbierto = isOpen !== undefined ? isOpen && Boolean(mensaje) : Boolean(mensaje);
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -41,9 +41,17 @@ export function NoticeModal({
   if (!estaAbierto || !mensaje) return null;
 
   const clasificado = classifyError(mensaje);
-  const tituloFinal = titulo ?? (clasificado.category === 'server' ? 'Aviso del Sistema' : clasificado.title);
-  const tipoFinal = tipo ?? (clasificado.alertType === 'error' ? 'error' : clasificado.alertType === 'info' ? 'info' : 'advertencia');
-  const colorIcono = tipoFinal === 'error' ? 'var(--error-text, #ef4444)' : 'var(--warning-text, #f59e0b)';
+  const tituloFinal =
+    titulo ?? (clasificado.category === 'server' ? 'Aviso del Sistema' : clasificado.title);
+  const tipoFinal =
+    tipo ??
+    (clasificado.alertType === 'error'
+      ? 'error'
+      : clasificado.alertType === 'info'
+        ? 'info'
+        : 'advertencia');
+  const colorIcono =
+    tipoFinal === 'error' ? 'var(--error-text, #ef4444)' : 'var(--warning-text, #f59e0b)';
 
   return (
     <div
@@ -65,7 +73,12 @@ export function NoticeModal({
             className="modal-close"
             onClick={cerrar}
             aria-label="Cerrar aviso"
-            style={{ cursor: 'pointer', background: 'none', border: 'none', color: 'var(--text-muted)' }}
+            style={{
+              cursor: 'pointer',
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-muted)',
+            }}
           >
             <CloseIcon size={18} />
           </button>
@@ -88,11 +101,21 @@ export function NoticeModal({
           </div>
         </div>
 
-        <h3 id="aviso-modal-titulo" style={{ margin: '0 0 0.75rem 0', fontSize: '1.25rem', color: 'var(--text-h)' }}>
+        <h3
+          id="aviso-modal-titulo"
+          style={{ margin: '0 0 0.75rem 0', fontSize: '1.25rem', color: 'var(--text-h)' }}
+        >
           {tituloFinal}
         </h3>
 
-        <p style={{ margin: '0 0 1.5rem 0', color: 'var(--text)', fontSize: '0.95rem', lineHeight: 1.5 }}>
+        <p
+          style={{
+            margin: '0 0 1.5rem 0',
+            color: 'var(--text)',
+            fontSize: '0.95rem',
+            lineHeight: 1.5,
+          }}
+        >
           {mensaje}
         </p>
 
@@ -109,4 +132,3 @@ export function NoticeModal({
     </div>
   );
 }
-

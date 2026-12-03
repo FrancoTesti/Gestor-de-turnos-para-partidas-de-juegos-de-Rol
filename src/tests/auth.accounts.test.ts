@@ -21,14 +21,22 @@ function emSimulado(opciones: { fallaFlush?: boolean } = {}) {
   const usuarios: Fila[] = [];
   const jugadores: Fila[] = [];
   const anfitriones: Fila[] = [];
-  const tablas = new Map<unknown, Fila[]>([[Usuario, usuarios], [Jugador, jugadores]]);
+  const tablas = new Map<unknown, Fila[]>([
+    [Usuario, usuarios],
+    [Jugador, jugadores],
+  ]);
   let proximoId = 1;
   const buscar = (entidad: unknown, condicion: Fila) => {
     const filas = tablas.get(entidad) ?? anfitriones;
-    return filas.find(fila => Object.entries(condicion).every(([campo, valor]) => {
-      if (campo === 'usuario') return (fila.usuario as Fila)?.idUsuario === (valor as Fila).idUsuario;
-      return fila[campo] === valor;
-    })) ?? null;
+    return (
+      filas.find((fila) =>
+        Object.entries(condicion).every(([campo, valor]) => {
+          if (campo === 'usuario')
+            return (fila.usuario as Fila)?.idUsuario === (valor as Fila).idUsuario;
+          return fila[campo] === valor;
+        }),
+      ) ?? null
+    );
   };
   const pendientes: Array<[unknown, Fila]> = [];
   const tx = {
@@ -38,8 +46,10 @@ function emSimulado(opciones: { fallaFlush?: boolean } = {}) {
       return fila;
     },
     flush: async () => {
-      if (opciones.fallaFlush) throw new UniqueConstraintViolationException(new Error('Duplicate entry'));
-      for (const [entidad, fila] of pendientes.splice(0)) (tablas.get(entidad) ?? anfitriones).push(fila);
+      if (opciones.fallaFlush)
+        throw new UniqueConstraintViolationException(new Error('Duplicate entry'));
+      for (const [entidad, fila] of pendientes.splice(0))
+        (tablas.get(entidad) ?? anfitriones).push(fila);
     },
   };
   const em = {
@@ -62,17 +72,27 @@ function levantar(em: EntityManager) {
   return `http://127.0.0.1:${port}/api/auth`;
 }
 
-const pedir = (base: string, ruta: string, cuerpo?: unknown, cookie?: string) => fetch(`${base}${ruta}`, {
-  method: cuerpo === undefined ? 'GET' : 'POST',
-  headers: { 'Content-Type': 'application/json', ...(cookie ? { cookie } : {}) },
-  ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
+const pedir = (base: string, ruta: string, cuerpo?: unknown, cookie?: string) =>
+  fetch(`${base}${ruta}`, {
+    method: cuerpo === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', ...(cookie ? { cookie } : {}) },
+    ...(cuerpo === undefined ? {} : { body: JSON.stringify(cuerpo) }),
+  });
+
+const cuerpoDe = async (respuesta: Response) =>
+  (await respuesta.json()) as { message?: string; usuario?: { nickname: string } };
+
+const cuenta = {
+  nombreUsuario: 'Emanuel Salomón',
+  nickname: 'emasalomon',
+  contrasena: 'PruebaSegura123',
+  tipo: 'jugador',
+};
+
+afterEach(() => {
+  servidor?.close();
+  servidor = undefined;
 });
-
-const cuerpoDe = async (respuesta: Response) => await respuesta.json() as { message?: string; usuario?: { nickname: string } };
-
-const cuenta = { nombreUsuario: 'Emanuel Salomón', nickname: 'emasalomon', contrasena: 'PruebaSegura123', tipo: 'jugador' };
-
-afterEach(() => { servidor?.close(); servidor = undefined; });
 
 describe('cuentas y sesión', () => {
   it('registra una cuenta sin devolver la contraseña y guarda el hash', async () => {
@@ -83,7 +103,12 @@ describe('cuentas y sesión', () => {
 
     expect(respuesta.status).toBe(201);
     const cuerpo = await respuesta.json();
-    expect(cuerpo).toEqual({ idUsuario: 1, nombreUsuario: 'Emanuel Salomón', nickname: 'emasalomon', imagen: '' });
+    expect(cuerpo).toEqual({
+      idUsuario: 1,
+      nombreUsuario: 'Emanuel Salomón',
+      nickname: 'emasalomon',
+      imagen: '',
+    });
     expect(cuerpo).not.toHaveProperty('contrasena');
     expect(usuarios[0].contrasena).not.toBe('PruebaSegura123');
     expect(String(usuarios[0].contrasena)).toMatch(/^s\$[a-f0-9]{32}\$[a-f0-9]{64}$/);
@@ -122,7 +147,13 @@ describe('cuentas y sesión', () => {
 
   it('inicia sesión, recupera la sesión con la cookie y la cierra', async () => {
     const { em, usuarios } = emSimulado();
-    usuarios.push({ idUsuario: 7, nombreUsuario: 'Emanuel', nickname: 'ema', imagen: '', contrasena: await hashPassword('PruebaSegura123') });
+    usuarios.push({
+      idUsuario: 7,
+      nombreUsuario: 'Emanuel',
+      nickname: 'ema',
+      imagen: '',
+      contrasena: await hashPassword('PruebaSegura123'),
+    });
     const base = levantar(em);
 
     const login = await pedir(base, '/login', { nickname: 'ema', contrasena: 'PruebaSegura123' });
@@ -155,11 +186,20 @@ describe('cuentas y sesión', () => {
 
   it('da el mismo mensaje para nickname inexistente y contraseña incorrecta', async () => {
     const { em, usuarios } = emSimulado();
-    usuarios.push({ idUsuario: 7, nombreUsuario: 'Emanuel', nickname: 'ema', imagen: '', contrasena: await hashPassword('PruebaSegura123') });
+    usuarios.push({
+      idUsuario: 7,
+      nombreUsuario: 'Emanuel',
+      nickname: 'ema',
+      imagen: '',
+      contrasena: await hashPassword('PruebaSegura123'),
+    });
     const base = levantar(em);
 
     const malaClave = await pedir(base, '/login', { nickname: 'ema', contrasena: 'otraClave' });
-    const inexistente = await pedir(base, '/login', { nickname: 'nadie', contrasena: 'PruebaSegura123' });
+    const inexistente = await pedir(base, '/login', {
+      nickname: 'nadie',
+      contrasena: 'PruebaSegura123',
+    });
 
     expect(malaClave.status).toBe(401);
     expect(inexistente.status).toBe(401);
@@ -177,7 +217,13 @@ describe('cuentas y sesión', () => {
 
   it('invalida la sesión cuando cambia la contraseña del usuario', async () => {
     const { em, usuarios } = emSimulado();
-    usuarios.push({ idUsuario: 7, nombreUsuario: 'Emanuel', nickname: 'ema', imagen: '', contrasena: await hashPassword('PruebaSegura123') });
+    usuarios.push({
+      idUsuario: 7,
+      nombreUsuario: 'Emanuel',
+      nickname: 'ema',
+      imagen: '',
+      contrasena: await hashPassword('PruebaSegura123'),
+    });
     const base = levantar(em);
 
     const login = await pedir(base, '/login', { nickname: 'ema', contrasena: 'PruebaSegura123' });
@@ -195,12 +241,19 @@ describe('cuentas y sesión', () => {
   });
 
   describe('tokens falsificados o vencidos', () => {
-    const conBearer = (base: string, token: string) => fetch(`${base}/me`, { headers: { Authorization: `Bearer ${token}` } });
+    const conBearer = (base: string, token: string) =>
+      fetch(`${base}/me`, { headers: { Authorization: `Bearer ${token}` } });
 
     const conUsuario = async () => {
       const { em, usuarios } = emSimulado();
       const contrasena = await hashPassword('PruebaSegura123');
-      usuarios.push({ idUsuario: 7, nombreUsuario: 'Emanuel', nickname: 'ema', imagen: '', contrasena });
+      usuarios.push({
+        idUsuario: 7,
+        nombreUsuario: 'Emanuel',
+        nickname: 'ema',
+        imagen: '',
+        contrasena,
+      });
       const datos = { sub: '7', idUsuario: 7, nickname: 'ema', pwv: versionContrasena(contrasena) };
       return { base: levantar(em), contrasena, datos };
     };
@@ -208,22 +261,35 @@ describe('cuentas y sesión', () => {
     it('acepta un token bien firmado (control de los casos siguientes)', async () => {
       const { base, datos } = await conUsuario();
 
-      expect((await conBearer(base, jwt.sign(datos, SECRETO, { expiresIn: '1h' }))).status).toBe(200);
+      expect((await conBearer(base, jwt.sign(datos, SECRETO, { expiresIn: '1h' }))).status).toBe(
+        200,
+      );
     });
 
     it('rechaza un token sin la versión de la contraseña', async () => {
       const { base, datos } = await conUsuario();
       const { pwv: _omitida, ...sinVersion } = datos;
 
-      expect((await conBearer(base, jwt.sign(sinVersion, SECRETO, { expiresIn: '1h' }))).status).toBe(401);
+      expect(
+        (await conBearer(base, jwt.sign(sinVersion, SECRETO, { expiresIn: '1h' }))).status,
+      ).toBe(401);
     });
 
     it('rechaza un token firmado con otro secreto', async () => {
       const { base, datos } = await conUsuario();
 
-      expect((await conBearer(base, jwt.sign(datos, 'otro-secreto', { expiresIn: '1h' }))).status).toBe(401);
+      expect(
+        (await conBearer(base, jwt.sign(datos, 'otro-secreto', { expiresIn: '1h' }))).status,
+      ).toBe(401);
       // El secreto que estaba publicado en el repositorio ya no sirve para firmar.
-      expect((await conBearer(base, jwt.sign(datos, 'rpg-jwt-secret-gestor-turnos-catedra-2026', { expiresIn: '1h' }))).status).toBe(401);
+      expect(
+        (
+          await conBearer(
+            base,
+            jwt.sign(datos, 'rpg-jwt-secret-gestor-turnos-catedra-2026', { expiresIn: '1h' }),
+          )
+        ).status,
+      ).toBe(401);
     });
 
     it('rechaza un token vencido', async () => {
@@ -245,7 +311,9 @@ describe('cuentas y sesión', () => {
       const { base, contrasena } = await conUsuario();
       const tokenValido = emitirToken(7, 'ema', contrasena);
 
-      expect((await pedir(base, '/logout', {}, 'rpg_session=basura.que.no-es-un-jwt')).status).toBe(204);
+      expect((await pedir(base, '/logout', {}, 'rpg_session=basura.que.no-es-un-jwt')).status).toBe(
+        204,
+      );
       expect((await pedir(base, '/logout', {})).status).toBe(204);
       expect((await conBearer(base, tokenValido)).status).toBe(200);
     });

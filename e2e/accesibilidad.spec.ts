@@ -16,7 +16,9 @@ const PANTALLAS = [
   ['/profiles', 'perfiles'],
 ] as const;
 
-test('las pantallas principales no tienen violaciones graves de accesibilidad', async ({ page }) => {
+test('las pantallas principales no tienen violaciones graves de accesibilidad', async ({
+  page,
+}) => {
   await registrar(page, 'accesibilidad_e2e');
   await ingresar(page, 'accesibilidad_e2e');
   await crearCatalogoBase(page, 'accesibilidad');
@@ -27,14 +29,16 @@ test('las pantallas principales no tienen violaciones graves de accesibilidad', 
     await page.goto(ruta);
     await page.waitForLoadState('networkidle');
     const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-    const graves = resultado.violations.filter(v => v.impact === 'serious' || v.impact === 'critical');
+    const graves = resultado.violations.filter(
+      (v) => v.impact === 'serious' || v.impact === 'critical',
+    );
     for (const violacion of graves) {
       const nodo = violacion.nodes[0];
       problemas.push(
         `${nombre}: ${violacion.id} (${violacion.impact}) — ${violacion.nodes.length} elemento(s)\n` +
-        `    objetivo: ${nodo?.target?.join(' ')}\n` +
-        `    html: ${nodo?.html}\n` +
-        `    detalle: ${nodo?.failureSummary?.replace(/\n/g, ' ')}`,
+          `    objetivo: ${nodo?.target?.join(' ')}\n` +
+          `    html: ${nodo?.html}\n` +
+          `    detalle: ${nodo?.failureSummary?.replace(/\n/g, ' ')}`,
       );
     }
   }
@@ -51,12 +55,18 @@ test('login y registro no tienen violaciones graves de accesibilidad', async ({ 
       await page.goto(ruta);
       await page.waitForLoadState('networkidle');
       const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-      for (const violacion of resultado.violations.filter(v => v.impact === 'serious' || v.impact === 'critical')) {
-        problemas.push(`${ruta}: ${violacion.id} (${violacion.impact}) — ${violacion.help} — primero: ${violacion.nodes[0]?.target?.join(' ')}`);
+      for (const violacion of resultado.violations.filter(
+        (v) => v.impact === 'serious' || v.impact === 'critical',
+      )) {
+        problemas.push(
+          `${ruta}: ${violacion.id} (${violacion.impact}) — ${violacion.help} — primero: ${violacion.nodes[0]?.target?.join(' ')}`,
+        );
       }
     }
   } finally {
     await contexto.close();
   }
-  expect(problemas, `Violaciones graves en pantallas públicas:\n${problemas.join('\n')}`).toEqual([]);
+  expect(problemas, `Violaciones graves en pantallas públicas:\n${problemas.join('\n')}`).toEqual(
+    [],
+  );
 });

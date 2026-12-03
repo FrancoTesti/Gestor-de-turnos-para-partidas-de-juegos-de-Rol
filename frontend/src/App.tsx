@@ -11,9 +11,9 @@ import { UsersPage } from './pages/UsersPage';
 import { ModulePage } from './pages/ModulePage';
 import { ProfilesPage } from './pages/ProfilesPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { ClassesPage } from './pages/ClassesPage';     // clases: Alejandro Ciesco
+import { ClassesPage } from './pages/ClassesPage'; // clases: Alejandro Ciesco
 import { CharactersPage } from './pages/CharactersPage'; // personajes: Alejandro Ciesco
-import { ShopsPage } from './pages/ShopsPage';   // tiendas: Octavio Gudiño
+import { ShopsPage } from './pages/ShopsPage'; // tiendas: Octavio Gudiño
 import { SessionsPage } from './pages/SessionsPage';
 import { MissionsPage } from './pages/MissionsPage';
 
@@ -56,7 +56,10 @@ export function App() {
 
                 <Route path="/sessions" element={<SessionsPage />} />
                 <Route path="/missions" element={<MissionsPage />} />
-                <Route path="/inventory" element={<ModulePage key="inventarios" resource="inventarios" />} />
+                <Route
+                  path="/inventory"
+                  element={<ModulePage key="inventarios" resource="inventarios" />}
+                />
                 <Route path="/profiles" element={<ProfilesPage />} />
               </Route>
 

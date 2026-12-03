@@ -21,9 +21,11 @@ describe('ClassService', () => {
         if (entity === Class) return Promise.resolve(mockClase);
         return Promise.resolve(null);
       }),
-      create: vi.fn().mockImplementation((_entity, data) =>
-        Object.assign(new Class(), { idClase: 99, ...data }),
-      ),
+      create: vi
+        .fn()
+        .mockImplementation((_entity, data) =>
+          Object.assign(new Class(), { idClase: 99, ...data }),
+        ),
       assign: vi.fn().mockImplementation((target, data) => Object.assign(target, data)),
       flush: vi.fn().mockResolvedValue(undefined),
       removeAndFlush: vi.fn().mockResolvedValue(undefined),

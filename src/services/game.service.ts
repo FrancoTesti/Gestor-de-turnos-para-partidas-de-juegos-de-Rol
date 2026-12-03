@@ -25,34 +25,47 @@ const amount = z.number().int().min(0).max(MAX_INT);
 
 const sinRepetidos = (ids: number[]) => new Set(ids).size === ids.length;
 
-export const sessionSchema = z.object({
-  idPartida: idSchema,
-  numSesion: idSchema,
-  duracionSesion: amount,
-}).strict();
+export const sessionSchema = z
+  .object({
+    idPartida: idSchema,
+    numSesion: idSchema,
+    duracionSesion: amount,
+  })
+  .strict();
 
-export const missionSchema = z.object({
-  idPartida: idSchema,
-  numSesion: idSchema,
-  numMision: idSchema.optional(),
-  descripcion: z.string().trim().min(1).max(5000),
-  dineroTotal: amount,
-  xpTotal: amount,
-  asistenciaGrupoGrande: amount.default(0),
-}).strict();
+export const missionSchema = z
+  .object({
+    idPartida: idSchema,
+    numSesion: idSchema,
+    numMision: idSchema.optional(),
+    descripcion: z.string().trim().min(1).max(5000),
+    dineroTotal: amount,
+    xpTotal: amount,
+    asistenciaGrupoGrande: amount.default(0),
+  })
+  .strict();
 
-export const inventorySchema = z.object({
-  idPersonaje: idSchema,
-  numInventario: idSchema,
-  cantidadEspacio: idSchema.max(1000),
-}).strict();
+export const inventorySchema = z
+  .object({
+    idPersonaje: idSchema,
+    numInventario: idSchema,
+    cantidadEspacio: idSchema.max(1000),
+  })
+  .strict();
 
-export const participationSchema = z.object({
-  idPersonajes: z.array(idSchema).min(1).max(1000).refine(sinRepetidos, 'Hay personajes repetidos'),
-}).strict();
+export const participationSchema = z
+  .object({
+    idPersonajes: z
+      .array(idSchema)
+      .min(1)
+      .max(1000)
+      .refine(sinRepetidos, 'Hay personajes repetidos'),
+  })
+  .strict();
 
-
-export const saleSchema = z.object({ idPersonaje: idSchema, idTienda: idSchema, precio: amount.optional() }).strict();
+export const saleSchema = z
+  .object({ idPersonaje: idSchema, idTienda: idSchema, precio: amount.optional() })
+  .strict();
 
 const lock = { lockMode: LockMode.PESSIMISTIC_WRITE } as const;
 // PostgreSQL no admite FOR UPDATE sobre el lado opcional de un LEFT JOIN: con relaciones opcionales
@@ -105,7 +118,10 @@ export class JuegoService {
       let sesion = await tx.findOne(Sesion, { partida, numSesion: data.numSesion }, lock);
       if (update && !sesion) throw new HttpError(404, 'Sesión no encontrada');
       conflict(!update && !!sesion, 'Ese número de sesión ya existe');
-      conflict(!!sesion && sesion.estadoSesion !== 0, 'Solo se pueden editar sesiones planificadas');
+      conflict(
+        !!sesion && sesion.estadoSesion !== 0,
+        'Solo se pueden editar sesiones planificadas',
+      );
 
       sesion ??= tx.create(Sesion, {
         partida,
@@ -136,20 +152,32 @@ export class JuegoService {
       const partida = await hostedGame(tx, game, user);
       await tx.lock(partida, LockMode.PESSIMISTIC_WRITE);
       const sesion = await this.session(tx, game, number);
-      conflict(!partida.estado || sesion.estadoSesion !== 0, 'La partida debe estar activa y la sesión planificada');
+      conflict(
+        !partida.estado || sesion.estadoSesion !== 0,
+        'La partida debe estar activa y la sesión planificada',
+      );
 
       const sesionEnCurso = await tx.findOne(Sesion, { partida, estadoSesion: 1 });
       conflict(!!sesionEnCurso, 'Ya hay otra sesión en curso en esta partida');
-      conflict(data.idPersonajes.length > partida.limiteJugadores, 'Se supera el límite de jugadores');
+      conflict(
+        data.idPersonajes.length > partida.limiteJugadores,
+        'Se supera el límite de jugadores',
+      );
 
       const characters = await tx.find(
         Personaje,
         { idPersonaje: { $in: data.idPersonajes }, partida },
         { ...lock, populate: ['jugador.usuario'], orderBy: { idPersonaje: 'asc' } },
       );
-      conflict(characters.length !== data.idPersonajes.length, 'Todos los personajes deben pertenecer a esta partida');
+      conflict(
+        characters.length !== data.idPersonajes.length,
+        'Todos los personajes deben pertenecer a esta partida',
+      );
       const playerIds = new Set(characters.map((character) => character.jugador.usuario.idUsuario));
-      conflict(playerIds.size !== characters.length, 'Un jugador no puede participar con dos personajes');
+      conflict(
+        playerIds.size !== characters.length,
+        'Un jugador no puede participar con dos personajes',
+      );
 
       for (const personaje of characters) {
         tx.create(PersonajeSesion, { personaje, sesion, dioKarma: false });
@@ -168,7 +196,10 @@ export class JuegoService {
       conflict(session.estadoSesion !== 1, 'La sesión no está en curso');
 
       const pendingMissions = await tx.count(Mision, { sesion: session, estado: false });
-      conflict(pendingMissions > 0, 'Completá o eliminá las misiones pendientes antes de finalizar');
+      conflict(
+        pendingMissions > 0,
+        'Completá o eliminá las misiones pendientes antes de finalizar',
+      );
 
       session.estadoSesion = 2;
       await tx.flush();
@@ -180,7 +211,10 @@ export class JuegoService {
     await this.em.transactional(async (tx) => {
       await hostedGame(tx, game, user);
       const session = await this.session(tx, game, number);
-      conflict(session.estadoSesion !== 0, 'No se puede borrar el historial de una sesión iniciada');
+      conflict(
+        session.estadoSesion !== 0,
+        'No se puede borrar el historial de una sesión iniciada',
+      );
 
       const sessionMissions = await tx.count(Mision, { sesion: session });
       conflict(sessionMissions > 0, 'Eliminá primero las misiones de esta sesión');
@@ -200,7 +234,11 @@ export class JuegoService {
         if (update) throw new HttpError(400, 'ID inválido');
         // Solo hace falta la misión con el número más alto: la base ordena y devuelve una fila
         // (antes se traían todas las misiones de la sesión para calcular el máximo en memoria).
-        const lastMission = await tx.findOne(Mision, { sesion }, { orderBy: { numMision: 'desc' } });
+        const lastMission = await tx.findOne(
+          Mision,
+          { sesion },
+          { orderBy: { numMision: 'desc' } },
+        );
         numMision = (lastMission?.numMision ?? 0) + 1;
       }
 
@@ -235,7 +273,10 @@ export class JuegoService {
       const sesion = await this.session(tx, game, number);
       const mission = await tx.findOne(Mision, { sesion, numMision: missionNumber }, lock);
       if (!mission) throw new HttpError(404, 'Misión no encontrada');
-      conflict(sesion.estadoSesion !== 1 || mission.estado, 'La sesión debe estar en curso y la misión pendiente');
+      conflict(
+        sesion.estadoSesion !== 1 || mission.estado,
+        'La sesión debe estar en curso y la misión pendiente',
+      );
 
       // Una sola consulta trae y bloquea a todos los participantes, en orden ascendente de id
       // (igual que en play()) para que dos transacciones no se crucen.
@@ -245,7 +286,10 @@ export class JuegoService {
         { idPersonaje: { $in: attendees.map((attendance) => attendance.personaje.idPersonaje) } },
         { ...lock, orderBy: { idPersonaje: 'asc' } },
       );
-      conflict(characters.length === 0, 'La sesión no tiene participantes para recibir la recompensa');
+      conflict(
+        characters.length === 0,
+        'La sesión no tiene participantes para recibir la recompensa',
+      );
 
       // Reparto derivado: partes iguales (entero) entre los participantes de la sesión.
       const moneyPerCharacter = Math.floor(mission.dineroTotal / characters.length);
@@ -282,7 +326,10 @@ export class JuegoService {
   }
 
   async rate(user: number, game: number, number: number, body: unknown) {
-    const { valor } = z.object({ valor: z.union([z.literal(-1), z.literal(1)]) }).strict().parse(body);
+    const { valor } = z
+      .object({ valor: z.union([z.literal(-1), z.literal(1)]) })
+      .strict()
+      .parse(body);
     return this.em.transactional(async (tx) => {
       const sesion = await this.session(tx, game, number);
       const hostUserId = sesion.partida.anfitrion.usuario.idUsuario;
@@ -296,8 +343,12 @@ export class JuegoService {
         { sesion, personaje: { jugador: { usuario: { idUsuario: user } } } },
         { ...lock, populate: ['personaje.jugador.usuario'] },
       );
-      if (!attendance.length) throw new HttpError(403, 'Solo pueden calificar los jugadores que participaron');
-      conflict(attendance.some((record) => record.dioKarma), 'Ya calificaste esta sesión');
+      if (!attendance.length)
+        throw new HttpError(403, 'Solo pueden calificar los jugadores que participaron');
+      conflict(
+        attendance.some((record) => record.dioKarma),
+        'Ya calificaste esta sesión',
+      );
 
       const host = await tx.findOneOrFail(Anfitrion, { usuario: { idUsuario: hostUserId } }, lock);
       host.karma += valor;
@@ -315,7 +366,11 @@ export class JuegoService {
       const personaje = await ownedCharacter(tx, data.idPersonaje, user);
       await tx.lock(personaje, LockMode.PESSIMISTIC_WRITE);
 
-      let inventory = await tx.findOne(Inventario, { personaje, numInventario: data.numInventario }, lock);
+      let inventory = await tx.findOne(
+        Inventario,
+        { personaje, numInventario: data.numInventario },
+        lock,
+      );
       if (update && !inventory) throw new HttpError(404, 'Inventario no encontrado');
       conflict(!update && !!inventory, 'Ese inventario ya existe');
       if (inventory) {
@@ -342,7 +397,11 @@ export class JuegoService {
       const character = await ownedCharacter(tx, characterId, user);
       await tx.lock(character, LockMode.PESSIMISTIC_WRITE);
 
-      const inventory = await tx.findOne(Inventario, { personaje: character, numInventario: number }, lock);
+      const inventory = await tx.findOne(
+        Inventario,
+        { personaje: character, numInventario: number },
+        lock,
+      );
       if (!inventory) throw new HttpError(404, 'Inventario no encontrado');
 
       const storedObjects = await tx.count(Objeto, { inventario: inventory });
@@ -367,7 +426,11 @@ export class JuegoService {
         throw new HttpError(403, 'El objeto no pertenece al personaje');
       }
 
-      const inventory = await tx.findOne(Inventario, { personaje: character, numInventario: number }, lock);
+      const inventory = await tx.findOne(
+        Inventario,
+        { personaje: character, numInventario: number },
+        lock,
+      );
       if (!inventory) throw new HttpError(404, 'Inventario no encontrado');
       conflict(data.posicion >= inventory.cantidadEspacio, 'La posición está fuera del inventario');
 
@@ -447,7 +510,11 @@ export class JuegoService {
       { populate: ['partida'] },
     );
     if (!session) throw new HttpError(404, 'Sesión no encontrada');
-    const participants = await this.em.find(PersonajeSesion, { sesion: session }, { populate: ['personaje'] });
+    const participants = await this.em.find(
+      PersonajeSesion,
+      { sesion: session },
+      { populate: ['personaje'] },
+    );
     return {
       ...sessionDTO(session),
       participantes: participants.map((participant) => ({
@@ -491,7 +558,10 @@ export class JuegoService {
 
   async getInventoryDetail(userId: number, characterId: number, inventoryNum: number) {
     const character = await ownedCharacter(this.em, characterId, userId);
-    const inventory = await this.em.findOne(Inventario, { personaje: character, numInventario: inventoryNum });
+    const inventory = await this.em.findOne(Inventario, {
+      personaje: character,
+      numInventario: inventoryNum,
+    });
     if (!inventory) throw new HttpError(404, 'Inventario no encontrado');
     const objetos = await this.em.find(Objeto, { inventario: inventory });
     return {
