@@ -8,13 +8,22 @@ const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
   state: {
     usuarioLogueado: { idUsuario: 1, nombreUsuario: 'Renzo', nickname: 'renzo', imagen: '' },
-    jugadores: [{ idUsuario: 1, estado: true, nombreUsuario: 'Renzo', nickname: 'renzo', imagen: '' }],
-    anfitriones: [] as Array<Record<string, unknown>>,
+    esJugador: true,
+    esAnfitrion: false,
   },
+  // Lo que devuelve la API para los perfiles propios (GET /jugadores/1 y /anfitriones/1).
+  jugador: { idUsuario: 1, estado: true } as Record<string, unknown>,
+  anfitrion: { idUsuario: 1, karma: 1, cantPartidasActuales: 1 } as Record<string, unknown>,
 }));
+const respuestaApi = async (path: string, method?: string) => {
+  if (method) return undefined;
+  if (path === '/jugadores/1') return mocks.jugador;
+  if (path === '/anfitriones/1') return mocks.anfitrion;
+  return undefined;
+};
 
 vi.mock('../../context/UserContext', () => ({
-  useUser: () => ({ ...mocks.state, recargar: mocks.reload, logout: mocks.logout }),
+  useUser: () => ({ ...mocks.state, refrescarSesion: mocks.reload, logout: mocks.logout }),
 }));
 vi.mock('../../services/api', () => ({ api: mocks.api }));
 
@@ -23,48 +32,54 @@ describe('ProfilesPage', () => {
     mocks.api.mockReset();
     mocks.reload.mockReset();
     mocks.logout.mockReset();
-    mocks.api.mockResolvedValue(undefined);
+    mocks.api.mockImplementation(respuestaApi);
     mocks.reload.mockResolvedValue(undefined);
     mocks.logout.mockResolvedValue(undefined);
-    mocks.state.jugadores = [{ idUsuario: 1, estado: true, nombreUsuario: 'Renzo', nickname: 'renzo', imagen: '' }];
-    mocks.state.anfitriones = [];
+    mocks.state.esJugador = true;
+    mocks.state.esAnfitrion = false;
+    mocks.jugador = { idUsuario: 1, estado: true };
     vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
-  it('muestra los datos de la cuenta propia', () => {
+  it('muestra los datos de la cuenta propia y pide solo el perfil que la sesión tiene', async () => {
     render(<ProfilesPage />);
 
     expect(screen.getByText('Renzo')).toBeInTheDocument();
     expect(screen.getByText('@renzo')).toBeInTheDocument();
-    expect(screen.getByText('Estado: Activo')).toBeInTheDocument();
+    expect(await screen.findByText('Estado: Activo')).toBeInTheDocument();
     expect(screen.getByText('Todavía no tenés perfil de anfitrión.')).toBeInTheDocument();
+    expect(mocks.api.mock.calls).toEqual([['/jugadores/1']]);
   });
 
   it('actualiza el perfil de jugador y permite crear el perfil de anfitrión propio', async () => {
     render(<ProfilesPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cambiar estado' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar estado' }));
+    mocks.jugador = { idUsuario: 1, estado: false };
     await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/jugadores/1', 'PUT', { estado: false }));
     await waitFor(() => expect(mocks.reload).toHaveBeenCalled());
-    expect(await screen.findByRole('status')).toHaveTextContent('inactivo');
+    expect(await screen.findByText(/marcado como inactivo/)).toBeInTheDocument();
+    // Tras el cambio se vuelve a pedir el perfil propio.
+    expect(await screen.findByText('Estado: Inactivo')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Crear perfil de anfitrión' }));
     await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/anfitriones', 'POST', { idUsuario: 1 }));
   });
 
-  it('muestra el karma y las partidas calculadas por el servidor', () => {
-    mocks.state.anfitriones = [{ idUsuario: 1, karma: 1, cantPartidasActuales: 1 }];
+  it('muestra el karma y las partidas calculadas por el servidor', async () => {
+    mocks.state.esAnfitrion = true;
     render(<ProfilesPage />);
 
-    expect(screen.getByText('Karma: 1. Partidas activas: 1')).toBeInTheDocument();
+    expect(await screen.findByText('Karma: 1. Partidas activas: 1')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Crear perfil de anfitrión' })).not.toBeInTheDocument();
   });
 
   it('muestra el error del servidor cuando un perfil tiene datos relacionados', async () => {
-    mocks.api.mockRejectedValueOnce(new Error('El registro tiene datos relacionados. Resolvé esas relaciones antes de eliminarlo.'));
     render(<ProfilesPage />);
+    const eliminar = await screen.findByRole('button', { name: 'Eliminar perfil de jugador' });
+    mocks.api.mockRejectedValueOnce(new Error('El registro tiene datos relacionados. Resolvé esas relaciones antes de eliminarlo.'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar perfil de jugador' }));
+    fireEvent.click(eliminar);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('datos relacionados');
     expect(mocks.reload).not.toHaveBeenCalled();
@@ -96,12 +111,22 @@ describe('ProfilesPage', () => {
     await waitFor(() => expect(mocks.logout).toHaveBeenCalled());
   });
 
+  it('muestra el error y permite reintentar si falla la carga del perfil propio', async () => {
+    mocks.api.mockRejectedValueOnce(new Error('Sin conexión'));
+    render(<ProfilesPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('Estado: Activo')).toBeInTheDocument();
+  });
+
   it('informa cuando la cuenta no tiene perfil de jugador', () => {
-    mocks.state.jugadores = [];
+    mocks.state.esJugador = false;
     render(<ProfilesPage />);
 
     expect(screen.getByText('Todavía no tenés perfil de jugador.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Crear perfil de jugador' })).toBeInTheDocument();
+    expect(mocks.api).not.toHaveBeenCalled();
   });
 
   it('muestra la cabecera de Configuración y permite seleccionar el color de acento', () => {

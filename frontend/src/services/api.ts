@@ -54,22 +54,15 @@ export function traducirErrorEspanol(msg: string): string {
 
 export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
   let response: Response;
-  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null;
-  const headers: Record<string, string> = {};
-  if (data !== undefined) {
-    headers['Content-Type'] = 'application/json';
-  }
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
-  const hasHeaders = Object.keys(headers).length > 0;
+  // La sesión viaja en la cookie httpOnly que setea el backend: el navegador la
+  // adjunta con `credentials`, así que el token nunca queda al alcance de JavaScript.
+  const headers = data !== undefined ? { 'Content-Type': 'application/json' } : undefined;
 
   try {
     response = await fetch(`/api${path}`, {
       method,
       credentials: 'same-origin',
-      ...(hasHeaders ? { headers } : {}),
+      ...(headers ? { headers } : {}),
       ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
     });
   } catch {

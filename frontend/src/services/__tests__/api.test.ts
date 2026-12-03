@@ -47,3 +47,16 @@ it('prefiere el mensaje de la API si el servidor sí respondió con uno', async 
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"message":"Servidor ocupado. Intentá más tarde."}', { status: 503 })));
   await expect(api('/auth/login', 'POST', {})).rejects.toMatchObject({ status: 503, message: 'Servidor ocupado. Intentá más tarde.' });
 });
+
+it('no manda Authorization: la sesión viaja solo en la cookie httpOnly', async () => {
+  vi.stubGlobal('localStorage', { getItem: () => 'token-viejo' });
+  const fetchMock = vi.fn().mockResolvedValue(new Response('[]'));
+  vi.stubGlobal('fetch', fetchMock);
+  await api('/clases', 'POST', { nombreClase: 'Mago' });
+  expect(fetchMock).toHaveBeenCalledWith('/api/clases', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{"nombreClase":"Mago"}',
+  });
+});

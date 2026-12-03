@@ -54,10 +54,8 @@ function stripEmojis(texto: string): string {
 const limpiarEmojis = stripEmojis;
 
 export function CharactersPage() {
-  const { usuarioLogueado, jugadores, anfitriones, esJugador: ctxEsJugador, esAnfitrion: ctxEsAnfitrion, rolDe } = useUser();
+  const { usuarioLogueado, esJugador, esAnfitrion } = useUser();
   const userId = usuarioLogueado?.idUsuario ?? 0;
-  const esJugador = Boolean(ctxEsJugador || (jugadores ?? []).some(jugador => jugador.idUsuario === userId) || (rolDe && rolDe(userId) === 'jugador'));
-  const esAnfitrion = Boolean(ctxEsAnfitrion || (anfitriones ?? []).some(anf => anf.idUsuario === userId) || (rolDe && rolDe(userId) === 'anfitrion'));
   const tieneAmbosRoles = esJugador && esAnfitrion;
 
   // Modo activo según el rol (si tiene ambos roles, permite alternar)

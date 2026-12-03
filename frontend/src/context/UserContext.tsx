@@ -7,23 +7,25 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { Usuario, Jugador, Anfitrion } from '../interfaces';
+import type { Usuario } from '../interfaces';
 import { api, ApiError, SESSION_EXPIRED_EVENT } from '../services/api';
 
-interface Session {
-  token?: string;
-  usuario: Usuario;
-  roles: {
-    idUsuario: number;
-    jugador: boolean;
-    anfitrion: boolean;
-  };
+export interface RolesSesion {
+  idUsuario: number;
+  jugador: boolean;
+  anfitrion: boolean;
 }
 
+interface Session {
+  usuario: Usuario;
+  roles: RolesSesion;
+}
+
+export type Rol = 'jugador' | 'anfitrion' | 'usuario';
+
+// El contexto guarda únicamente la sesión: el usuario actual y sus roles.
+// Los listados (usuarios, jugadores, anfitriones) los pide cada vista cuando los necesita.
 export interface UserContextType {
-  usuarios: Usuario[];
-  jugadores: Jugador[];
-  anfitriones: Anfitrion[];
   usuarioLogueado: Usuario | null;
   mensaje: string;
   cargandoSesion: boolean;
@@ -36,96 +38,66 @@ export interface UserContextType {
   loguearse: (nickname: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   limpiarMensaje: () => void;
-  recargar: () => Promise<void>;
-  rolDe: (id: number) => 'jugador' | 'anfitrion' | 'usuario';
+  /** Vuelve a pedir /auth/me: usar después de editar la cuenta o los perfiles propios. */
+  refrescarSesion: () => Promise<void>;
   esJugador: boolean;
   esAnfitrion: boolean;
-  tieneRolJugador: (id?: number) => boolean;
-  tieneRolAnfitrion: (id?: number) => boolean;
+  /** Rol del usuario de la sesión. Para otros ids devuelve 'usuario': el contexto no conoce a los demás. */
+  rolDe: (id: number) => Rol;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function UserProvider({ children }: { children: ReactNode }) {
-  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
-  const [jugadores, setJugadores] = useState<Jugador[]>([]);
-  const [anfitriones, setAnfitriones] = useState<Anfitrion[]>([]);
   const [session, setSession] = useState<Session | null>(null);
   const [cargandoSesion, setCargandoSesion] = useState(true);
   const [mensaje, setMensaje] = useState('');
+  // Cambia con cada login/logout: descarta respuestas de /auth/me que llegan tarde.
   const sessionVersion = useRef(0);
 
   const clearSession = useCallback(() => {
     sessionVersion.current += 1;
-    if (typeof localStorage !== 'undefined') {
-      localStorage.removeItem('auth_token');
-    }
     setSession(null);
-    setUsuarios([]);
-    setJugadores([]);
-    setAnfitriones([]);
   }, []);
 
   useEffect(() => {
-    const expired = () => {
-      clearSession();
-    };
-    window.addEventListener(SESSION_EXPIRED_EVENT, expired);
-    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expired);
+    window.addEventListener(SESSION_EXPIRED_EVENT, clearSession);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, clearSession);
   }, [clearSession]);
 
-  // Carga bajo demanda solo cuando una vista necesita el listado completo
-  const recargar = useCallback(async () => {
-    const version = sessionVersion.current;
-    try {
-      const [u, j, a] = await Promise.all([
-        api<Usuario[]>('/usuarios'),
-        api<Jugador[]>('/jugadores'),
-        api<Anfitrion[]>('/anfitriones'),
-      ]);
-      if (version !== sessionVersion.current) return;
-      setUsuarios(u);
-      setJugadores(j);
-      setAnfitriones(a);
-      setSession((prev) =>
-        prev
-          ? {
-              ...prev,
-              usuario: u.find((x) => x.idUsuario === prev.usuario.idUsuario) ?? prev.usuario,
-            }
-          : null
-      );
-    } catch {
-      // Ignorar si falla la recarga secundaria
-    }
-  }, []);
-
-  // Al iniciar, solo validamos la sesión del usuario actual (/auth/me), no todos los usuarios de la BD
+  // Al iniciar solo se valida la sesión del usuario actual (la cookie httpOnly viaja sola).
   useEffect(() => {
     let active = true;
     const version = sessionVersion.current;
 
-    api<Session>('/auth/me')
-      .then((s) => {
+    const restaurarSesion = async () => {
+      try {
+        const s = await api<Session>('/auth/me');
         if (active && version === sessionVersion.current) {
-          setSession(s);
-          void recargar();
+          setSession({ usuario: s.usuario, roles: s.roles });
         }
-      })
-      .catch((error) => {
+      } catch (error) {
+        // Un 401 es simplemente "no hay sesión": cualquier otro fallo se informa.
         if (active && !(error instanceof ApiError && error.status === 401)) {
           setMensaje('No se pudo conectar con el servidor. Reintentá al iniciar sesión.');
         }
-      })
-      .finally(() => {
-        if (active) {
-          setCargandoSesion(false);
-        }
-      });
+      } finally {
+        if (active) setCargandoSesion(false);
+      }
+    };
+    void restaurarSesion();
 
     return () => {
       active = false;
     };
+  }, []);
+
+  const refrescarSesion = useCallback(async () => {
+    const version = sessionVersion.current;
+    const s = await api<Session>('/auth/me');
+    if (version === sessionVersion.current) {
+      setSession({ usuario: s.usuario, roles: s.roles });
+    }
   }, []);
 
   const limpiarMensaje = useCallback(() => {
@@ -148,12 +120,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
   };
 
   const loguearse = async (nickname: string, contrasena: string) => {
+    // El token queda en la cookie httpOnly que setea el backend: acá no se guarda nada.
     const s = await api<Session>('/auth/login', 'POST', { nickname, contrasena });
     sessionVersion.current += 1;
-    if (s.token && typeof localStorage !== 'undefined') {
-      localStorage.setItem('auth_token', s.token);
-    }
-    setSession(s);
+    setSession({ usuario: s.usuario, roles: s.roles });
     setMensaje(`Bienvenido, ${s.usuario.nickname}.`);
   };
 
@@ -166,48 +136,22 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const tieneRolJugador = useCallback(
-    (id?: number) => {
-      const targetId = id ?? session?.usuario?.idUsuario;
-      if (!targetId) return false;
-      if (session?.usuario?.idUsuario === targetId) {
-        return !!session?.roles?.jugador;
-      }
-      return jugadores.some((j) => j.idUsuario === targetId);
-    },
-    [jugadores, session]
-  );
-
-  const tieneRolAnfitrion = useCallback(
-    (id?: number) => {
-      const targetId = id ?? session?.usuario?.idUsuario;
-      if (!targetId) return false;
-      if (session?.usuario?.idUsuario === targetId) {
-        return !!session?.roles?.anfitrion;
-      }
-      return anfitriones.some((a) => a.idUsuario === targetId);
-    },
-    [anfitriones, session]
-  );
-
-  const esJugador = session?.usuario ? tieneRolJugador(session.usuario.idUsuario) : false;
-  const esAnfitrion = session?.usuario ? tieneRolAnfitrion(session.usuario.idUsuario) : false;
+  const esJugador = Boolean(session?.roles.jugador);
+  const esAnfitrion = Boolean(session?.roles.anfitrion);
+  const idSesion = session?.usuario.idUsuario;
 
   const rolDe = useCallback(
-    (id: number) => {
-      if (tieneRolAnfitrion(id)) return 'anfitrion';
-      if (tieneRolJugador(id)) return 'jugador';
-      return 'usuario';
+    (id: number): Rol => {
+      if (idSesion === undefined || id !== idSesion) return 'usuario';
+      if (esAnfitrion) return 'anfitrion';
+      return esJugador ? 'jugador' : 'usuario';
     },
-    [tieneRolAnfitrion, tieneRolJugador]
+    [idSesion, esAnfitrion, esJugador]
   );
 
   return (
     <UserContext.Provider
       value={{
-        usuarios,
-        jugadores,
-        anfitriones,
         usuarioLogueado: session?.usuario ?? null,
         mensaje,
         cargandoSesion,
@@ -215,12 +159,10 @@ export function UserProvider({ children }: { children: ReactNode }) {
         loguearse,
         logout,
         limpiarMensaje,
-        rolDe,
-        recargar,
+        refrescarSesion,
         esJugador,
         esAnfitrion,
-        tieneRolJugador,
-        tieneRolAnfitrion,
+        rolDe,
       }}
     >
       {children}

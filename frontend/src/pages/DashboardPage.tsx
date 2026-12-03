@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import Loading from '../components/ui/Loading';
+import { useDirectorioUsuarios } from '../hooks/useDirectorioUsuarios';
 
 export default function DashboardPage() {
-  const { usuarioLogueado, usuarios, jugadores, anfitriones, rolDe, cargandoSesion } = useUser();
+  const { usuarioLogueado, esJugador, esAnfitrion, cargandoSesion } = useUser();
+  // El directorio se pide recién al mostrar el dashboard; el rol propio sale de la sesión.
+  const { usuarios, jugadores, anfitriones, rolDe, cargando, error, recargar } = useDirectorioUsuarios();
   const [paginaActual, setPaginaActual] = useState(1);
   const ITEMS_POR_PAGINA = 20;
 
@@ -21,8 +24,10 @@ export default function DashboardPage() {
     return null;
   }
 
-  const rol = rolDe(usuarioLogueado.idUsuario);
+  const rol = esAnfitrion ? 'anfitrion' : esJugador ? 'jugador' : 'usuario';
   const numberFormatter = new Intl.NumberFormat('es-AR');
+  // Mientras no hay datos reales no se muestra un 0 engañoso.
+  const metrica = (valor: number) => (cargando || error ? '—' : numberFormatter.format(valor));
 
   const jugadoresValidos = jugadores.filter(j => usuarios.some(u => u.idUsuario === j.idUsuario));
   const anfitrionesValidos = anfitriones.filter(a => usuarios.some(u => u.idUsuario === a.idUsuario));
@@ -104,7 +109,7 @@ export default function DashboardPage() {
             Usuarios Totales
           </strong>
           <p className="tabular-nums" style={{ fontSize: '2.4rem', fontWeight: 800, margin: '0.5rem 0 0', color: 'var(--text-h)' }}>
-            {numberFormatter.format(usuarios.length)}
+            {metrica(usuarios.length)}
           </p>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
             Cuentas registradas
@@ -117,7 +122,7 @@ export default function DashboardPage() {
             Jugadores
           </strong>
           <p className="tabular-nums" style={{ fontSize: '2.4rem', fontWeight: 800, margin: '0.5rem 0 0', color: 'var(--text-h)' }}>
-            {numberFormatter.format(jugadoresValidos.length)}
+            {metrica(jugadoresValidos.length)}
           </p>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
             Perfiles de jugador activos
@@ -130,7 +135,7 @@ export default function DashboardPage() {
             Anfitriones
           </strong>
           <p className="tabular-nums" style={{ fontSize: '2.4rem', fontWeight: 800, margin: '0.5rem 0 0', color: 'var(--text-h)' }}>
-            {numberFormatter.format(anfitrionesValidos.length)}
+            {metrica(anfitrionesValidos.length)}
           </p>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
             Masters / Creadores de mesas
@@ -155,7 +160,14 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {usuarios.length === 0 ? (
+          {error ? (
+            <div className="empty-state" role="alert">
+              <p style={{ margin: '0 0 0.75rem' }}>{error}</p>
+              <button type="button" className="btn btn-secondary" onClick={recargar}>Reintentar</button>
+            </div>
+          ) : cargando ? (
+            <Loading message="Cargando usuarios..." />
+          ) : usuarios.length === 0 ? (
             <div className="empty-state">
               <p style={{ margin: 0, fontStyle: 'italic' }}>No hay usuarios registrados aún.</p>
             </div>

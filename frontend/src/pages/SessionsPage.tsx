@@ -38,8 +38,7 @@ function formatSessionError(mensaje: string): string {
 }
 
 export function SessionsPage() {
-  const { usuarioLogueado, rolDe } = useUser();
-  const host = rolDe(usuarioLogueado?.idUsuario ?? 0) === 'anfitrion';
+  const { usuarioLogueado, esAnfitrion: host, esJugador } = useUser();
   
   const [sesiones, setSesiones] = useState<Sesion[]>([]);
   const [misiones, setMisiones] = useState<Mision[]>([]);
@@ -49,6 +48,7 @@ export function SessionsPage() {
   const [errorAvisoModal, setErrorAvisoModal] = useState<string | null>(null);
   const [selected, setSelected] = useState<SessionDetailDTO | null>(null);
   const [aviso, setAviso] = useState('');
+  const [errorCarga, setErrorCarga] = useState('');
   const [revision, setRevision] = useState(0);
 
   // estados de formularios
@@ -57,42 +57,53 @@ export function SessionsPage() {
   const [participantesIds, setParticipantesIds] = useState<number[]>([]);
   const [valorKarma, setValorKarma] = useState<1 | -1>(1);
 
+  // La tabla necesita sesiones, partidas y misiones (columnas de misión, oro y XP).
+  // Los personajes hacen falta de entrada solo para un jugador, porque definen qué
+  // sesiones puede ver; para un anfitrión se piden recién al abrir un detalle.
   useEffect(() => {
     let activo = true;
-    Promise.all([getSessions(), api<Partida[]>('/partidas')])
-      .then(([ses, pts]) => {
-        if (activo) {
-          setSesiones(ses);
-          setPartidas(pts);
-        }
-      })
-      .catch((e: unknown) => {
-        if (activo) setErrorAvisoModal(getErrorMessage(e));
-      })
-      .finally(() => {
+    const cargar = async () => {
+      try {
+        const [ses, pts, mis, pjs] = await Promise.all([
+          getSessions(),
+          api<Partida[]>('/partidas'),
+          getMissions(),
+          esJugador ? api<Personaje[]>('/personajes') : null,
+        ]);
+        if (!activo) return;
+        setSesiones(ses);
+        setPartidas(pts);
+        setMisiones(mis);
+        if (pjs) setPersonajes(pjs);
+      } catch (e: unknown) {
+        if (activo) setErrorCarga(getErrorMessage(e));
+      } finally {
         if (activo) setLoading(false);
-      });
+      }
+    };
+    void cargar();
     return () => {
       activo = false;
     };
-  }, [revision]);
+  }, [revision, esJugador]);
 
   function recargar() {
     setLoading(true);
     setErrorCrear('');
     setErrorAvisoModal(null);
+    setErrorCarga('');
     setRevision((value) => value + 1);
   }
 
   const handleVerDetalle = async (idPartida: number, numSesion: number) => {
     try {
-      const [detalle, mis, pjs] = await Promise.all([
+      // Los personajes se piden frescos en cada detalle: no hay caché que pueda quedar vieja.
+      // Las misiones ya vienen de la carga de la página, que se repite tras cada cambio.
+      const [detalle, pjs] = await Promise.all([
         getSession(idPartida, numSesion),
-        misiones.length > 0 ? Promise.resolve(misiones) : getMissions(),
-        personajes.length > 0 ? Promise.resolve(personajes) : api<Personaje[]>('/personajes'),
+        api<Personaje[]>('/personajes'),
       ]);
       setSelected(detalle);
-      setMisiones(mis);
       setPersonajes(pjs);
       setParticipantesIds([]);
     } catch (e: unknown) {
@@ -197,23 +208,22 @@ export function SessionsPage() {
   const esAnfitrionDePartida = (idPartida: number) => {
     if (!host) return false;
     const p = partidas.find(pt => Number(pt.idPartida) === Number(idPartida));
-    return p ? Number(p.idUsuarioAnfitrion) === userId : true;
+    return p ? Number(p.idUsuarioAnfitrion) === userId : false;
   };
   const esHostDeSeleccionada = selected ? esAnfitrionDePartida(selected.idPartida) : false;
+  // Un usuario ve las sesiones de las partidas que dirige y de aquellas donde juega un personaje suyo.
+  const idsPartidasDondeJuega = new Set(
+    personajes.filter((pj) => Number(pj.idUsuarioJugador) === userId).map((pj) => Number(pj.idPartida))
+  );
   const idsPartidasDelUsuario = new Set(
     partidas
-      .filter((p) => {
-        if (host) return Number(p.idUsuarioAnfitrion) === userId;
-        if (personajes.length > 0) {
-          return personajes.some((pj) => Number(pj.idUsuarioJugador) === userId && Number(pj.idPartida) === Number(p.idPartida));
-        }
-        return true;
-      })
+      .filter((p) =>
+        (host && Number(p.idUsuarioAnfitrion) === userId) ||
+        (esJugador && idsPartidasDondeJuega.has(Number(p.idPartida)))
+      )
       .map((p) => Number(p.idPartida))
   );
-  const sesionesVisibles = partidas.length > 0
-    ? sesiones.filter(s => idsPartidasDelUsuario.has(Number(s.idPartida)))
-    : sesiones;
+  const sesionesVisibles = sesiones.filter((s) => idsPartidasDelUsuario.has(Number(s.idPartida)));
 
   return (
     <div className="module-page">
@@ -223,6 +233,12 @@ export function SessionsPage() {
       </div>
       
       {aviso && <p role="status" className="mensaje-exito">{aviso}</p>}
+      {errorCarga && (
+        <p role="alert">
+          {errorCarga}{' '}
+          <button type="button" className="btn-secondary btn-small" onClick={recargar}>Reintentar</button>
+        </p>
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
         <div className="tabla-scroll">

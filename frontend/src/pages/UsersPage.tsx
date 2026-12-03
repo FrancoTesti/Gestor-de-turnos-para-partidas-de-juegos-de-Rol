@@ -6,20 +6,20 @@ import UserForm, { type UserFormData } from '../components/usuarios/UserForm';
 import { NoticeModal } from '../components/ui';
 import type { Usuario } from '../interfaces';
 import { api } from '../services/api';
+import { useCarga } from '../hooks/useCarga';
 import './UsersPage.css';
 
+// El listado se pide al entrar a esta pantalla, no se mantiene en memoria global.
+const cargarUsuarios = () => api<Usuario[]>('/usuarios');
+
 export default function UsersPage() {
-  const { usuarios, usuarioLogueado, recargar, rolDe, logout, cargandoSesion } = useUser();
+  const { usuarioLogueado, esAnfitrion, refrescarSesion, logout } = useUser();
+  const { datos, cargando, error: errorCarga, recargar } = useCarga(cargarUsuarios);
+  const usuarios = datos ?? [];
   const [selected, setSelected] = useState<Usuario>();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (usuarios.length === 0) {
-      recargar();
-    }
-  }, [usuarios.length, recargar]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -38,8 +38,13 @@ export default function UsersPage() {
       setBusy(true);
       const { idUsuario: _id, ...payload } = data;
       await api(selected ? `/usuarios/${selected.idUsuario}` : '/usuarios', selected ? 'PUT' : 'POST', payload);
-      if (selected && payload.contrasena) await logout();
-      else await recargar();
+      if (selected && payload.contrasena) {
+        // Cambiar la contraseña invalida el token: se cierra la sesión.
+        await logout();
+      } else {
+        if (selected) await refrescarSesion();
+        recargar();
+      }
       setEditing(false); setSelected(undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo guardar');
@@ -63,7 +68,12 @@ export default function UsersPage() {
       mensaje={error}
       onClose={() => setError('')}
     />
-    {usuarioLogueado && rolDe(usuarioLogueado.idUsuario) === 'anfitrion' && !editing && <button className="btn-primary" onClick={() => { setSelected(undefined); setEditing(true); }}>Nuevo usuario</button>}
+    {errorCarga && (
+      <p role="alert">
+        {errorCarga} <button type="button" className="btn-secondary" onClick={recargar}>Reintentar</button>
+      </p>
+    )}
+    {usuarioLogueado && esAnfitrion && !editing && <button className="btn-primary" onClick={() => { setSelected(undefined); setEditing(true); }}>Nuevo usuario</button>}
     {editing ? (
       <UserForm usuario={selected} onGuardar={save} onCancelar={() => setEditing(false)} />
     ) : (
@@ -71,7 +81,7 @@ export default function UsersPage() {
         <UserList
           usuarios={usuarios}
           onSeleccionar={setSelected}
-          cargando={busy || (cargandoSesion && usuarios.length === 0)}
+          cargando={busy || cargando}
           usuarioSeleccionadoId={selected?.idUsuario}
         />
         {selected && (

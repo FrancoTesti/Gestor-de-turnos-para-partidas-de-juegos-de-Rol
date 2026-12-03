@@ -6,7 +6,7 @@ import PersonajesPage from '../CharactersPage';
 
 const mocks = vi.hoisted(() => ({ api: vi.fn(), jugadores: [{ idUsuario: 1, estado: true }] }));
 vi.mock('../../services/api', () => ({ api: mocks.api }));
-vi.mock('../../context/UserContext', () => ({ useUser: () => ({ usuarioLogueado: { idUsuario: 1 }, jugadores: mocks.jugadores, rolDe: () => 'anfitrion' }) }));
+vi.mock('../../context/UserContext', () => ({ useUser: () => ({ usuarioLogueado: { idUsuario: 1 }, esJugador: mocks.jugadores.length > 0, esAnfitrion: true, rolDe: () => 'anfitrion' }) }));
 beforeEach(() => { mocks.api.mockReset(); mocks.api.mockResolvedValue([]); mocks.jugadores = [{ idUsuario: 1, estado: true }]; });
 afterEach(cleanup);
 

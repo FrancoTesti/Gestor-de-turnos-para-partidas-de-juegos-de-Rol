@@ -51,8 +51,8 @@ const mocks = vi.hoisted(() => {
 vi.mock('../../context/UserContext', () => ({
   useUser: () => ({
     usuarioLogueado: { idUsuario: 10, nickname: 'jugador10' },
-    jugadores: [{ idUsuario: 10, nickname: 'jugador10', estado: true }],
-    rolDe: (_id: number) => 'jugador',
+    esJugador: true,
+    esAnfitrion: false,
   }),
 }));
 

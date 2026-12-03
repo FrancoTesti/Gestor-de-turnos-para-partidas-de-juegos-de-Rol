@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useCallback, useState, type CSSProperties } from 'react';
 import { useUser } from '../context/UserContext';
 import { useTheme, type Theme, type AccentColor } from '../context/ThemeContext';
 import { UsuarioFormulario, type UsuarioFormData } from '../components/usuarios/UserForm';
@@ -8,6 +8,9 @@ import { CheckIcon, AvisoModal } from '../components/ui';
 import { updateUser } from '../services/user.service';
 import { updatePlayer, createPlayer, deletePlayer } from '../services/player.service';
 import { createHost, deleteHost } from '../services/host.service';
+import { api } from '../services/api';
+import { useCarga } from '../hooks/useCarga';
+import type { Anfitrion, Jugador } from '../interfaces';
 import '../components/usuarios/users.css';
 import './ProfilesPage.css';
 
@@ -50,7 +53,17 @@ function getColorDotStyle(hex: string): CSSProperties {
 // El servidor solo autoriza operar sobre la cuenta de la sesión, así que acá no se
 // ofrecen acciones sobre cuentas ajenas.
 export default function ProfilesPage() {
-  const { usuarioLogueado, jugadores, anfitriones, recargar, logout, cargandoSesion } = useUser();
+  const { usuarioLogueado, esJugador, esAnfitrion, refrescarSesion, logout, cargandoSesion } = useUser();
+  const idSesion = usuarioLogueado?.idUsuario;
+  // Solo se piden los perfiles propios, y solo los que la sesión dice que existen.
+  const cargarPerfiles = useCallback(async () => {
+    const [jugador, anfitrion] = await Promise.all([
+      esJugador && idSesion !== undefined ? api<Jugador>(`/jugadores/${idSesion}`) : null,
+      esAnfitrion && idSesion !== undefined ? api<Anfitrion>(`/anfitriones/${idSesion}`) : null,
+    ]);
+    return { jugador, anfitrion };
+  }, [idSesion, esJugador, esAnfitrion]);
+  const perfiles = useCarga(cargarPerfiles);
   const { theme, setTheme, accentColor, setAccentColor } = useTheme();
   const [error, setError] = useState('');
   const [aviso, setAviso] = useState('');
@@ -67,8 +80,10 @@ export default function ProfilesPage() {
 
   if (!usuarioLogueado) return null;
   const id = usuarioLogueado.idUsuario;
-  const jugador = jugadores.find(j => j.idUsuario === id);
-  const anfitrion = anfitriones.find(a => a.idUsuario === id);
+  // Si la sesión ya no tiene el rol, el dato cargado antes quedó viejo y no se muestra.
+  const jugador = esJugador ? perfiles.datos?.jugador ?? null : null;
+  const anfitrion = esAnfitrion ? perfiles.datos?.anfitrion ?? null : null;
+  const perfilPendiente = (tieneRol: boolean, perfil: unknown) => tieneRol && !perfil;
 
   // Toda acción sigue el mismo circuito: bloquear, llamar al servidor, refrescar y avisar.
   // Si el servidor rechaza, se muestra su mensaje y no se recarga ni se simula éxito.
@@ -76,7 +91,8 @@ export default function ProfilesPage() {
     setBusy(true); setError(''); setAviso('');
     try {
       await accion();
-      await recargar();
+      await refrescarSesion();
+      perfiles.recargar();
       setAviso(mensajeOk);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo completar la operación.');
@@ -94,7 +110,7 @@ export default function ProfilesPage() {
       await logout();
       return;
     }
-    await recargar();
+    await refrescarSesion();
     setError(''); setAviso('Datos de la cuenta actualizados.');
   };
 
@@ -234,9 +250,22 @@ export default function ProfilesPage() {
         )}
       </article>
 
+      {perfiles.error && (
+        <p className="perfil-error" role="alert">
+          {perfiles.error}{' '}
+          <button type="button" className="btn-secondary" onClick={perfiles.recargar}>Reintentar</button>
+        </p>
+      )}
+
       <article className="perfil-card">
         <h2>Jugador</h2>
-        {jugador ? (
+        {perfilPendiente(esJugador, jugador) ? (
+          perfiles.error ? (
+            <p className="perfil-nota">No se pudo cargar este perfil.</p>
+          ) : (
+            <Loading message="Cargando perfil..." />
+          )
+        ) : jugador ? (
           <>
             <p>Estado: {jugador.estado ? 'Activo' : 'Inactivo'}</p>
             <p className="perfil-nota">
@@ -285,7 +314,13 @@ export default function ProfilesPage() {
 
       <article className="perfil-card">
         <h2>Anfitrión</h2>
-        {anfitrion ? (
+        {perfilPendiente(esAnfitrion, anfitrion) ? (
+          perfiles.error ? (
+            <p className="perfil-nota">No se pudo cargar este perfil.</p>
+          ) : (
+            <Loading message="Cargando perfil..." />
+          )
+        ) : anfitrion ? (
           <>
             <p>Karma: {anfitrion.karma}. Partidas activas: {anfitrion.cantPartidasActuales}</p>
             <p className="perfil-nota">
