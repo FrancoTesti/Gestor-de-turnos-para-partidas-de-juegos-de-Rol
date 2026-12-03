@@ -61,6 +61,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Listener global necesario: el evento lo emite services/api.ts, fuera del árbol de React.
     window.addEventListener(SESSION_EXPIRED_EVENT, clearSession);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, clearSession);
   }, [clearSession]);

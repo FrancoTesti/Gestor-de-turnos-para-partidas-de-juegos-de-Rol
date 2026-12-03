@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import ModulePage from '../ModulePage';
+import { ModulePage } from '../ModulePage';
 const mocks = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock('../../services/api', () => ({ api: mocks.api }));
 vi.mock('../../context/UserContext', () => ({ useUser: () => ({ usuarioLogueado: { idUsuario: 1 }, rolDe: () => 'anfitrion' }) }));

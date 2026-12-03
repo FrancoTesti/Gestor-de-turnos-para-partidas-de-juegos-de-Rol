@@ -1,5 +1,5 @@
 /**
- * TiendasPage — Módulo Octavio Gudiño
+ * ShopsPage — Módulo Octavio Gudiño
  * Gestión completa de Tiendas con CRUD integrado a la API real.
  *
  * Reglas de acceso:
@@ -17,11 +17,12 @@
  *      * Si se vende de vuelta a la tienda, COUNT vuelve a 0 y es comprable nuevamente.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { z } from 'zod';
 import type { Clase, Partida, Personaje, Tienda } from '../interfaces';
 import { useUser } from '../context/UserContext';
 import { api } from '../services/api';
-import Loading from '../components/ui/Loading';
-import { NoticeModal, CoinIcon, CloseIcon } from '../components/ui';
+import { Loading } from '../components/ui/Loading';
+import { Modal, NoticeModal, CoinIcon, CloseIcon } from '../components/ui';
 import { getClasses } from '../services/class.service';
 import {
   updateShop,
@@ -39,6 +40,12 @@ import {
 function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Error inesperado';
 }
+
+const tiendaSchema = z.object({
+  nombre: z.string().trim().min(1, 'El nombre de la tienda es obligatorio.'),
+  claseTienda: z.string().min(1, 'El tipo de tienda es obligatorio.'),
+});
+type ErroresTienda = Partial<Record<keyof z.infer<typeof tiendaSchema>, string>>;
 
 const TIPOS_TIENDA = ['General', 'Armas', 'Armaduras', 'Magia', 'Alquimia', 'Pociones', 'Reliquias', 'Otro'];
 
@@ -76,6 +83,8 @@ export function ShopsPage() {
   const [idPartida, setIdPartida] = useState<number | ''>('');
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState<string | null>(null);
+  const [erroresCampo, setErroresCampo] = useState<ErroresTienda>({});
+  const [tiendaAEliminar, setTiendaAEliminar] = useState<number | null>(null);
   const [errorAvisoModal, setErrorAvisoModal] = useState<string | null>(null);
 
   const [revision, setRevision] = useState(0);
@@ -129,6 +138,7 @@ export function ShopsPage() {
     setIdClase('');
     setIdPartida(filtroPartida ? Number(filtroPartida) : '');
     setErrorForm(null);
+    setErroresCampo({});
     setMostrarFormulario(true);
   }
 
@@ -139,20 +149,31 @@ export function ShopsPage() {
     setIdClase(t.idClase ?? '');
     setIdPartida(t.idPartida ?? '');
     setErrorForm(null);
+    setErroresCampo({});
     setMostrarFormulario(true);
   }
 
   async function handleGuardar(e: React.FormEvent) {
     e.preventDefault();
     setErrorForm(null);
-    if (!nombre.trim()) { setErrorForm('El nombre de la tienda es obligatorio.'); return; }
-    if (!claseTienda) { setErrorForm('El tipo de tienda es obligatorio.'); return; }
+    setErroresCampo({});
+    const validacion = tiendaSchema.safeParse({ nombre, claseTienda });
+    if (!validacion.success) {
+      const errs: ErroresTienda = {};
+      for (const issue of validacion.error.issues) {
+        const campo = issue.path[0] as keyof ErroresTienda;
+        if (campo && !errs[campo]) errs[campo] = issue.message;
+      }
+      setErroresCampo(errs);
+      setErrorForm('Por favor, revisa los errores señalados en los campos.');
+      return;
+    }
 
     setGuardando(true);
     try {
       const data: CreateShopData | UpdateShopData = {
-        nombre: nombre.trim(),
-        claseTienda,
+        nombre: validacion.data.nombre,
+        claseTienda: validacion.data.claseTienda,
         idClase: idClase !== '' ? Number(idClase) : null,
         idPartida: idPartida !== '' ? Number(idPartida) : null,
       };
@@ -182,7 +203,6 @@ export function ShopsPage() {
   async function handleEliminar(idTienda: number) {
     setError(null);
     setMensaje(null);
-    if (!window.confirm('¿Seguro que querés eliminar esta tienda? Si tiene objetos asociados, no se podrá eliminar.')) return;
     try {
       await deleteShop(idTienda);
       setTiendas((prev) => prev.filter((t) => t.idTienda !== idTienda));
@@ -271,7 +291,7 @@ export function ShopsPage() {
               {errorForm}
             </p>
           )}
-          <form onSubmit={(e) => { e.preventDefault(); void handleGuardar(e); }} style={{ display: 'grid', gap: '1rem' }}>
+          <form onSubmit={(e) => { e.preventDefault(); void handleGuardar(e); }} noValidate style={{ display: 'grid', gap: '1rem' }}>
             <label>
               Nombre de la tienda *
               <input
@@ -279,17 +299,24 @@ export function ShopsPage() {
                 required
                 placeholder="Ej: Forja de Hierro Negro"
                 value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
+                onChange={(e) => {
+                  setNombre(e.target.value);
+                  setErroresCampo((prev) => ({ ...prev, nombre: undefined }));
+                }}
                 disabled={guardando}
                 style={{ display: 'block', width: '100%', marginTop: '0.35rem' }}
               />
+              {erroresCampo.nombre && <span className="campo-error">{erroresCampo.nombre}</span>}
             </label>
             <label>
               Tipo de tienda *
               <select
                 required
                 value={claseTienda}
-                onChange={(e) => setClaseTienda(e.target.value)}
+                onChange={(e) => {
+                  setClaseTienda(e.target.value);
+                  setErroresCampo((prev) => ({ ...prev, claseTienda: undefined }));
+                }}
                 disabled={guardando}
                 style={{ display: 'block', width: '100%', marginTop: '0.35rem' }}
               >
@@ -297,6 +324,7 @@ export function ShopsPage() {
                   <option key={t} value={t}>{t}</option>
                 ))}
               </select>
+              {erroresCampo.claseTienda && <span className="campo-error">{erroresCampo.claseTienda}</span>}
             </label>
             <label>
               Partida asignada (opcional)
@@ -469,7 +497,7 @@ export function ShopsPage() {
                         <button
                           type="button"
                           className="btn-danger"
-                          onClick={(e) => { e.stopPropagation(); void handleEliminar(t.idTienda); }}
+                          onClick={(e) => { e.stopPropagation(); setTiendaAEliminar(t.idTienda); }}
                         >
                           Eliminar
                         </button>
@@ -618,11 +646,21 @@ export function ShopsPage() {
         </aside>
       )}
 
+      <Modal
+        isOpen={tiendaAEliminar !== null}
+        title="Eliminar Tienda"
+        message="¿Seguro que querés eliminar esta tienda? Si tiene objetos asociados, no se podrá eliminar."
+        confirmText="Eliminar"
+        onConfirm={() => {
+          const idTienda = tiendaAEliminar;
+          setTiendaAEliminar(null);
+          if (idTienda !== null) void handleEliminar(idTienda);
+        }}
+        onCancel={() => setTiendaAEliminar(null)}
+      />
       <NoticeModal mensaje={errorAvisoModal} onClose={() => setErrorAvisoModal(null)} />
     </section>
   );
 }
 
-export const TiendasPage = ShopsPage;
-export default ShopsPage;
 

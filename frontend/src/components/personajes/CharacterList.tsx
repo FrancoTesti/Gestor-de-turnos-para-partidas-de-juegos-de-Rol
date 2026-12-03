@@ -1,13 +1,14 @@
 import { useState, useEffect, type MouseEvent } from 'react';
-import type { Personaje, Clase } from '../../interfaces';
-import Loading from '../ui/Loading';
+import type { Personaje, Clase, Partida } from '../../interfaces';
+import { Loading } from '../ui/Loading';
+import { Modal } from '../ui/Modal';
 import { CoinIcon, UserIcon, SwordsIcon, PlusIcon } from '../ui/Icons';
 import './characters.css';
 
 export interface CharacterListProps {
   personajes: Personaje[];
   clases: Clase[];
-  partidas?: Array<{ idPartida: number; nombre: string }>;
+  partidas?: Pick<Partida, 'idPartida' | 'nombre'>[];
   personajeSeleccionadoId?: number | null;
   onSeleccionar?: (personaje: Personaje | null) => void;
   onEditar?: (personaje: Personaje) => void;
@@ -15,7 +16,6 @@ export interface CharacterListProps {
   onNuevo?: () => void;
   cargando?: boolean;
 }
-export type PersonajeListaProps = CharacterListProps;
 
 export function CharacterList({
   personajes,
@@ -29,6 +29,7 @@ export function CharacterList({
   cargando = false,
 }: CharacterListProps) {
   const [filtroClase, setFiltroClase] = useState<number | 'todas'>('todas');
+  const [personajeAEliminar, setPersonajeAEliminar] = useState<number | null>(null);
 
   const personajesFiltrados = filtroClase === 'todas'
     ? personajes
@@ -50,9 +51,7 @@ export function CharacterList({
 
   function handleDelete(event: MouseEvent<HTMLButtonElement>, idPersonaje: number) {
     event.stopPropagation();
-    if (window.confirm('¿Está seguro de eliminar este personaje?')) {
-      onEliminar?.(idPersonaje);
-    }
+    setPersonajeAEliminar(idPersonaje);
   }
 
   function getClassName(idClase: number): string {
@@ -207,10 +206,20 @@ export function CharacterList({
           })}
         </div>
       )}
+
+      <Modal
+        isOpen={personajeAEliminar !== null}
+        title="Eliminar Personaje"
+        message="¿Está seguro de eliminar este personaje?"
+        confirmText="Eliminar"
+        onConfirm={() => {
+          if (personajeAEliminar !== null) onEliminar?.(personajeAEliminar);
+          setPersonajeAEliminar(null);
+        }}
+        onCancel={() => setPersonajeAEliminar(null)}
+      />
     </section>
   );
 }
 
-export const PersonajeLista = CharacterList;
-export default CharacterList;
 

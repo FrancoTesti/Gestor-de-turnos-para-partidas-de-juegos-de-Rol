@@ -941,3 +941,12 @@ button:disabled,
     gap: 0.75rem;
   }
 }
+
+/* Mensaje de validación debajo de un campo de formulario (todos los formularios). */
+.campo-error {
+  display: block;
+  color: var(--error-text, #ef4444);
+  font-size: 0.825rem;
+  margin-top: 0.25rem;
+  font-weight: 500;
+}

@@ -6,7 +6,7 @@ interface ThemeToggleProps {
   className?: string;
 }
 
-export default function ThemeToggle({ showLabel = false, className = '' }: ThemeToggleProps) {
+export function ThemeToggle({ showLabel = false, className = '' }: ThemeToggleProps) {
   const { resolvedTheme, toggleTheme } = useTheme();
 
   return (

@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import MainLayout from '../MainLayout';
+import { MainLayout } from '../MainLayout';
 
 const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
@@ -107,7 +107,7 @@ describe('MainLayout', () => {
     // Cerrar con Escape
     fireEvent.click(triggerSistema);
     expect(triggerSistema).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(triggerSistema, { key: 'Escape' });
     expect(triggerSistema).toHaveAttribute('aria-expanded', 'false');
   });
 });

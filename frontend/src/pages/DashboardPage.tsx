@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
-import Loading from '../components/ui/Loading';
+import { Loading } from '../components/ui/Loading';
 import { useDirectorioUsuarios } from '../hooks/useDirectorioUsuarios';
 
-export default function DashboardPage() {
+export function DashboardPage() {
   const { usuarioLogueado, esJugador, esAnfitrion, cargandoSesion } = useUser();
   // El directorio se pide recién al mostrar el dashboard; el rol propio sale de la sesión.
   const { usuarios, jugadores, anfitriones, rolDe, cargando, error, recargar } = useDirectorioUsuarios();

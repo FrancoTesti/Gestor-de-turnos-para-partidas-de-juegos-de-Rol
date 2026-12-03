@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { MisionesPage } from '../MissionsPage';
+import { MissionsPage } from '../MissionsPage';
 import * as misionService from '../../services/mission.service';
 import * as apiModule from '../../services/api';
 import * as userContextModule from '../../context/UserContext';
@@ -24,7 +24,7 @@ const mockHostUser = {
   verificarRol: vi.fn()
 };
 
-describe('MisionesPage - Interfaz y Validaciones', () => {
+describe('MissionsPage - Interfaz y Validaciones', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(userContextModule.useUser).mockReturnValue(mockHostUser as any);
@@ -36,7 +36,7 @@ describe('MisionesPage - Interfaz y Validaciones', () => {
   });
 
   it('renderiza la misión pendiente y muestra los totales', async () => {
-    render(<MisionesPage />);
+    render(<MissionsPage />);
     await waitFor(() => expect(screen.getByText('Gestión de Misiones')).toBeInTheDocument());
     expect(screen.getByText('Pendiente')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Repartir/i })).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('MisionesPage - Interfaz y Validaciones', () => {
 
   it('muestra cartel de advertencia en español abajo al intentar crear misión sin seleccionar sesión', async () => {
     const { fireEvent } = await import('@testing-library/react');
-    render(<MisionesPage />);
+    render(<MissionsPage />);
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Crear Misión' })).toBeInTheDocument());
 
@@ -77,7 +77,7 @@ describe('MisionesPage - Interfaz y Validaciones', () => {
     if (misionService.createMission) (misionService.createMission as any).mockRejectedValue(errRejection);
 
     const { fireEvent } = await import('@testing-library/react');
-    render(<MisionesPage />);
+    render(<MissionsPage />);
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Crear Misión' })).toBeInTheDocument());
 

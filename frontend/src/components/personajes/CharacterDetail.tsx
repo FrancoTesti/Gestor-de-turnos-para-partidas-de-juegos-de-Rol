@@ -1,14 +1,13 @@
 import { Link, useInRouterContext } from 'react-router-dom';
-import type { Personaje, Clase, BaseDetailProps } from '../../interfaces';
+import type { Personaje, Clase, Partida, BaseDetailProps } from '../../interfaces';
 import { CoinIcon, UserIcon, SwordsIcon, ShieldIcon, PackageIcon } from '../ui/Icons';
 import './characters.css';
 
 export interface CharacterDetailProps extends BaseDetailProps<Personaje> {
   personaje: Personaje | null;
   clases?: Clase[];
-  partidas?: Array<{ idPartida: number; nombre: string }>;
+  partidas?: Pick<Partida, 'idPartida' | 'nombre'>[];
 }
-export type PersonajeDetalleProps = CharacterDetailProps;
 
 export function CharacterDetail({
   personaje,
@@ -124,6 +123,4 @@ export function CharacterDetail({
   );
 }
 
-export const PersonajeDetalle = CharacterDetail;
-export default CharacterDetail;
 

@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { ObjetoDetalle } from '../ItemDetail';
+import { ItemDetail } from '../ItemDetail';
 import type { ItemPublic, ObjetoPublico } from '../../../services/item.service';
 
 describe('ItemDetail', () => {
@@ -35,7 +35,7 @@ describe('ItemDetail', () => {
   it('muestra el botón "Comprar objeto" cuando el objeto está en tienda y se provee onComprar', () => {
     const onComprar = vi.fn();
     render(
-      <ObjetoDetalle
+      <ItemDetail
         objeto={objetoEnTienda}
         nombreTienda="Armería Élfica"
         onComprar={onComprar}
@@ -53,7 +53,7 @@ describe('ItemDetail', () => {
 
   it('muestra un botón rojo deshabilitado que dice "Ya comprado" cuando un objeto único ya fue comprado', () => {
     render(
-      <ObjetoDetalle
+      <ItemDetail
         objeto={objetoUnicoComprado}
         onComprar={vi.fn()}
       />

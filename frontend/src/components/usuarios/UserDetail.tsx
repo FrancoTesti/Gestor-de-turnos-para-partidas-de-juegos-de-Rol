@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Usuario, BaseDetailProps } from "../../interfaces";
-import Loading from "../ui/Loading";
+import { Loading } from "../ui/Loading";
 import { CloseIcon } from "../ui";
 import "./users.css";
 
@@ -8,7 +8,6 @@ export interface UserDetailProps extends BaseDetailProps<Usuario> {
   usuario?: Usuario | null;
   onEliminar?: (idUsuario: number) => void;
 }
-export type UsuarioDetalleProps = UserDetailProps;
 
 export function UserDetail({
   usuario,
@@ -145,6 +144,4 @@ export function UserDetail({
   );
 }
 
-export const UsuarioDetalle = UserDetail;
-export default UserDetail;
 

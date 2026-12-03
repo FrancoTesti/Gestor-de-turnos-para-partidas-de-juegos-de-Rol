@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import { SesionesPage } from '../SessionsPage';
+import { SessionsPage } from '../SessionsPage';
 import * as sesionService from '../../services/session.service';
 import * as misionService from '../../services/mission.service';
 import * as apiModule from '../../services/api';
@@ -38,7 +38,7 @@ const partidas = [
 const apiPorRuta = (personajes: unknown[] = []) => (path: string) =>
   Promise.resolve(path === '/partidas' ? partidas : path === '/personajes' ? personajes : []);
 
-describe('SesionesPage - Flujo de estados', () => {
+describe('SessionsPage - Flujo de estados', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(userContextModule.useUser).mockReturnValue(mockHostUser as any);
@@ -51,7 +51,7 @@ describe('SesionesPage - Flujo de estados', () => {
   });
 
   it('renderiza la lista de sesiones y muestra el estado Planificada', async () => {
-    render(<SesionesPage />);
+    render(<SessionsPage />);
     await waitFor(() => expect(screen.getByText('Gestión de Sesiones')).toBeInTheDocument());
     expect(screen.getByText('Planificada')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ver detalle/i })).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe('SesionesPage - Flujo de estados', () => {
       { idPartida: 1, numSesion: 1, numMision: 1, descripcion: 'Rescatar al herrero', estado: true, dineroOtorgadoAJugadores: 150, xpOtorgadoJugadores: 40 },
       { idPartida: 1, numSesion: 1, numMision: 2, descripcion: 'Pendiente', estado: false, dineroOtorgadoAJugadores: 999, xpOtorgadoJugadores: 999 },
     ] as any);
-    render(<SesionesPage />);
+    render(<SessionsPage />);
     expect(await screen.findByText('Rescatar al herrero')).toBeInTheDocument();
     expect(screen.getByText(/150 Monedas/)).toBeInTheDocument();
     expect(screen.getByText(/40 XP/)).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe('SesionesPage - Flujo de estados', () => {
       { idPersonaje: 3, idUsuarioJugador: 7, idPartida: 2 },
       { idPersonaje: 4, idUsuarioJugador: 8, idPartida: 1 },
     ]));
-    render(<SesionesPage />);
+    render(<SessionsPage />);
     expect(await screen.findByText('Mesa ajena')).toBeInTheDocument();
     expect(screen.queryByText('Campaña test')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /Ver detalle/i })).toHaveLength(1);
@@ -88,7 +88,7 @@ describe('SesionesPage - Flujo de estados', () => {
 
   it('un jugador sin personajes no ve sesiones de otras partidas', async () => {
     vi.mocked(userContextModule.useUser).mockReturnValue(mockPlayerUser as any);
-    render(<SesionesPage />);
+    render(<SessionsPage />);
     await waitFor(() => expect(screen.getByText('Gestión de Sesiones')).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /Ver detalle/i })).not.toBeInTheDocument();
   });
@@ -96,7 +96,7 @@ describe('SesionesPage - Flujo de estados', () => {
   it('muestra el error y permite reintentar si falla la carga inicial', async () => {
     (sesionService.getSessions as any).mockRejectedValueOnce(new Error('Sin conexión'));
     const { fireEvent } = await import('@testing-library/react');
-    render(<SesionesPage />);
+    render(<SessionsPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Planificada')).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('SesionesPage - Flujo de estados', () => {
     });
 
     const { fireEvent } = await import('@testing-library/react');
-    render(<SesionesPage />);
+    render(<SessionsPage />);
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Crear Sesión' })).toBeInTheDocument());
 
@@ -143,7 +143,7 @@ describe('SesionesPage - Flujo de estados', () => {
     if (sesionService.createSession) (sesionService.createSession as any).mockRejectedValue(errRejection);
 
     const { fireEvent } = await import('@testing-library/react');
-    render(<SesionesPage />);
+    render(<SessionsPage />);
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Crear Sesión' })).toBeInTheDocument());
 

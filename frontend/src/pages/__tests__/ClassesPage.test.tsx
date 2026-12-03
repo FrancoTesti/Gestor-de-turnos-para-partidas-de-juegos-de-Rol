@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
-import { ClasesPage } from '../ClassesPage';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { ClassesPage } from '../ClassesPage';
 import type { Clase } from '../../interfaces';
 
 const mocks = vi.hoisted(() => {
@@ -25,13 +26,26 @@ vi.mock('../../services/class.service', () => ({
   deleteClass: vi.fn().mockResolvedValue(undefined),
 }));
 
-describe('ClasesPage', () => {
+// La vista (listado / formulario) depende de la ruta, igual que en App.tsx.
+function renderEn(ruta = '/classes') {
+  return render(
+    <MemoryRouter initialEntries={[ruta]}>
+      <Routes>
+        <Route path="/classes" element={<ClassesPage />} />
+        <Route path="/classes/new" element={<ClassesPage modo="nueva" />} />
+        <Route path="/classes/:id/edit" element={<ClassesPage modo="editar" />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe('ClassesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it('muestra el listado de clases y el encabezado al cargar', async () => {
-    render(<ClasesPage />);
+    renderEn();
 
     await waitFor(() => {
       expect(screen.getByText('Guerrero')).toBeInTheDocument();
@@ -41,7 +55,7 @@ describe('ClasesPage', () => {
   });
 
   it('permite filtrar clases por texto de búsqueda', async () => {
-    render(<ClasesPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText('Guerrero')).toBeInTheDocument());
 
     const inputSearch = screen.getByPlaceholderText('Nombre o descripción');
@@ -57,7 +71,7 @@ describe('ClasesPage', () => {
   });
 
   it('permite a un anfitrión crear una nueva clase', async () => {
-    render(<ClasesPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText('Guerrero')).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: /\+ Nueva Clase/i }));
@@ -78,7 +92,7 @@ describe('ClasesPage', () => {
   });
 
   it('permite seleccionar una clase para ver su detalle', async () => {
-    render(<ClasesPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText('Guerrero')).toBeInTheDocument());
 
     fireEvent.click(screen.getByText('Guerrero'));
@@ -89,5 +103,16 @@ describe('ClasesPage', () => {
 
     fireEvent.click(screen.getByText('Cerrar detalle'));
     expect(screen.queryByText('Cerrar detalle')).not.toBeInTheDocument();
+  });
+
+  it('abre el formulario de edición con los datos de la clase al entrar por /classes/:id/edit', async () => {
+    renderEn('/classes/2/edit');
+
+    expect(await screen.findByRole('heading', { name: /Editar Clase/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nombre de la Clase/i)).toHaveValue('Mago');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(await screen.findByText('Guerrero')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Editar Clase/i })).not.toBeInTheDocument();
   });
 });

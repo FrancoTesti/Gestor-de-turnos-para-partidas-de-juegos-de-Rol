@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
-import { PersonajesPage } from '../CharactersPage';
+import { CharactersPage } from '../CharactersPage';
 import type { Personaje, Clase } from '../../interfaces';
 
 const mocks = vi.hoisted(() => {
@@ -78,13 +78,13 @@ vi.mock('../../services/character.service', () => ({
   deleteCharacter: vi.fn().mockResolvedValue(undefined),
 }));
 
-describe('PersonajesPage', () => {
+describe('CharactersPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it('muestra el listado de personajes y sus datos al cargar', async () => {
-    render(<PersonajesPage />);
+    render(<CharactersPage />);
 
     await waitFor(() => {
       expect(screen.getByText('Thorin')).toBeInTheDocument();
@@ -95,7 +95,7 @@ describe('PersonajesPage', () => {
   });
 
   it('permite filtrar personajes por clase y limpiar el filtro', async () => {
-    render(<PersonajesPage />);
+    render(<CharactersPage />);
     await waitFor(() => expect(screen.getByText('Thorin')).toBeInTheDocument());
 
     const selectFiltro = screen.getByLabelText(/Filtrar por Clase:/i);
@@ -111,7 +111,7 @@ describe('PersonajesPage', () => {
   });
 
   it('solicita contraseña solo cuando se selecciona una partida privada', async () => {
-    render(<PersonajesPage />);
+    render(<CharactersPage />);
     await waitFor(() => expect(screen.getByText('Thorin')).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: /\+ Crear Personaje/i }));
@@ -129,7 +129,7 @@ describe('PersonajesPage', () => {
   });
 
   it('permite a un jugador crear un personaje y muestra feedback', async () => {
-    render(<PersonajesPage />);
+    render(<CharactersPage />);
     await waitFor(() => expect(screen.getByText('Thorin')).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: /\+ Crear Personaje/i }));
@@ -155,7 +155,7 @@ describe('PersonajesPage', () => {
   });
 
   it('deselecciona y cierra la ficha de personaje al filtrar por una clase diferente', async () => {
-    render(<PersonajesPage />);
+    render(<CharactersPage />);
     await waitFor(() => expect(screen.getByText('Thorin')).toBeInTheDocument());
 
     // Seleccionamos Thorin (Guerrero, idClase: 1)

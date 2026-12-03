@@ -311,11 +311,6 @@
   font: inherit;
 }
 
-.objeto-formulario .error-text {
-  color: var(--error-text);
-  font-size: 0.875rem;
-}
-
 .objeto-formulario .form-actions {
   display: flex;
   gap: 0.75rem;

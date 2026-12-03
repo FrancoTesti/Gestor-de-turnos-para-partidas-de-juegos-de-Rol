@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import RegisterPage from '../RegisterPage';
+import { RegisterPage } from '../RegisterPage';
 
 const mocks = vi.hoisted(() => ({ registrar: vi.fn(), navigate: vi.fn() }));
 vi.mock('../../context/UserContext', () => ({

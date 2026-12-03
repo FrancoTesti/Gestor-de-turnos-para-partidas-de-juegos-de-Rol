@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { Alert } from '../components/ui';
 import { EyeClosedIcon, EyeOpenIcon } from '../components/ui/Icons';
-import ThemeToggle from '../components/ui/ThemeToggle';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import './AuthPages.css';
 
-export default function LoginPage() {
+export function LoginPage() {
   const [nickname, setNickname] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [verContrasena, setVerContrasena] = useState(false);

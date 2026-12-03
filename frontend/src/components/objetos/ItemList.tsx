@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { ItemPublic, ObjetoPublico } from '../../services/item.service';
-import Loading from '../ui/Loading';
+import { Loading } from '../ui/Loading';
 import { CoinIcon, StarIcon } from '../ui';
 import './items.css';
 
@@ -12,7 +12,6 @@ export interface ItemListProps {
   onEditar?: (objeto: ItemPublic) => void;
   onEliminar?: (objeto: ItemPublic) => void;
 }
-export type ObjetoListaProps = ItemListProps;
 
 export function ItemList({ objetos, seleccionadoId, cargando, onSeleccionar, onEditar, onEliminar }: ItemListProps) {
   const sortedItems = useMemo(() => {
@@ -145,5 +144,3 @@ export function ItemList({ objetos, seleccionadoId, cargando, onSeleccionar, onE
   );
 }
 
-export const ObjetoLista = ItemList;
-export default ItemList;

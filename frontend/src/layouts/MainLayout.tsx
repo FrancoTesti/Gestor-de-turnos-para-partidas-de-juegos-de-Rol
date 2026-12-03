@@ -2,11 +2,12 @@ import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
 import { Outlet, useNavigate, useLocation, Navigate, Link } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { Alert } from '../components/ui';
-import Modal from '../components/ui/Modal';
-import ThemeToggle from '../components/ui/ThemeToggle';
+import { Modal } from '../components/ui/Modal';
+import { NoticeModal } from '../components/ui/NoticeModal';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import './MainLayout.css';
 
-export default function MainLayout() {
+export function MainLayout() {
   const { usuarioLogueado, logout, mensaje, limpiarMensaje, cargandoSesion } = useUser();
   const navigate = useNavigate();
   const location = useLocation();
@@ -14,6 +15,7 @@ export default function MainLayout() {
   const [mostrarModalLogout, setMostrarModalLogout] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [prevPath, setPrevPath] = useState(location.pathname);
+  const [errorLogout, setErrorLogout] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
 
   if (prevPath !== location.pathname) {
@@ -22,21 +24,12 @@ export default function MainLayout() {
   }
 
   useEffect(() => {
-    const handleGlobalKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpenDropdown(null);
-      }
-    };
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, []);
-
-  useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (navRef.current && !navRef.current.contains(e.target as Node)) {
         setOpenDropdown(null);
       }
     };
+    // Listener global necesario: el clic "afuera" ocurre en elementos que no son del menú.
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
@@ -51,7 +44,7 @@ export default function MainLayout() {
       await logout();
       navigate('/login');
     } catch {
-      window.alert('No se pudo cerrar la sesión. Reintentá.');
+      setErrorLogout('No se pudo cerrar la sesión. Reintentá.');
     }
   };
 
@@ -79,7 +72,9 @@ export default function MainLayout() {
   if (cargandoSesion) return <p role="status">Recuperando sesión…</p>;
   if (!usuarioLogueado) return <Navigate to="/login" replace />;
 
-  const isActive = (paths: string[]) => paths.includes(location.pathname) ? 'active' : '';
+  // También cuentan las subrutas (p. ej. /classes/new o /objects/3/edit).
+  const isActive = (paths: string[]) =>
+    paths.some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`)) ? 'active' : '';
 
   return (
     <div className="main-layout">
@@ -99,6 +94,7 @@ export default function MainLayout() {
         cancelText="Cancelar"
         type="confirm"
       />
+      <NoticeModal titulo="Cerrar Sesión" tipo="error" mensaje={errorLogout} onClose={() => setErrorLogout(null)} />
 
       <header className="top-navbar">
         <div className="navbar-brand">
@@ -107,7 +103,11 @@ export default function MainLayout() {
           </Link>
         </div>
 
-        <nav className="navbar-menu nav-menu" ref={navRef}>
+        <nav
+          className="navbar-menu nav-menu"
+          ref={navRef}
+          onKeyDown={(e) => { if (e.key === 'Escape') setOpenDropdown(null); }}
+        >
           <ul className="nav-horizontal">
             <li className={`nav-dropdown ${isActive(['/games', '/sessions', '/missions'])} ${openDropdown === 'juego' ? 'is-open open' : ''}`}>
               <span

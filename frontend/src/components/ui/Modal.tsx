@@ -15,7 +15,7 @@ interface ModalProps {
   type?: 'confirm' | 'info';
 }
 
-export default function Modal({
+export function Modal({
   isOpen,
   title,
   message,
@@ -38,6 +38,7 @@ export default function Modal({
         handleCancel();
       }
     }
+    // Listener global necesario: Escape debe cerrar el modal aunque el foco esté fuera de él.
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, handleCancel]);

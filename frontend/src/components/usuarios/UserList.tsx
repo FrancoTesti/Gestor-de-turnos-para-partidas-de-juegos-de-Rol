@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Usuario } from '../../interfaces';
-import Loading from '../ui/Loading';
+import { Loading } from '../ui/Loading';
 import './users.css';
 
 export function UserAvatar({ imagen, nickname }: { imagen?: string; nickname: string }) {
@@ -26,7 +26,6 @@ export function UserAvatar({ imagen, nickname }: { imagen?: string; nickname: st
     />
   );
 }
-export const AvatarUsuario = UserAvatar;
 
 export interface UserListProps {
   usuarios: Usuario[];
@@ -36,7 +35,6 @@ export interface UserListProps {
   onEliminar?: (idUsuario: number) => void;
   cargando?: boolean;
 }
-export type UsuarioListaProps = UserListProps;
 
 export function UserList({
   usuarios,
@@ -165,5 +163,3 @@ export function UserList({
   );
 }
 
-export const UsuarioLista = UserList;
-export default UserList;

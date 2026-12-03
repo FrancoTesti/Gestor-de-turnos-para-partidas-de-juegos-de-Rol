@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import LoginPage from '../LoginPage';
+import { LoginPage } from '../LoginPage';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
 const mocks = vi.hoisted(() => ({ login: vi.fn() }));
 vi.mock('../../context/UserContext', () => ({ useUser: () => ({ usuarioLogueado: null, loguearse: mocks.login }) }));

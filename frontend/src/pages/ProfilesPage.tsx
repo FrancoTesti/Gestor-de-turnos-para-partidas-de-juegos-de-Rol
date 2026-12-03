@@ -1,10 +1,10 @@
 import { useCallback, useState, type CSSProperties } from 'react';
 import { useUser } from '../context/UserContext';
 import { useTheme, type Theme, type AccentColor } from '../context/ThemeContext';
-import { UsuarioFormulario, type UsuarioFormData } from '../components/usuarios/UserForm';
-import { AvatarUsuario } from '../components/usuarios/UserList';
-import Loading from '../components/ui/Loading';
-import { CheckIcon, AvisoModal } from '../components/ui';
+import { UserForm, type UserFormData } from '../components/usuarios/UserForm';
+import { UserAvatar } from '../components/usuarios/UserList';
+import { Loading } from '../components/ui/Loading';
+import { CheckIcon, Modal, NoticeModal } from '../components/ui';
 import { updateUser } from '../services/user.service';
 import { updatePlayer, createPlayer, deletePlayer } from '../services/player.service';
 import { createHost, deleteHost } from '../services/host.service';
@@ -52,7 +52,7 @@ function getColorDotStyle(hex: string): CSSProperties {
 // Pantalla de cuenta propia: datos del usuario y los dos perfiles que puede tener.
 // El servidor solo autoriza operar sobre la cuenta de la sesión, así que acá no se
 // ofrecen acciones sobre cuentas ajenas.
-export default function ProfilesPage() {
+export function ProfilesPage() {
   const { usuarioLogueado, esJugador, esAnfitrion, refrescarSesion, logout, cargandoSesion } = useUser();
   const idSesion = usuarioLogueado?.idUsuario;
   // Solo se piden los perfiles propios, y solo los que la sesión dice que existen.
@@ -69,6 +69,8 @@ export default function ProfilesPage() {
   const [aviso, setAviso] = useState('');
   const [busy, setBusy] = useState(false);
   const [editando, setEditando] = useState(false);
+  // Baja pendiente de confirmación (se confirma en un Modal, no con window.confirm).
+  const [bajaPendiente, setBajaPendiente] = useState<{ texto: string; accion: () => Promise<unknown>; mensajeOk: string } | null>(null);
 
   if (cargandoSesion) {
     return (
@@ -101,7 +103,7 @@ export default function ProfilesPage() {
     }
   };
 
-  const guardarCuenta = async (data: UsuarioFormData) => {
+  const guardarCuenta = async (data: UserFormData) => {
     const { idUsuario: _ignorado, ...payload } = data;
     await updateUser(id, payload);
     setEditando(false);
@@ -114,8 +116,6 @@ export default function ProfilesPage() {
     setError(''); setAviso('Datos de la cuenta actualizados.');
   };
 
-  const confirmarBaja = (texto: string) => window.confirm(texto);
-
   return (
     <section className="profiles-page">
       <div className="profiles-header">
@@ -125,11 +125,23 @@ export default function ProfilesPage() {
 
       {error && <p className="perfil-error" role="alert">{error}</p>}
       {aviso && <p className="perfil-aviso" role="status">{aviso}</p>}
-      <AvisoModal
+      <NoticeModal
         isOpen={Boolean(error)}
         titulo="Aviso de Configuración"
         mensaje={error}
         onClose={() => setError('')}
+      />
+      <Modal
+        isOpen={bajaPendiente !== null}
+        title="Eliminar perfil"
+        message={bajaPendiente?.texto}
+        confirmText="Eliminar"
+        onConfirm={() => {
+          const baja = bajaPendiente;
+          setBajaPendiente(null);
+          if (baja) void ejecutar(baja.accion, baja.mensajeOk);
+        }}
+        onCancel={() => setBajaPendiente(null)}
       />
 
       {/* Configuración de Apariencia / Tema */}
@@ -216,7 +228,7 @@ export default function ProfilesPage() {
       <article className="perfil-card">
         <h2>Datos de la cuenta</h2>
         {editando ? (
-          <UsuarioFormulario
+          <UserForm
             usuario={usuarioLogueado}
             onGuardar={guardarCuenta}
             onCancelar={() => setEditando(false)}
@@ -225,7 +237,7 @@ export default function ProfilesPage() {
           <>
             <div style={accountHeaderStyle}>
               <div style={avatarWrapperStyle}>
-                <AvatarUsuario imagen={usuarioLogueado.imagen} nickname={usuarioLogueado.nickname} />
+                <UserAvatar imagen={usuarioLogueado.imagen} nickname={usuarioLogueado.nickname} />
               </div>
               <div>
                 <span className="badge badge-primary" style={avatarBadgeStyle}>
@@ -288,9 +300,11 @@ export default function ProfilesPage() {
                 className="btn-danger"
                 disabled={busy}
                 onClick={() => {
-                  if (confirmarBaja('¿Eliminar el perfil de jugador? No se puede si tenés personajes creados.')) {
-                    void ejecutar(() => deletePlayer(id), 'Perfil de jugador eliminado.');
-                  }
+                  setBajaPendiente({
+                    texto: '¿Eliminar el perfil de jugador? No se puede si tenés personajes creados.',
+                    accion: () => deletePlayer(id),
+                    mensajeOk: 'Perfil de jugador eliminado.',
+                  });
                 }}
               >
                 Eliminar perfil de jugador
@@ -332,9 +346,11 @@ export default function ProfilesPage() {
               className="btn-danger"
               disabled={busy}
               onClick={() => {
-                if (confirmarBaja('¿Eliminar el perfil de anfitrión? No se puede si tenés partidas creadas.')) {
-                  void ejecutar(() => deleteHost(id), 'Perfil de anfitrión eliminado.');
-                }
+                setBajaPendiente({
+                  texto: '¿Eliminar el perfil de anfitrión? No se puede si tenés partidas creadas.',
+                  accion: () => deleteHost(id),
+                  mensajeOk: 'Perfil de anfitrión eliminado.',
+                });
               }}
             >
               Eliminar perfil de anfitrión

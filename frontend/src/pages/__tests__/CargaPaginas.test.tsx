@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import ClasesPage from '../ClassesPage';
-import TiendasPage from '../ShopsPage';
-import PersonajesPage from '../CharactersPage';
+import { MemoryRouter } from 'react-router-dom';
+import { ClassesPage } from '../ClassesPage';
+import { ShopsPage } from '../ShopsPage';
+import { CharactersPage } from '../CharactersPage';
 
 const mocks = vi.hoisted(() => ({ api: vi.fn(), jugadores: [{ idUsuario: 1, estado: true }] }));
 vi.mock('../../services/api', () => ({ api: mocks.api }));
@@ -10,13 +11,13 @@ vi.mock('../../context/UserContext', () => ({ useUser: () => ({ usuarioLogueado:
 beforeEach(() => { mocks.api.mockReset(); mocks.api.mockResolvedValue([]); mocks.jugadores = [{ idUsuario: 1, estado: true }]; });
 afterEach(cleanup);
 
-it.each([ClasesPage, TiendasPage, PersonajesPage])('recupera la carga de %s después de un fallo de red', async Page => {
+it.each([ClassesPage, ShopsPage, CharactersPage])('recupera la carga de %s después de un fallo de red', async Page => {
   let failed = true;
   mocks.api.mockImplementation(async () => {
     if (failed) throw new Error('Sin conexión');
     return [];
   });
-  render(<Page />);
+  render(<MemoryRouter><Page /></MemoryRouter>);
   expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
   failed = false;
   const previousCalls = mocks.api.mock.calls.length;
@@ -26,7 +27,7 @@ it.each([ClasesPage, TiendasPage, PersonajesPage])('recupera la carga de %s desp
 });
 
 it('permite crear un personaje a una cuenta con ambos perfiles', async () => {
-  render(<PersonajesPage />);
+  render(<CharactersPage />);
   fireEvent.click(screen.getByRole('button', { name: /Crear Personaje/ }));
   expect(screen.getByRole('heading', { name: 'Crear Nuevo Personaje' })).toBeInTheDocument();
   await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/personajes'));
@@ -34,7 +35,7 @@ it('permite crear un personaje a una cuenta con ambos perfiles', async () => {
 
 it('no ofrece crear personajes a una cuenta que solo es anfitriona', async () => {
   mocks.jugadores = [];
-  render(<PersonajesPage />);
+  render(<CharactersPage />);
   await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/personajes'));
   expect(screen.queryByRole('button', { name: /Crear Personaje/ })).not.toBeInTheDocument();
 });

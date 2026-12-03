@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import ProfilesPage from '../ProfilesPage';
+import { ProfilesPage } from '../ProfilesPage';
 
 const mocks = vi.hoisted(() => ({
   api: vi.fn(),
@@ -38,7 +38,6 @@ describe('ProfilesPage', () => {
     mocks.state.esJugador = true;
     mocks.state.esAnfitrion = false;
     mocks.jugador = { idUsuario: 1, estado: true };
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   it('muestra los datos de la cuenta propia y pide solo el perfil que la sesión tiene', async () => {
@@ -80,6 +79,9 @@ describe('ProfilesPage', () => {
     mocks.api.mockRejectedValueOnce(new Error('El registro tiene datos relacionados. Resolvé esas relaciones antes de eliminarlo.'));
 
     fireEvent.click(eliminar);
+    // La baja se confirma en el modal de React.
+    expect(mocks.api).not.toHaveBeenCalledWith('/jugadores/1', 'DELETE');
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('datos relacionados');
     expect(mocks.reload).not.toHaveBeenCalled();

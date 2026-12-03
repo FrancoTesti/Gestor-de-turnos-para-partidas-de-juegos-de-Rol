@@ -6,9 +6,9 @@ import { getMissions, createMission, updateMission, deleteMission, completeMissi
 import type { Reward } from '../services/mission.service';
 import { getSession } from '../services/session.service';
 import type { SessionDetailDTO } from '../services/session.service';
-import Alert from '../components/ui/Alert';
-import Loading from '../components/ui/Loading';
-import Modal from '../components/ui/Modal';
+import { Alert } from '../components/ui/Alert';
+import { Loading } from '../components/ui/Loading';
+import { Modal } from '../components/ui/Modal';
 import { NoticeModal, CoinIcon, ZapIcon, CloseIcon } from '../components/ui';
 
 function getErrorMessage(e: unknown): string {
@@ -739,6 +739,4 @@ export function MissionsPage() {
   );
 }
 
-export const MisionesPage = MissionsPage;
-export default MissionsPage;
 

@@ -22,9 +22,8 @@ export interface ClassFormProps {
   onGuardar: (data: CreateClassData) => Promise<void>;
   onCancelar: () => void;
 }
-export type ClaseFormularioProps = ClassFormProps;
 
-export default function ClassForm({
+export function ClassForm({
   claseInicial,
   onGuardar,
   onCancelar,
@@ -121,4 +120,3 @@ export default function ClassForm({
   );
 }
 
-export const ClaseFormulario = ClassForm;

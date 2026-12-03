@@ -11,9 +11,8 @@ export interface NoticeModalProps {
   onCerrar?: () => void;
   tipo?: 'advertencia' | 'error' | 'info';
 }
-export type AvisoModalProps = NoticeModalProps;
 
-export default function NoticeModal({
+export function NoticeModal({
   isOpen,
   titulo,
   mensaje,
@@ -34,6 +33,7 @@ export default function NoticeModal({
         cerrar();
       }
     }
+    // Listener global necesario: Escape debe cerrar el modal aunque el foco esté fuera de él.
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [estaAbierto, cerrar]);
@@ -110,4 +110,3 @@ export default function NoticeModal({
   );
 }
 
-export const AvisoModal = NoticeModal;

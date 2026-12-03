@@ -9,7 +9,7 @@ interface AlertProps {
   onCerrar?: () => void;
 }
 
-export default function Alert({ type, message, onClose, onCerrar }: AlertProps) {
+export function Alert({ type, message, onClose, onCerrar }: AlertProps) {
   const cerrar = useCallback(() => {
     if (onClose) onClose();
     if (onCerrar) onCerrar();

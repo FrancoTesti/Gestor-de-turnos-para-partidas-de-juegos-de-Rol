@@ -5,9 +5,8 @@ import './classes.css';
 export interface ClassDetailProps extends BaseDetailProps<Clase> {
   clase: Clase | null;
 }
-export type ClaseDetalleProps = ClassDetailProps;
 
-export default function ClassDetail({ clase, onVolver, onCerrar, onEditar }: ClassDetailProps) {
+export function ClassDetail({ clase, onVolver, onCerrar, onEditar }: ClassDetailProps) {
   const cerrar = onVolver || onCerrar;
 
   if (!clase) {
@@ -54,4 +53,3 @@ export default function ClassDetail({ clase, onVolver, onCerrar, onEditar }: Cla
   );
 }
 
-export const ClaseDetalle = ClassDetail;

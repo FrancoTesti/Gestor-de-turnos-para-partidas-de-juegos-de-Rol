@@ -94,6 +94,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const listener = (e: MediaQueryListEvent) => {
         setSystemTheme(e.matches ? 'light' : 'dark');
       };
+      // Listener necesario: la preferencia de tema del sistema no es un evento de React.
       media.addEventListener?.('change', listener);
       return () => media.removeEventListener?.('change', listener);
     } catch {}

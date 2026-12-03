@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
-import UsersPage from '../UsersPage';
+import { UsersPage } from '../UsersPage';
 const mocks = vi.hoisted(() => ({ reload: vi.fn(), logout: vi.fn(), api: vi.fn() }));
 const usuarios = [{ idUsuario: 1, nickname: 'admin', nombreUsuario: 'Administrador', imagen: '' }, { idUsuario: 2, nickname: 'pepito', nombreUsuario: 'Pepe', imagen: '' }];
 vi.mock('../../context/UserContext', () => ({ useUser: () => ({
@@ -57,8 +57,11 @@ describe('Usuarios conectados a la API', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('El nickname ya está en uso'); expect(mocks.reload).not.toHaveBeenCalled();
   });
   it('elimina realmente la cuenta y cierra sesión', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     await renderCargada(); fireEvent.click(screen.getByText('admin')); fireEvent.click(screen.getByRole('button', { name: /Eliminar/i }));
+    // La confirmación es un modal de React: no se borra hasta confirmar.
+    expect(mocks.api).not.toHaveBeenCalledWith('/usuarios/1', 'DELETE');
+    expect(screen.getByText(/¿Eliminar tu cuenta\?/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar cuenta' }));
     await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/usuarios/1', 'DELETE'));
     await waitFor(() => expect(mocks.logout).toHaveBeenCalled());
   });

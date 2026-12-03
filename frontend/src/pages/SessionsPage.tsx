@@ -13,8 +13,8 @@ import {
 } from '../services/session.service';
 import { getMissions } from '../services/mission.service';
 import type { Mision } from '../interfaces';
-import Alert from '../components/ui/Alert';
-import Loading from '../components/ui/Loading';
+import { Alert } from '../components/ui/Alert';
+import { Loading } from '../components/ui/Loading';
 import { NoticeModal, CoinIcon, ZapIcon, CloseIcon } from '../components/ui';
 
 function getErrorMessage(e: unknown): string {
@@ -554,6 +554,4 @@ export function SessionsPage() {
   );
 }
 
-export const SesionesPage = SessionsPage;
-export default SessionsPage;
 

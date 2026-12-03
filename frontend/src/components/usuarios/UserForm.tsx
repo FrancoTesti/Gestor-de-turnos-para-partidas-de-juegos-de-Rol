@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { z } from 'zod';
 import type { Usuario } from '../../interfaces';
 import './users.css';
 
@@ -9,16 +10,43 @@ export type UserFormData = Omit<
   idUsuario?: number;
   contrasena?: string;
 };
-export type UsuarioFormData = UserFormData;
 
 export interface UserFormProps {
   usuario?: Usuario;
   onGuardar: (usuario: UserFormData) => Promise<void> | void;
   onCancelar: () => void;
 }
-export type UsuarioFormularioProps = UserFormProps;
 
 type Errors = Partial<Record<keyof UserFormData, string>>;
+
+const camposBase = {
+  nombreUsuario: z
+    .string()
+    .trim()
+    .min(1, 'El nombre de usuario es obligatorio.')
+    .min(2, 'Debe tener al menos 2 caracteres.')
+    .max(50, 'El nombre de usuario no puede superar los 50 caracteres.'),
+  nickname: z
+    .string()
+    .trim()
+    .min(1, 'El nickname es obligatorio.')
+    .min(3, 'El nickname debe tener al menos 3 caracteres.')
+    .max(50, 'El nickname no puede superar los 50 caracteres.'),
+  imagen: z.string().trim().max(255, 'La URL de la imagen no puede superar los 255 caracteres.'),
+};
+const contrasenaMax = 'La contraseña no puede superar los 100 caracteres.';
+const contrasenaMin = 'La contraseña debe tener al menos 6 caracteres.';
+
+// Alta: la contraseña es obligatoria.
+const usuarioNuevoSchema = z.object({
+  ...camposBase,
+  contrasena: z.string().min(1, 'La contraseña es obligatoria.').min(6, contrasenaMin).max(100, contrasenaMax),
+});
+// Edición: vacía significa "mantener la actual".
+const usuarioEditadoSchema = z.object({
+  ...camposBase,
+  contrasena: z.string().max(100, contrasenaMax).refine((v) => v === '' || v.length >= 6, contrasenaMin),
+});
 
 const initialForm: UserFormData = {
   nombreUsuario: "",
@@ -28,7 +56,8 @@ const initialForm: UserFormData = {
 };
 
 export function UserForm(props: UserFormProps) {
-  return <UserFormBody key={JSON.stringify(props.usuario ?? null)} {...props} />;
+  // La key por id reinicia el formulario al cambiar de usuario.
+  return <UserFormBody key={props.usuario?.idUsuario ?? 'nuevo'} {...props} />;
 }
 
 function UserFormBody({
@@ -51,62 +80,25 @@ function UserFormBody({
     }
   };
 
-  const validate = (): boolean => {
-    const nuevosErrores: Errors = {};
-    const nombreUsuario = form.nombreUsuario.trim();
-    const nickname = form.nickname.trim();
-    const contrasena = form.contrasena ?? '';
-
-    if (!nombreUsuario) {
-      nuevosErrores.nombreUsuario = "El nombre de usuario es obligatorio.";
-    } else if (nombreUsuario.length < 2) {
-      nuevosErrores.nombreUsuario = "Debe tener al menos 2 caracteres.";
-    } else if (nombreUsuario.length > 50) {
-      nuevosErrores.nombreUsuario =
-        "El nombre de usuario no puede superar los 50 caracteres.";
-    }
-
-    if (!isEditing && !contrasena) {
-      nuevosErrores.contrasena = "La contraseña es obligatoria.";
-    } else if (contrasena && contrasena.length < 6) {
-      nuevosErrores.contrasena = "La contraseña debe tener al menos 6 caracteres.";
-    } else if (contrasena.length > 100) {
-      nuevosErrores.contrasena =
-        "La contraseña no puede superar los 100 caracteres.";
-    }
-
-    if (!nickname) {
-      nuevosErrores.nickname = "El nickname es obligatorio.";
-    } else if (nickname.length < 3) {
-      nuevosErrores.nickname = "El nickname debe tener al menos 3 caracteres.";
-    } else if (nickname.length > 50) {
-      nuevosErrores.nickname =
-        "El nickname no puede superar los 50 caracteres.";
-    }
-
-    if (form.imagen && form.imagen.length > 255) {
-      nuevosErrores.imagen =
-        "La URL de la imagen no puede superar los 255 caracteres.";
-    }
-
-    setErrores(nuevosErrores);
-    return Object.keys(nuevosErrores).length === 0;
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
+    setErrores({});
+    const schema = isEditing ? usuarioEditadoSchema : usuarioNuevoSchema;
+    const validacion = schema.safeParse({ ...form, contrasena: form.contrasena ?? '' });
+    if (!validacion.success) {
+      const errs: Errors = {};
+      for (const issue of validacion.error.issues) {
+        const campo = issue.path[0] as keyof UserFormData;
+        if (campo && !errs[campo]) errs[campo] = issue.message;
+      }
+      setErrores(errs);
+      return;
+    }
 
     setGuardando(true);
     setErrorServidor('');
     try {
-      const datosAEnviar: UserFormData = {
-        ...form,
-        nombreUsuario: form.nombreUsuario.trim(),
-        nickname: form.nickname.trim(),
-        imagen: form.imagen.trim(),
-        contrasena: form.contrasena,
-      };
+      const datosAEnviar: UserFormData = { ...form, ...validacion.data };
       // En edición, si no se ingresó una nueva contraseña, no la enviamos
       if (isEditing && !form.contrasena) {
         delete datosAEnviar.contrasena;
@@ -137,7 +129,7 @@ function UserFormBody({
           placeholder="Ej: juanperez"
         />
         {errores.nombreUsuario && (
-          <span className="error-text">{errores.nombreUsuario}</span>
+          <span className="campo-error">{errores.nombreUsuario}</span>
         )}
       </div>
 
@@ -154,7 +146,7 @@ function UserFormBody({
           placeholder="Ej: ElDestructor99"
         />
         {errores.nickname && (
-          <span className="error-text">{errores.nickname}</span>
+          <span className="campo-error">{errores.nickname}</span>
         )}
       </div>
 
@@ -177,7 +169,7 @@ function UserFormBody({
           placeholder={isEditing ? "••••••••" : "Ingrese una contraseña"}
         />
         {errores.contrasena && (
-          <span className="error-text">{errores.contrasena}</span>
+          <span className="campo-error">{errores.contrasena}</span>
         )}
       </div>
 
@@ -191,7 +183,7 @@ function UserFormBody({
           disabled={guardando}
           placeholder="https://ejemplo.com/avatar.jpg"
         />
-        {errores.imagen && <span className="error-text">{errores.imagen}</span>}
+        {errores.imagen && <span className="campo-error">{errores.imagen}</span>}
       </div>
 
       <div className="form-actions">
@@ -211,6 +203,4 @@ function UserFormBody({
   );
 }
 
-export const UsuarioFormulario = UserForm;
-export default UserForm;
 

@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
-import NotFoundPage from '../NotFoundPage';
+import { NotFoundPage } from '../NotFoundPage';
 
 const mocks = vi.hoisted(() => ({ usuarioLogueado: null as null | { idUsuario: number; nickname: string } }));
 vi.mock('../../context/UserContext', () => ({ useUser: () => ({ usuarioLogueado: mocks.usuarioLogueado }) }));

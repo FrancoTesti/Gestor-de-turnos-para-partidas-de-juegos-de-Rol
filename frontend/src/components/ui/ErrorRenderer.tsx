@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import Alert from './Alert';
+import { Alert } from './Alert';
 
 export type ErrorCategory = 'validation' | 'not_found' | 'conflict' | 'auth' | 'network' | 'server';
 

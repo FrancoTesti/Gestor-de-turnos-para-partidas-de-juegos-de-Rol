@@ -1,10 +1,10 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
-import { PersonajeDetalle } from '../CharacterDetail';
+import { CharacterDetail } from '../CharacterDetail';
 import type { Personaje, Clase } from '../../../interfaces';
 
-describe('PersonajeDetalle', () => {
+describe('CharacterDetail', () => {
   const personajeMock: Personaje = {
     idPersonaje: 1,
     nombreFicticio: 'Thorin Escudo de Roble',
@@ -27,7 +27,7 @@ describe('PersonajeDetalle', () => {
   it('muestra los datos completos del personaje y botón "Ver inventarios"', () => {
     render(
       <MemoryRouter>
-        <PersonajeDetalle personaje={personajeMock} clases={clasesMock} />
+        <CharacterDetail personaje={personajeMock} clases={clasesMock} />
       </MemoryRouter>
     );
 
@@ -51,7 +51,7 @@ describe('PersonajeDetalle', () => {
     const onEditarMock = vi.fn();
     render(
       <MemoryRouter>
-        <PersonajeDetalle personaje={personajeMock} onEditar={onEditarMock} />
+        <CharacterDetail personaje={personajeMock} onEditar={onEditarMock} />
       </MemoryRouter>
     );
 
@@ -62,7 +62,7 @@ describe('PersonajeDetalle', () => {
   });
 
   it('funciona correctamente fuera de un Router renderizando enlace estándar', () => {
-    render(<PersonajeDetalle personaje={personajeMock} />);
+    render(<CharacterDetail personaje={personajeMock} />);
 
     const linkInventarios = screen.getByRole('link', { name: /ver inventarios/i });
     expect(linkInventarios).toBeInTheDocument();

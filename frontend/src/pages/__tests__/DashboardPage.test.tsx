@@ -1,7 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import DashboardPage from '../DashboardPage';
+import { DashboardPage } from '../DashboardPage';
 
 // Generar 25 usuarios para probar la paginación de 20 por página
 const mockUsuarios = Array.from({ length: 25 }, (_, i) => ({

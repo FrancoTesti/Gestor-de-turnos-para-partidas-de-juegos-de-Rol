@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { z } from 'zod';
 import type { Tienda } from '../../interfaces';
 import type { CreateItemData, ItemPublic, ObjetoPublico } from '../../services/item.service';
 import './items.css';
@@ -9,7 +10,6 @@ export interface ItemFormProps {
   onGuardar: (datos: CreateItemData) => Promise<void> | void;
   onCancelar: () => void;
 }
-export type ObjetoFormularioProps = ItemFormProps;
 
 interface ItemFormData {
   nombre: string;
@@ -22,6 +22,20 @@ interface ItemFormData {
 }
 
 type Errors = Partial<Record<keyof ItemFormData, string>>;
+
+const valorInvalido = 'Ingresá un valor entero mayor o igual a cero.';
+const nivelInvalido = 'Ingresá un nivel entero mayor o igual a uno.';
+const posicionInvalida = 'Ingresá una posición entera mayor o igual a cero.';
+
+// Los inputs entregan texto: el esquema valida y convierte los numéricos.
+const objetoSchema = z.object({
+  nombre: z.string().trim().min(1, 'El nombre es obligatorio.').max(100, 'No puede superar 100 caracteres.'),
+  descripcion: z.string().trim().min(1, 'La descripción es obligatoria.'),
+  tipoObjeto: z.string().trim().min(1, 'El tipo es obligatorio.').max(50, 'No puede superar 50 caracteres.'),
+  valor: z.coerce.number({ error: valorInvalido }).int(valorInvalido).min(0, valorInvalido),
+  nivelObjeto: z.coerce.number({ error: nivelInvalido }).int(nivelInvalido).min(1, nivelInvalido),
+  posicion: z.coerce.number({ error: posicionInvalida }).int(posicionInvalida).min(0, posicionInvalida),
+});
 
 const emptyForm: ItemFormData = {
   nombre: '',
@@ -57,40 +71,25 @@ function ItemFormBody({
     setErrores((actuales) => ({ ...actuales, [campo]: undefined }));
   }
 
-  function validate(): boolean {
-    const nuevos: Errors = {};
-    const valor = Number(form.valor);
-    const nivel = Number(form.nivelObjeto);
-    const posicion = Number(form.posicion);
-
-    if (!form.nombre.trim()) nuevos.nombre = 'El nombre es obligatorio.';
-    else if (form.nombre.trim().length > 100) nuevos.nombre = 'No puede superar 100 caracteres.';
-    if (!form.descripcion.trim()) nuevos.descripcion = 'La descripción es obligatoria.';
-    if (!form.tipoObjeto.trim()) nuevos.tipoObjeto = 'El tipo es obligatorio.';
-    else if (form.tipoObjeto.trim().length > 50) nuevos.tipoObjeto = 'No puede superar 50 caracteres.';
-    if (!Number.isSafeInteger(valor) || valor < 0) nuevos.valor = 'Ingresá un valor entero mayor o igual a cero.';
-    if (!Number.isSafeInteger(nivel) || nivel < 1) nuevos.nivelObjeto = 'Ingresá un nivel entero mayor o igual a uno.';
-    if (!Number.isInteger(posicion) || posicion < 0) nuevos.posicion = 'Ingresá una posición entera mayor o igual a cero.';
-
-    setErrores(nuevos);
-    return Object.keys(nuevos).length === 0;
-  }
-
   async function handleSubmit(evento: React.FormEvent): Promise<void> {
     evento.preventDefault();
-    if (!validate()) return;
+    const validacion = objetoSchema.safeParse(form);
+    if (!validacion.success) {
+      const errs: Errors = {};
+      for (const issue of validacion.error.issues) {
+        const campo = issue.path[0] as keyof ItemFormData;
+        if (campo && !errs[campo]) errs[campo] = issue.message;
+      }
+      setErrores(errs);
+      return;
+    }
 
     setGuardando(true);
     try {
       await onGuardar({
-        nombre: form.nombre.trim(),
-        descripcion: form.descripcion.trim(),
-        tipoObjeto: form.tipoObjeto.trim(),
-        valor: Number(form.valor),
-        nivelObjeto: Number(form.nivelObjeto),
+        ...validacion.data,
         esUnico,
         idTienda: form.idTienda ? Number(form.idTienda) : null,
-        posicion: Number(form.posicion),
       });
     } finally {
       setGuardando(false);
@@ -181,10 +180,8 @@ export function FormField({ label, error, children }: { label: string; error?: s
     <label className="form-group">
       <span>{label}</span>
       {children}
-      {error && <span className="error-text">{error}</span>}
+      {error && <span className="campo-error">{error}</span>}
     </label>
   );
 }
 
-export const ObjetoFormulario = ItemForm;
-export default ItemForm;

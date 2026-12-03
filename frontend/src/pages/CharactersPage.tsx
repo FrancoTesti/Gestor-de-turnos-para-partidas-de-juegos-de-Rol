@@ -1,5 +1,5 @@
 /**
- * PersonajesPage — Módulo Alejandro Ciesco
+ * CharactersPage — Módulo Alejandro Ciesco
  * Gestión completa de Personajes con CRUD integrado a la API real.
  *
  * Reglas de acceso:
@@ -21,10 +21,11 @@ import { useEffect, useState } from 'react';
 import type { Clase, Personaje } from '../interfaces';
 import { useUser } from '../context/UserContext';
 import { api } from '../services/api';
-import CharacterDetail from '../components/personajes/CharacterDetail';
-import CharacterList from '../components/personajes/CharacterList';
-import Loading from '../components/ui/Loading';
+import { CharacterDetail } from '../components/personajes/CharacterDetail';
+import { CharacterList } from '../components/personajes/CharacterList';
+import { Loading } from '../components/ui/Loading';
 import { CloseIcon, NoticeModal } from '../components/ui';
+import { enfocarAlMontar } from '../hooks/enfocarAlMontar';
 import {
   updateCharacter,
   createCharacter,
@@ -108,17 +109,11 @@ export function CharactersPage() {
     return () => { activo = false; };
   }, [revision]);
 
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape' && mostrarFormulario) {
-        setMostrarFormulario(false);
-        setEnEdicion(null);
-        setErrorForm(null);
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mostrarFormulario]);
+  function cerrarFormulario() {
+    setMostrarFormulario(false);
+    setEnEdicion(null);
+    setErrorForm(null);
+  }
 
   function abrirFormularioCrear() {
     setEnEdicion(null);
@@ -260,7 +255,11 @@ export function CharactersPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-titulo-personaje"
+          tabIndex={-1}
+          ref={enfocarAlMontar}
+          onKeyDown={(e) => { if (e.key === 'Escape') cerrarFormulario(); }}
           style={{
+            outline: 'none',
             position: 'fixed',
             top: 0,
             left: 0,
@@ -276,11 +275,7 @@ export function CharactersPage() {
             boxSizing: 'border-box',
           }}
           onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setMostrarFormulario(false);
-              setEnEdicion(null);
-              setErrorForm(null);
-            }
+            if (e.target === e.currentTarget) cerrarFormulario();
           }}
         >
           <div
@@ -303,7 +298,7 @@ export function CharactersPage() {
               </h2>
               <button
                 type="button"
-                onClick={() => { setMostrarFormulario(false); setEnEdicion(null); setErrorForm(null); }}
+                onClick={cerrarFormulario}
                 style={{
                   background: 'transparent',
                   border: 'none',
@@ -585,6 +580,4 @@ export function CharactersPage() {
   );
 }
 
-export const PersonajesPage = CharactersPage;
-export default CharactersPage;
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Personaje, Inventario } from '../../interfaces';
 import type { BuyItemData, PublicItem } from '../../services/item.service';
-import { AvisoModal, CoinIcon } from '../ui';
+import { NoticeModal, CoinIcon } from '../ui';
 import './items.css';
 
 export interface PurchaseItemFormProps {
@@ -11,9 +11,8 @@ export interface PurchaseItemFormProps {
   onComprar: (data: BuyItemData) => Promise<void> | void;
   onCancelar: () => void;
 }
-export type CompraObjetoFormularioProps = PurchaseItemFormProps;
 
-export default function PurchaseItemForm({
+export function PurchaseItemForm({
   objeto,
   personajes,
   inventarios,
@@ -119,9 +118,8 @@ export default function PurchaseItemForm({
         </button>
         <button type="button" onClick={onCancelar} disabled={comprando}>Cancelar</button>
       </div>
-      <AvisoModal mensaje={errorAvisoModal} onClose={() => setErrorAvisoModal(null)} />
+      <NoticeModal mensaje={errorAvisoModal} onClose={() => setErrorAvisoModal(null)} />
     </form>
   );
 }
 
-export const CompraObjetoFormulario = PurchaseItemForm;

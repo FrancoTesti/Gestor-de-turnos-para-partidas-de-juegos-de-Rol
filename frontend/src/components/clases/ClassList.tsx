@@ -1,7 +1,7 @@
 import { useState, type MouseEvent } from 'react';
 import type { Clase } from '../../interfaces';
-import Loading from '../ui/Loading';
-import Modal from '../ui/Modal';
+import { Loading } from '../ui/Loading';
+import { Modal } from '../ui/Modal';
 import { ShieldIcon } from '../ui';
 import './classes.css';
 
@@ -14,9 +14,8 @@ export interface ClassListProps {
   onNuevo?: () => void;
   cargando?: boolean;
 }
-export type ClaseListaProps = ClassListProps;
 
-export default function ClassList({
+export function ClassList({
   clases,
   claseSeleccionadaId,
   onSeleccionar,
@@ -140,4 +139,3 @@ export default function ClassList({
   );
 }
 
-export const ClaseLista = ClassList;

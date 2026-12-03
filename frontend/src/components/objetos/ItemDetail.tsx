@@ -1,6 +1,6 @@
 import type { ItemPublic, ObjetoPublico } from '../../services/item.service';
 import type { BaseDetailProps } from '../../interfaces';
-import Loading from '../ui/Loading';
+import { Loading } from '../ui/Loading';
 import { CoinIcon, StarIcon } from '../ui';
 import './items.css';
 
@@ -11,7 +11,6 @@ export interface ItemDetailProps extends BaseDetailProps<never> {
   deshabilitarCompra?: boolean;
   motivoDeshabilitado?: string;
 }
-export type ObjetoDetalleProps = ItemDetailProps;
 
 export function ItemDetail({
   objeto,
@@ -90,4 +89,3 @@ export function ItemDetail({
   );
 }
 
-export const ObjetoDetalle = ItemDetail;

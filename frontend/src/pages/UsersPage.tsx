@@ -1,18 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useUser } from '../context/UserContext';
-import UserList from '../components/usuarios/UserList';
-import UserDetail from '../components/usuarios/UserDetail';
-import UserForm, { type UserFormData } from '../components/usuarios/UserForm';
-import { NoticeModal } from '../components/ui';
+import { UserList } from '../components/usuarios/UserList';
+import { UserDetail } from '../components/usuarios/UserDetail';
+import { UserForm, type UserFormData } from '../components/usuarios/UserForm';
+import { Modal, NoticeModal } from '../components/ui';
 import type { Usuario } from '../interfaces';
 import { api } from '../services/api';
 import { useCarga } from '../hooks/useCarga';
+import { enfocarAlMontar } from '../hooks/enfocarAlMontar';
 import './UsersPage.css';
 
 // El listado se pide al entrar a esta pantalla, no se mantiene en memoria global.
 const cargarUsuarios = () => api<Usuario[]>('/usuarios');
 
-export default function UsersPage() {
+export function UsersPage() {
   const { usuarioLogueado, esAnfitrion, refrescarSesion, logout } = useUser();
   const { datos, cargando, error: errorCarga, recargar } = useCarga(cargarUsuarios);
   const usuarios = datos ?? [];
@@ -20,16 +21,7 @@ export default function UsersPage() {
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && selected && !editing) {
-        setSelected(undefined);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selected, editing]);
+  const [idAEliminar, setIdAEliminar] = useState<number | null>(null);
 
   const own = selected?.idUsuario === usuarioLogueado?.idUsuario;
   const save = async (data: UserFormData) => {
@@ -53,7 +45,6 @@ export default function UsersPage() {
     }
   };
   const remove = async (id: number) => {
-    if (!window.confirm('¿Eliminar tu cuenta? Si tiene personajes o partidas, primero deberás resolver esas relaciones.')) return;
     setBusy(true); setError('');
     try { await api(`/usuarios/${id}`, 'DELETE'); await logout(); }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo eliminar'); }
@@ -67,6 +58,18 @@ export default function UsersPage() {
       titulo="Aviso de Usuarios"
       mensaje={error}
       onClose={() => setError('')}
+    />
+    <Modal
+      isOpen={idAEliminar !== null}
+      title="Eliminar cuenta"
+      message="¿Eliminar tu cuenta? Si tiene personajes o partidas, primero deberás resolver esas relaciones."
+      confirmText="Eliminar cuenta"
+      onConfirm={() => {
+        const id = idAEliminar;
+        setIdAEliminar(null);
+        if (id !== null) void remove(id);
+      }}
+      onCancel={() => setIdAEliminar(null)}
     />
     {errorCarga && (
       <p role="alert">
@@ -90,6 +93,12 @@ export default function UsersPage() {
             onClick={() => setSelected(undefined)}
             role="dialog"
             aria-modal="true"
+            tabIndex={-1}
+            ref={enfocarAlMontar}
+            onKeyDown={(e) => {
+              // Con la confirmación abierta, Escape la cierra a ella (lo maneja Modal).
+              if (e.key === 'Escape' && idAEliminar === null) setSelected(undefined);
+            }}
           >
             <div
               className="usuario-modal-content"
@@ -99,7 +108,7 @@ export default function UsersPage() {
                 usuario={selected}
                 onCerrar={() => setSelected(undefined)}
                 onEditar={own ? () => setEditing(true) : undefined}
-                onEliminar={own ? remove : undefined}
+                onEliminar={own ? setIdAEliminar : undefined}
               />
             </div>
           </div>

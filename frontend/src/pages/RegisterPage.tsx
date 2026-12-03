@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { Alert } from '../components/ui';
 import { EyeClosedIcon, EyeOpenIcon } from '../components/ui/Icons';
-import ThemeToggle from '../components/ui/ThemeToggle';
+import { ThemeToggle } from '../components/ui/ThemeToggle';
 import './AuthPages.css';
 
 // Las reglas repiten las del backend (schemas/usuario.schema.ts) para avisar antes
@@ -24,7 +24,7 @@ function validar(nombreUsuario: string, nickname: string, contrasena: string, re
   return '';
 }
 
-export default function RegisterPage() {
+export function RegisterPage() {
   const [nombreUsuario, setNombreUsuario] = useState('');
   const [nickname, setNickname] = useState('');
   const [contrasena, setContrasena] = useState('');

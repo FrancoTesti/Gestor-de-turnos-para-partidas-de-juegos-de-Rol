@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { api } from '../services/api';
 import { useUser } from '../context/UserContext';
 import { useToast } from '../context/ToastContext';
-import Loading from '../components/ui/Loading';
-import { AvisoModal, TrendingUpIcon, CoinIcon, ShieldIcon, CloseIcon, SwordsIcon, PackageIcon } from '../components/ui';
+import { Loading } from '../components/ui/Loading';
+import { Modal, NoticeModal, TrendingUpIcon, CoinIcon, ShieldIcon, CloseIcon, SwordsIcon, PackageIcon } from '../components/ui';
+import { enfocarAlMontar } from '../hooks/enfocarAlMontar';
 import './ModulePage.css';
 import './UsersPage.css';
 
@@ -20,7 +21,16 @@ const configs: Record<Resource, Config> = {
 const idKeys: Record<string, string> = { clases: 'idClase', partidas: 'idPartida', personajes: 'idPersonaje', tiendas: 'idTienda' };
 const label = (r: Row) => String(r.nombre ?? r.nombreClase ?? r.nombreFicticio ?? r.nickname ?? '');
 
-export default function ModulePage({ resource }: { resource: Resource }) {
+// Precio de reventa aleatorio entre 70% y 80% del valor (reglas de cátedra: 70%-100%).
+// Vive fuera de los componentes: solo se llama desde un evento, nunca durante el render.
+function generarPrecioReventa(valorBase: number): number {
+  const factor = 0.7 + Math.random() * 0.1;
+  const minVenta = Math.ceil(valorBase * 0.7);
+  const maxVenta = Math.floor(valorBase * 1.0);
+  return Math.max(minVenta, Math.min(maxVenta, Math.round(valorBase * factor)));
+}
+
+export function ModulePage({ resource }: { resource: Resource }) {
   const config = configs[resource];
   const { usuarioLogueado, rolDe } = useUser();
   const userId = usuarioLogueado!.idUsuario;
@@ -53,19 +63,12 @@ export default function ModulePage({ resource }: { resource: Resource }) {
       }
     };
     syncFromUrl();
+    // Listener global necesario: popstate (atrás/adelante del navegador) solo se emite en window.
     window.addEventListener('popstate', syncFromUrl);
     return () => window.removeEventListener('popstate', syncFromUrl);
   }, [resource]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && selected && !editing && resource === 'partidas') {
-        setSelected(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selected, editing, resource]);
+  const [aEliminar, setAEliminar] = useState<Row | null>(null);
   const [activeOnly, setActiveOnly] = useState(false);
   const [sortField, setSortField] = useState<string>('idPartida');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -454,10 +457,7 @@ export default function ModulePage({ resource }: { resource: Resource }) {
                           className="btn-danger"
                           style={{ fontSize: '0.85rem', padding: '0.4rem 0.75rem' }}
                           disabled={busy}
-                          onClick={() => {
-                            const deleteMsg = resource === 'partidas' ? 'Partida eliminada correctamente' : 'Inventario eliminado correctamente';
-                            if (window.confirm('¿Eliminar este registro?')) void perform(() => api(url(r), 'DELETE'), deleteMsg);
-                          }}
+                          onClick={() => setAEliminar(r)}
                           aria-label={`Eliminar ${label(r) || 'registro'}`}
                         >
                           Eliminar
@@ -478,7 +478,11 @@ export default function ModulePage({ resource }: { resource: Resource }) {
           onClick={() => setSelected(null)}
           role="dialog"
           aria-modal="true"
+          tabIndex={-1}
+          ref={enfocarAlMontar}
+          onKeyDown={(e) => { if (e.key === 'Escape') setSelected(null); }}
           style={{
+            outline: 'none',
             position: 'fixed',
             inset: 0,
             backgroundColor: 'rgba(0, 0, 0, 0.75)',
@@ -616,7 +620,21 @@ export default function ModulePage({ resource }: { resource: Resource }) {
     </>}
     </>
   )}
-  <AvisoModal mensaje={errorAvisoModal} onClose={() => setErrorAvisoModal(null)} />
+  <Modal
+    isOpen={aEliminar !== null}
+    title="Eliminar registro"
+    message="¿Eliminar este registro?"
+    confirmText="Eliminar"
+    onConfirm={() => {
+      const r = aEliminar;
+      setAEliminar(null);
+      if (!r) return;
+      const deleteMsg = resource === 'partidas' ? 'Partida eliminada correctamente' : 'Inventario eliminado correctamente';
+      void perform(() => api(url(r), 'DELETE'), deleteMsg);
+    }}
+    onCancel={() => setAEliminar(null)}
+  />
+  <NoticeModal mensaje={errorAvisoModal} onClose={() => setErrorAvisoModal(null)} />
   </section>;
 }
 
@@ -650,29 +668,13 @@ function Workflow({ resource, row, refs, busy, perform, onNotifyError }: { resou
     return () => { active = false; };
   }, [resource, row.idPersonaje, row]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && objetoVenta) {
-        setObjetoVenta(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [objetoVenta]);
-
   const abrirVentaObjeto = (item: Row) => {
     const id = String(item.idObjeto);
     let finalPrice = preciosReventa[id];
 
     // Si aún no se generó para este objeto, se calcula una única vez
     if (typeof finalPrice !== 'number') {
-      const valorBase = Number(item.valor) || 0;
-      // Generar una única vez entre 70% y 80% (conforme a las reglas de cátedra 70%-100%)
-      const factor = 0.7 + Math.random() * 0.1;
-      const minVenta = Math.ceil(valorBase * 0.7);
-      const maxVenta = Math.floor(valorBase * 1.0);
-      const calculado = Math.round(valorBase * factor);
-      finalPrice = Math.max(minVenta, Math.min(maxVenta, calculado));
+      finalPrice = generarPrecioReventa(Number(item.valor) || 0);
 
       setPreciosReventa(prev => {
         const updated = { ...prev, [id]: finalPrice };
@@ -845,6 +847,9 @@ function Workflow({ resource, row, refs, busy, perform, onNotifyError }: { resou
             onClick={() => setObjetoVenta(null)}
             role="dialog"
             aria-modal="true"
+            tabIndex={-1}
+            ref={enfocarAlMontar}
+            onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setObjetoVenta(null); } }}
           >
             <div
               className="usuario-modal-content"

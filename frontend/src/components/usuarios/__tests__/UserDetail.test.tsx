@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { UsuarioDetalle } from "../UserDetail";
+import { UserDetail } from "../UserDetail";
 
 const usuarioMock = {
   idUsuario: 1,
@@ -8,11 +8,11 @@ const usuarioMock = {
   nickname: "tester",
 };
 
-describe("UsuarioDetalle", () => {
+describe("UserDetail", () => {
   it("mantiene el orden de hooks al cambiar de detalle a estado de carga", () => {
-    const { rerender } = render(<UsuarioDetalle usuario={usuarioMock} />);
+    const { rerender } = render(<UserDetail usuario={usuarioMock} />);
 
-    rerender(<UsuarioDetalle usuario={usuarioMock} cargando />);
+    rerender(<UserDetail usuario={usuarioMock} cargando />);
 
     expect(
       screen.getByText("Cargando información del usuario..."),

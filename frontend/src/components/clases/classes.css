@@ -149,13 +149,6 @@
   border-color: var(--success-border);
 }
 
-.campo-error {
-  color: var(--error-text, #ef4444);
-  font-size: 0.825rem;
-  margin-top: 0.25rem;
-  font-weight: 500;
-}
-
 .clase-detalle-card {
   padding: 1.5rem;
   box-shadow: var(--shadow);

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
-import Alert from '../Alert';
+import { Alert } from '../Alert';
 
 describe('Alert Component', () => {
   beforeEach(() => {

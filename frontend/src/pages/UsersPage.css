@@ -171,6 +171,7 @@
 
 /* Pop-up modal para detalle de usuario */
 .usuario-modal-overlay {
+  outline: none;
   position: fixed;
   inset: 0;
   background-color: rgba(0, 0, 0, 0.75);

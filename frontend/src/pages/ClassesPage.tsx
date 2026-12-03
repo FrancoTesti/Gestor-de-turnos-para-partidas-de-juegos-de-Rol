@@ -1,5 +1,5 @@
 /**
- * ClasesPage — Módulo Alejandro Ciesco
+ * ClassesPage — Módulo Alejandro Ciesco
  * Gestión completa de Clases de Personaje con CRUD integrado a la API real.
  *
  * Reglas de acceso:
@@ -10,13 +10,14 @@
  * backend). El mensaje se muestra al usuario sin recargar la página.
  */
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams, useInRouterContext } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import type { Clase } from '../interfaces';
 import { useUser } from '../context/UserContext';
 import { useToast } from '../context/ToastContext';
-import ClassDetail from '../components/clases/ClassDetail';
-import ClassForm from '../components/clases/ClassForm';
-import ClassList from '../components/clases/ClassList';
+import { ClassDetail } from '../components/clases/ClassDetail';
+import { ClassForm } from '../components/clases/ClassForm';
+import { ClassList } from '../components/clases/ClassList';
+import { Loading } from '../components/ui/Loading';
 import {
   updateClass,
   createClass,
@@ -27,45 +28,23 @@ import {
 } from '../services/class.service';
 import './UsersPage.css';
 
-type ViewMode = 'listado' | 'formulario';
-
 function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Error inesperado';
 }
 
-import type { NavigateFunction } from 'react-router-dom';
-
 export interface ClassesPageProps {
+  /** Lo fija la ruta: sin modo = listado (/classes), 'nueva' = /classes/new, 'editar' = /classes/:id/edit. */
   modo?: 'nueva' | 'editar';
 }
 
-interface ClassesPageContentProps extends ClassesPageProps {
-  navigate?: NavigateFunction;
-  params?: { id?: string };
-}
-
-function ClassesPageWithNav(props: ClassesPageProps) {
+export function ClassesPage({ modo }: ClassesPageProps) {
   const navigate = useNavigate();
-  const params = useParams<{ id?: string }>();
-  return <ClassesPageContent {...props} navigate={navigate} params={params} />;
-}
-
-export function ClassesPage(props: ClassesPageProps) {
-  const inRouter = useInRouterContext();
-  if (inRouter) {
-    return <ClassesPageWithNav {...props} />;
-  }
-  return <ClassesPageContent {...props} />;
-}
-
-function ClassesPageContent({ modo, navigate, params }: ClassesPageContentProps) {
+  const { id } = useParams<{ id?: string }>();
   const { usuarioLogueado, rolDe } = useUser();
   const esAnfitrion = usuarioLogueado ? rolDe(usuarioLogueado.idUsuario) === 'anfitrion' : false;
 
   const [clases, setClases] = useState<Clase[]>([]);
   const [seleccionada, setSeleccionada] = useState<Clase | null>(null);
-  const [enEdicion, setEnEdicion] = useState<Clase | null>(null);
-  const [vista, setVista] = useState<ViewMode>(modo ? 'formulario' : 'listado');
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,22 +71,9 @@ function ClassesPageContent({ modo, navigate, params }: ClassesPageContentProps)
     };
   }, [revision]);
 
-  // Si se ingresa por ruta /classes/new o /classes/:id/edit, ajustar vista y elemento en edición
-  useEffect(() => {
-    if (modo === 'nueva') {
-      setVista('formulario');
-      setEnEdicion(null);
-    } else if (modo === 'editar' && params?.id && clases.length > 0) {
-      const encontrada = clases.find((c) => c.idClase === Number(params.id));
-      if (encontrada) {
-        setEnEdicion(encontrada);
-        setVista('formulario');
-      }
-    } else if (!modo) {
-      setVista('listado');
-      setEnEdicion(null);
-    }
-  }, [modo, params?.id, clases]);
+  // La vista y la clase en edición se derivan de la ruta, no se guardan en estado.
+  const enFormulario = modo !== undefined;
+  const enEdicion = modo === 'editar' ? clases.find((c) => c.idClase === Number(id)) ?? null : null;
 
   function reload() {
     setCargando(true);
@@ -135,11 +101,7 @@ function ClassesPageContent({ modo, navigate, params }: ClassesPageContentProps)
         setMensaje('Clase creada correctamente.');
         showToast('Clase creada correctamente', 'success');
       }
-      setVista('listado');
-      setEnEdicion(null);
-      if (navigate) {
-        navigate('/classes');
-      }
+      navigate('/classes');
     } catch (e) {
       const msg = getErrorMessage(e);
       setError(msg);
@@ -183,19 +145,8 @@ function ClassesPageContent({ modo, navigate, params }: ClassesPageContentProps)
           </p>
           <h1 style={{ margin: '0.25rem 0 0' }}>Clases de Personaje</h1>
         </div>
-        {vista === 'listado' && esAnfitrion && (
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => {
-              if (navigate) {
-                navigate('/classes/new');
-              } else {
-                setEnEdicion(null);
-                setVista('formulario');
-              }
-            }}
-          >
+        {!enFormulario && esAnfitrion && (
+          <button type="button" className="btn-primary" onClick={() => navigate('/classes/new')}>
             + Nueva Clase
           </button>
         )}
@@ -209,7 +160,7 @@ function ClassesPageContent({ modo, navigate, params }: ClassesPageContentProps)
       {error && (
         <div role="alert" style={{ color: 'var(--error-text)', background: 'var(--error-bg)', border: '1px solid var(--error-border)', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
           <span>{error}</span>
-          {vista === 'listado' && (
+          {!enFormulario && (
             <button type="button" onClick={reload} className="btn-secondary" style={{ marginLeft: '1rem' }}>
               Reintentar
             </button>
@@ -217,18 +168,25 @@ function ClassesPageContent({ modo, navigate, params }: ClassesPageContentProps)
         </div>
       )}
 
-      {vista === 'formulario' ? (
+      {modo === 'editar' && !enEdicion ? (
+        // Entrada directa a /classes/:id/edit: se espera la carga antes de mostrar el formulario.
+        cargando ? (
+          <Loading message="Cargando clase..." />
+        ) : (
+          <div>
+            {!error && <p role="alert">No se encontró la clase a editar.</p>}
+            <button type="button" className="btn-secondary" onClick={() => navigate('/classes')}>
+              Volver al listado
+            </button>
+          </div>
+        )
+      ) : enFormulario ? (
         <div style={{ maxWidth: '640px' }}>
           <ClassForm
+            key={enEdicion?.idClase ?? 'nueva'}
             claseInicial={enEdicion}
             onGuardar={handleSave}
-            onCancelar={() => {
-              setEnEdicion(null);
-              setVista('listado');
-              if (navigate) {
-                navigate('/classes');
-              }
-            }}
+            onCancelar={() => navigate('/classes')}
           />
           {guardando && <p role="status" style={{ marginTop: '0.75rem', color: 'var(--text-muted)' }}>Guardando…</p>}
         </div>
@@ -264,14 +222,7 @@ function ClassesPageContent({ modo, navigate, params }: ClassesPageContentProps)
             claseSeleccionadaId={claseSeleccionada?.idClase}
             cargando={cargando}
             onSeleccionar={(c) => setSeleccionada(c)}
-            onEditar={esAnfitrion ? (c) => {
-              if (navigate) {
-                navigate(`/classes/${c.idClase}/edit`);
-              } else {
-                setEnEdicion(c);
-                setVista('formulario');
-              }
-            } : undefined}
+            onEditar={esAnfitrion ? (c) => navigate(`/classes/${c.idClase}/edit`) : undefined}
             onEliminar={esAnfitrion ? (id) => void handleDelete(id) : undefined}
           />
 
@@ -292,12 +243,7 @@ function ClassesPageContent({ modo, navigate, params }: ClassesPageContentProps)
                   onCerrar={() => setSeleccionada(null)}
                   onEditar={esAnfitrion ? (c) => {
                     setSeleccionada(null);
-                    if (navigate) {
-                      navigate(`/classes/${c.idClase}/edit`);
-                    } else {
-                      setEnEdicion(c);
-                      setVista('formulario');
-                    }
+                    navigate(`/classes/${c.idClase}/edit`);
                   } : undefined}
                 />
                 <button
@@ -317,6 +263,4 @@ function ClassesPageContent({ modo, navigate, params }: ClassesPageContentProps)
   );
 }
 
-export const ClasesPage = ClassesPage;
-export default ClassesPage;
 
