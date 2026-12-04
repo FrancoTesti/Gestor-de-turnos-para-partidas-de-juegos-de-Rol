@@ -33,6 +33,7 @@ Si algo no está acá, no está documentado: conviene agregarlo antes de la entr
 | [seguimiento.md](seguimiento.md) | Estado por módulo y registro de defectos con el PR que los resuelve |
 | [actualizacionesProfes.md](actualizacionesProfes.md) | Comentarios de los profesores sobre el PR #88, estado de cada uno, correcciones y lecciones |
 | [migracionRender.md](migracionRender.md) | Pasos para desplegar el PR #89: `JWT_SECRET` en Render, merge y migración de recompensas en Supabase |
+| [preguntas.html](preguntas.html) | Banco de 304 preguntas para la defensa, con filtros por integrante, tema y dificultad, mezcla y modo práctica |
 | [minutas.md](minutas.md) | Minutas de reunión: fecha, participantes, decisiones y asignaciones |
 | [metodologia.md](metodologia.md) | Metodología de trabajo (Scrum adaptado) y herramienta de trackeo (GitHub Projects) |
 | [trackeo.md](trackeo.md) | Funcionalidades y correcciones por módulo, con responsable y PR |

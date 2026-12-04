@@ -217,6 +217,7 @@
 <nav class="toc" id="indice" aria-label="Índice">
   <a href="#defensa"><small>Para todos · empezar acá</small><strong>Cómo es la defensa y qué preguntan</strong></a>
   <a href="#preguntas"><small>Para todos</small><strong>Preguntas posibles y cómo responderlas</strong></a>
+  <a href="preguntas.html"><small>Para practicar</small><strong>Banco de 304 preguntas (filtros y modo práctica)</strong></a>
   <a href="#apis"><small>Para todos</small><strong>APIs externas: Mercado Pago y DolarAPI</strong></a>
   <a href="#general"><small>Para todos</small><strong>Mapa general, stack y capas</strong></a>
   <a href="#emanuel" class="c-emanuel" style="--c:var(--emanuel)"><small>Emanuel Salomón</small><strong>Registro, login y sesión · Arquitectura: auth, cookies y hasheo</strong></a>
@@ -324,7 +325,7 @@ Mercado Pago ─► POST /api/donaciones/webhook ─► DonationService.processW
 <!-- ============================================================ PREGUNTAS -->
 <section class="card" id="preguntas">
   <h2>Preguntas posibles y cómo responderlas</h2>
-  <p class="meta">Respuestas cortas para arrancar; el detalle está en la sección enlazada.</p>
+  <p class="meta">Respuestas cortas para arrancar; el detalle está en la sección enlazada. Para practicar con más, está el <a href="preguntas.html">banco de 304 preguntas</a> con filtros por integrante, tema y dificultad.</p>
 
   <p class="pregunta">¿Cuál es el flujo principal de punta a punta?</p>
   <p>Jugar una partida: el anfitrión crea la partida, el jugador crea su personaje, se inicia una sesión, se completa una misión y se reparte la recompensa, se finaliza y se califica al anfitrión. Cada paso: React → <code>api.ts</code> → Express → <code>requireAuth</code> → router → controlador → servicio → MikroORM → PostgreSQL. Ver <a href="#defensa">Cómo es la defensa</a> y <a href="#general">Mapa general</a>.</p>
