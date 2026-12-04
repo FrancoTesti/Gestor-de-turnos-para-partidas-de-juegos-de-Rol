@@ -12,6 +12,8 @@ Integrantes: Franco Testi, Octavio Gudiño, Renzo Scollo, Alejandro Ciesco y Ema
       • Vencimiento: 11/30
       • Código de seguridad: 123
       • DNI: 12345678
+>     • Correo: test_user_999888@testuser.com
+> 
 
 **Toda la documentación está indexada en [docs/README.md](docs/README.md).**
 
