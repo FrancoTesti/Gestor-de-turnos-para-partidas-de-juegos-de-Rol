@@ -6,13 +6,14 @@ import { routeId } from '../security/authorization';
 export class GameController {
   constructor(private service: GameService) {}
 
-  async getSessions(_req: Request, res: Response): Promise<void> {
-    const sesiones = await this.service.getSessions();
+  async getSessions(req: Request, res: Response): Promise<void> {
+    const sesiones = await this.service.getSessions(req.identity!.idUsuario);
     res.json(sesiones);
   }
 
   async getSessionDetail(req: Request, res: Response): Promise<void> {
     const detalle = await this.service.getSessionDetail(
+      req.identity!.idUsuario,
       routeId(req.params.game),
       routeId(req.params.number),
     );
@@ -75,13 +76,14 @@ export class GameController {
     res.json(resultado);
   }
 
-  async getMissions(_req: Request, res: Response): Promise<void> {
-    const misiones = await this.service.getMissions();
+  async getMissions(req: Request, res: Response): Promise<void> {
+    const misiones = await this.service.getMissions(req.identity!.idUsuario);
     res.json(misiones);
   }
 
   async getMissionDetail(req: Request, res: Response): Promise<void> {
     const mision = await this.service.getMissionDetail(
+      req.identity!.idUsuario,
       routeId(req.params.game),
       routeId(req.params.number),
       routeId(req.params.mission),
