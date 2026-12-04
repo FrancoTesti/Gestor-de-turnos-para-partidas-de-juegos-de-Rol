@@ -192,6 +192,12 @@
     section.card { break-inside: auto; }
     figure.src, .say { break-inside: avoid; }
   }
+  /* Atajos: el índice salta a cada sección y el botón flotante vuelve al índice */
+  html { scroll-behavior: smooth; }
+  section.card[id] { scroll-margin-top: 16px; }
+  a.al-indice { position: fixed; right: 18px; bottom: 18px; z-index: 5; padding: 8px 12px; border-radius: 999px;
+    background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .pregunta { margin: 4px 0 2px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -208,7 +214,10 @@
   <div class="note"><b>Actualización 3/12/2026 (después de la revisión de los profesores):</b> esta guía se rehízo contra el código actual. Cambios que afectan lo que se defiende: (1) <b>autenticación con JWT</b> (<code>jsonwebtoken</code>, HS256, 8 h) en cookie <code>httpOnly</code>, con <code>JWT_SECRET</code> obligatorio y un <i>claim</i> <code>pwv</code> que invalida el token al cambiar la contraseña; (2) <b>un solo middleware de errores</b> (<code>handleErrors</code>) y controladores sin <code>try/catch</code>; <code>routeId</code> es el único parser de ids; (3) <b>todas las rutas delegan en un controlador</b>, incluido el nuevo <code>GameController</code>; (4) servicios <b>sin N+1</b>; (5) en el frontend, el <b>contexto guarda solo la sesión</b> y cada vista carga sus listas (<code>useCarga</code>, <code>useDirectorioUsuarios</code>), exports nombrados, <code>Modal</code>/<code>NoticeModal</code> en vez de <code>confirm</code>/<code>alert</code>, zod con errores por campo y vistas de Clases/Objetos derivadas de la ruta; (6) <code>Sesion.misiones</code> como <code>@OneToMany</code> y recompensa derivada; (7) <b>Prettier</b> y <code>no-explicit-any</code> en el lint. El detalle comentario por comentario está en <a href="actualizacionesProfes.md"><code>docs/actualizacionesProfes.md</code></a>.</div>
 </header>
 
-<nav class="toc" aria-label="Índice">
+<nav class="toc" id="indice" aria-label="Índice">
+  <a href="#defensa"><small>Para todos · empezar acá</small><strong>Cómo es la defensa y qué preguntan</strong></a>
+  <a href="#preguntas"><small>Para todos</small><strong>Preguntas posibles y cómo responderlas</strong></a>
+  <a href="#apis"><small>Para todos</small><strong>APIs externas: Mercado Pago y DolarAPI</strong></a>
   <a href="#general"><small>Para todos</small><strong>Mapa general, stack y capas</strong></a>
   <a href="#emanuel" class="c-emanuel" style="--c:var(--emanuel)"><small>Emanuel Salomón</small><strong>Registro, login y sesión · Arquitectura: auth, cookies y hasheo</strong></a>
   <a href="#franco" style="--c:var(--franco)"><small>Franco Testi</small><strong>Crear partida, misiones · Arquitectura: transacciones y bloqueos</strong></a>
@@ -217,6 +226,139 @@
   <a href="#octavio" style="--c:var(--octavio)"><small>Octavio Gudiño</small><strong>Compra y venta · Arquitectura: schemas, validación, DTOs y errores</strong></a>
   <a href="#errores"><small>Para todos</small><strong>Mapa de respuestas HTTP</strong></a>
 </nav>
+
+<!-- ============================================================ DEFENSA -->
+<section class="card" id="defensa">
+  <h2>Cómo es la defensa</h2>
+  <p class="meta">Armado con lo que contó un grupo que ya defendió (4/12/2026). Conviene que los cinco lo lean antes de repasar su parte.</p>
+
+  <h3>Qué preguntan</h3>
+  <ol>
+    <li><p class="pregunta">El flujo principal de punta a punta (front → back → base → front).</p>
+      A ellos les pidieron el flujo de «reservar una cancha»; el equivalente nuestro es <b>jugar una partida</b>:
+      el anfitrión crea la partida → el jugador crea su personaje → se planifica e inicia una sesión → se completa una misión y se reparte la recompensa → se finaliza y se califica al anfitrión.
+      Para cada paso, tener a mano el recorrido técnico: componente React → <code>services/*.ts</code> → <code>api.ts</code> (cookie <code>httpOnly</code>) → Express → <code>requireAuth</code> → router → controlador → servicio (transacción y bloqueos) → MikroORM → PostgreSQL → DTO → pantalla.
+      El recorrido genérico está en <a href="#general">Mapa general</a>; cada tramo, en la pestaña de quien lo defiende:
+      partida y misiones (<a href="#franco">Franco</a>), personaje (<a href="#alejandro">Alejandro</a>), sesión y karma (<a href="#renzo">Renzo</a>), compra y venta (<a href="#octavio">Octavio</a>), login (<a href="#emanuel">Emanuel</a>).</li>
+    <li><p class="pregunta">Los tests que implementamos.</p>
+      <div class="tbl"><table>
+        <tr><th>Tipo</th><th>Herramienta</th><th>Cantidad</th><th>Qué cubre</th></tr>
+        <tr><td>Unitarios backend</td><td>Vitest</td><td>133 en 19 archivos</td><td>Servicios, controladores, schemas, seguridad (JWT, scrypt), filtro de acceso por partida</td></tr>
+        <tr><td>Integración</td><td><code>node:test</code> + PostgreSQL real</td><td>23</td><td>La API completa contra una base con esquema temporal: concurrencia de compras y ventas, misiones, karma, permisos</td></tr>
+        <tr><td>Unitarios frontend</td><td>Vitest + Testing Library</td><td>130 en 28 archivos</td><td>Páginas, contexto de sesión, <code>api.ts</code>, formularios</td></tr>
+        <tr><td>Extremo a extremo</td><td>Playwright</td><td>10 en 4 archivos</td><td>Recorrido de dos usuarios, rechazos, accesibilidad y responsive</td></tr>
+      </table></div>
+      Todo corre en <b>GitHub Actions</b> en cada push y PR (<code>.github/workflows/verificacion.yml</code>): formato con Prettier, build, unitarios con cobertura, integración y E2E sobre un PostgreSQL 17 efímero. Comandos: <code>npm test</code>, <code>npm run test:integration</code>, <code>npm run test:e2e</code>, y <code>npm test</code> dentro de <code>frontend/</code>.</li>
+    <li><p class="pregunta">El stack tecnológico.</p>
+      <b>Backend:</b> Node 24, TypeScript, Express 5, MikroORM 6, PostgreSQL (Supabase), zod, <code>jsonwebtoken</code>, <code>scrypt</code> de <code>node:crypto</code>.
+      <b>Frontend:</b> React 19, Vite, React Router 7, zod.
+      <b>Calidad:</b> Vitest, Testing Library, Playwright, Prettier, oxlint.
+      <b>Despliegue:</b> Render (sirve backend y frontend) y Supabase (base).
+      La tabla con versiones y para qué se usa cada librería está en <a href="#general">Mapa general</a>.</li>
+  </ol>
+
+  <h3>Duración y dinámica</h3>
+  <ul>
+    <li>Suele durar <b>cerca de una hora o un poco menos</b>, pero se estira a medida que se entra en detalle: ese grupo estuvo unas <b>dos horas</b>. Mejor practicar versiones cortas (unos 10 minutos por integrante) y dejar el detalle para cuando lo pidan.</li>
+    <li>Llevar el entorno listo para mostrar código y correr cosas en vivo: repo actualizado, Node 24, <code>npm ci</code> en la raíz y en <code>frontend/</code>, <code>.env</code> con <code>SUPABASE_DB_URL</code> y <code>JWT_SECRET</code>, <code>npm run dev</code> andando y los tests corriendo.</li>
+  </ul>
+
+  <h3>Errores y promoción</h3>
+  <ul>
+    <li>Ese grupo llegó sin haber corregido algunos errores previos. El evaluador les marcó qué tenían mal, los dejó exponer y <b>corregir sobre la marcha</b>, y al corregirlos les dio la promoción.</li>
+    <li>Nosotros ya corregimos los 28 comentarios del PR #88: el detalle, con el commit de cada uno, está en <a href="actualizacionesProfes.md"><code>docs/actualizacionesProfes.md</code></a>. Conviene repasarlo, porque pueden preguntar por cualquiera.</li>
+    <li>Pendientes conocidos, para reconocerlos si salen (mejor decirlos que esperar a que los encuentren):
+      <ul>
+        <li><code>GET /personajes</code> y <code>GET /objetos</code> devuelven datos de personajes e inventarios ajenos (las sesiones y misiones ya filtran por partida, PR #90).</li>
+        <li>Quedan estilos inline en las páginas grandes, y Personajes y Tiendas todavía manejan el formulario con estado en vez de rutas.</li>
+        <li>Las APIs externas ya están integradas (donaciones con Mercado Pago y cotización con DolarAPI): ver <a href="#apis">APIs externas</a>. Sus puntos débiles están anotados ahí, por si los preguntan.</li>
+      </ul></li>
+  </ul>
+</section>
+
+<!-- ============================================================ APIS EXTERNAS -->
+<section class="card" id="apis">
+  <h2>APIs externas: Mercado Pago y DolarAPI</h2>
+  <p class="meta">Integradas por Franco en el commit <code>f9dc89e</code> (módulo de donaciones). Es la respuesta a «¿dónde está la parte más compleja?»: servicios que no controlamos, con caché, timeouts, respaldo y verificación del lado del servidor.</p>
+
+  <h3>Para qué se usan</h3>
+  <p>Cualquier usuario puede <b>donar</b> al proyecto con Mercado Pago. Las donaciones aprobadas suman al total, arman un <b>leaderboard</b> y desbloquean <b>títulos</b> para mostrar junto al nickname. La meta y los niveles («espejos para los vampiros», etc.) están definidos en <b>dólares</b> (<code>donation.flavor.ts</code>: meta de 500 USD, unidad de 20 USD), y <b>DolarAPI</b> da la cotización del día para mostrarlos en pesos.</p>
+
+  <h3>Arquitectura</h3>
+<pre><code>DonationsPage (React) ─► /api/donaciones ─► DonationController ─► DonationService
+                                                               ├─► MercadoPagoClient ─► api.mercadopago.com
+                                                               └─► DolarApiClient    ─► dolarapi.com/v1/dolares
+Mercado Pago ─► POST /api/donaciones/webhook ─► DonationService.processWebhook (sin login: lo llama MP)</code></pre>
+  <ul>
+    <li>Cada cliente implementa una <b>interfaz propia</b> (<code>MercadoPagoGateway</code>, <code>ExchangeRateGateway</code>). El servicio depende de la interfaz, no del cliente HTTP: en los tests se inyecta uno falso (<code>donation.service.test.ts</code>) y si mañana se cambia de proveedor, se reemplaza solo el cliente.</li>
+    <li>Los clientes <b>traducen</b> el JSON externo a nuestros tipos (<code>ExchangeRateDTO</code>, <code>MercadoPagoPaymentInfo</code>): el formato de ellos (<code>external_reference</code>, <code>transaction_amount</code>) no se filtra al resto del código. Es el patrón <i>adapter</i> o «capa anticorrupción».</li>
+    <li>La entidad <code>Donacion</code> (tabla <code>donaciones</code>, <code>SQL/migracion_donaciones.sql</code>) guarda usuario, monto, estado (<code>pendiente</code> / <code>aprobada</code> / <code>rechazada</code>), los ids de preferencia y de pago de Mercado Pago, si es anónima y un mensaje.</li>
+  </ul>
+
+  <h3>DolarAPI (<code>src/services/dolarapi.client.ts</code>)</h3>
+  <ul>
+    <li>API pública y sin clave: <code>GET https://dolarapi.com/v1/dolares</code> devuelve las cotizaciones (oficial, blue, MEP, CCL, tarjeta).</li>
+    <li><b>Caché en memoria de 10 minutos:</b> la cotización no cambia a cada segundo y no tiene sentido pegarle a la API en cada request.</li>
+    <li><b>Timeout de 5 segundos</b> con <code>AbortController</code>: si la API tarda, se corta el pedido en vez de colgar la página.</li>
+    <li><b>Validación y filtro:</b> <code>parseRates</code> solo acepta las «casas» conocidas y valores numéricos positivos; lo raro se descarta.</li>
+    <li><b>Respaldo (fallback):</b> si la API falla o responde algo inválido, se usa la última cotización cacheada y, si no hay, valores fijos marcados con <code>fuente: 'fallback'</code>. La página de donaciones nunca se rompe por culpa de DolarAPI.</li>
+  </ul>
+
+  <h3>Mercado Pago (<code>src/services/mercadopago.client.ts</code>)</h3>
+  <ol>
+    <li><b>Crear la preferencia (Checkout Pro):</b> <code>POST /checkout/preferences</code> con el <i>access token</i> en <code>MERCADOPAGO_ACCESS_TOKEN</code>. Se manda el monto en ARS, las <code>back_urls</code> (a dónde vuelve el usuario) y <code>external_reference</code> = id de nuestra donación, que es lo que después vincula el pago con la donación.</li>
+    <li><b>El usuario paga</b> en la pantalla de Mercado Pago (con <code>MERCADOPAGO_USE_SANDBOX=true</code> se usa el entorno de prueba).</li>
+    <li><b>Confirmación, por dos caminos:</b> al volver, el front llama a <code>POST /api/donaciones/:id/confirmar</code> con el <code>paymentId</code>; además, Mercado Pago llama al <b>webhook</b>. En los dos casos el backend <b>no confía en lo que le mandan</b>: consulta el pago a la API (<code>GET /v1/payments/:id</code>) y recién si dice <code>approved</code> y el <code>external_reference</code> coincide, marca la donación como aprobada.</li>
+    <li><b>Sin pagos duplicados:</b> <code>mercadoPagoPaymentId</code> es <code>unique</code> en la base, así que un mismo pago no puede quedar en dos donaciones.</li>
+    <li><b>Modo simulación:</b> si no hay <code>MERCADOPAGO_ACCESS_TOKEN</code> (desarrollo local, tests), el cliente arma una preferencia falsa y la confirmación aprueba la donación de prueba, para poder recorrer el circuito sin credenciales.</li>
+  </ol>
+
+  <h3>Puntos débiles (mejor decirlos antes de que los encuentren)</h3>
+  <ul>
+    <li><b>Modo simulación en producción:</b> si en Render faltara <code>MERCADOPAGO_ACCESS_TOKEN</code>, cualquier usuario podría «aprobar» una donación sin pagar y desbloquear títulos. Hay que confirmar que la variable esté cargada en Render.</li>
+    <li>Las llamadas a Mercado Pago <b>no tienen timeout</b> (DolarAPI sí). Si Mercado Pago tarda, el pedido queda esperando.</li>
+    <li>El webhook no verifica la firma (<code>x-signature</code>) de Mercado Pago. Lo mitiga que igual consulta el pago a la API antes de cambiar nada, así que un aviso falso no aprueba nada por sí solo.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ PREGUNTAS -->
+<section class="card" id="preguntas">
+  <h2>Preguntas posibles y cómo responderlas</h2>
+  <p class="meta">Respuestas cortas para arrancar; el detalle está en la sección enlazada.</p>
+
+  <p class="pregunta">¿Cuál es el flujo principal de punta a punta?</p>
+  <p>Jugar una partida: el anfitrión crea la partida, el jugador crea su personaje, se inicia una sesión, se completa una misión y se reparte la recompensa, se finaliza y se califica al anfitrión. Cada paso: React → <code>api.ts</code> → Express → <code>requireAuth</code> → router → controlador → servicio → MikroORM → PostgreSQL. Ver <a href="#defensa">Cómo es la defensa</a> y <a href="#general">Mapa general</a>.</p>
+
+  <p class="pregunta">¿Dónde está la parte más compleja del proyecto?</p>
+  <p>En dos lugares. Las <b>APIs externas</b>, que no controlamos: caché, timeout, respaldo si fallan y verificación del pago del lado del servidor (<a href="#apis">APIs externas</a>). Y las <b>transacciones con bloqueo pesimista</b> en compras, ventas y reparto de recompensas: dos jugadores comprando el mismo objeto único no lo duplican, y se bloquea en orden por id para evitar deadlocks (<a href="#franco">Franco</a>, <a href="#octavio">Octavio</a>).</p>
+
+  <p class="pregunta">¿Qué tests tienen y cómo se corren?</p>
+  <p>Unitarios de backend y frontend con Vitest, integración contra un PostgreSQL real y E2E con Playwright; todo corre en GitHub Actions en cada PR. Ver la tabla en <a href="#defensa">Cómo es la defensa</a>.</p>
+
+  <p class="pregunta">¿Cómo funciona el login? ¿Por qué JWT en cookie y no en <code>localStorage</code>?</p>
+  <p>El token va en una cookie <code>httpOnly</code>: JavaScript no la puede leer, así que un ataque XSS no lo puede robar. Se firma con <code>JWT_SECRET</code> y lleva un claim que cambia con la contraseña, así que cambiarla invalida los tokens viejos. Ver <a href="#emanuel">Emanuel</a>.</p>
+
+  <p class="pregunta">¿Cómo se guardan las contraseñas?</p>
+  <p>Con <code>scrypt</code> y una sal aleatoria por usuario; nunca en texto plano y nunca se devuelven en las respuestas. Ver <a href="#emanuel">Emanuel</a>.</p>
+
+  <p class="pregunta">¿Cómo manejan los errores?</p>
+  <p>Los servicios lanzan errores tipados y un único middleware (<code>handleErrors</code>) los traduce a código HTTP y mensaje. Los controladores no tienen <code>try/catch</code> porque Express 5 propaga solo las promesas rechazadas. Ver <a href="#octavio">Octavio</a> y <a href="#errores">Mapa de respuestas HTTP</a>.</p>
+
+  <p class="pregunta">¿Por qué la recompensa de la misión no tiene su propia tabla?</p>
+  <p>Porque la misión es entidad débil de la sesión: su recompensa queda identificada por la clave de la misión, y el reparto es derivable (total ÷ participantes, parte entera). Antes se guardaba como JSON dentro de la descripción; se sacó porque era falsificable y no tenía integridad referencial. Ver <a href="#franco">Franco</a>.</p>
+
+  <p class="pregunta">¿Qué es el N+1 y dónde lo resolvieron?</p>
+  <p>Hacer una consulta por cada elemento de una lista en vez de traerlos todos juntos. Se reemplazó por consultas con <code>$in</code> (por ejemplo, al borrar una partida y al repartir recompensas). Ver <a href="#franco">Franco</a>.</p>
+
+  <p class="pregunta">¿Un usuario puede ver datos de partidas ajenas?</p>
+  <p>Sesiones y misiones no: el backend filtra por las partidas donde sos anfitrión o tenés un personaje. <b>Pendiente conocido:</b> <code>/personajes</code> y <code>/objetos</code> todavía devuelven datos ajenos.</p>
+
+  <p class="pregunta">¿Qué corrigieron después de la revisión de los profesores?</p>
+  <p>Los 28 comentarios del PR #88, con el commit de cada uno, en <a href="actualizacionesProfes.md"><code>docs/actualizacionesProfes.md</code></a>.</p>
+
+  <p class="pregunta">¿Qué pasa si se cae Mercado Pago o DolarAPI?</p>
+  <p>Si se cae DolarAPI, se usa la última cotización guardada o valores de respaldo, y la página sigue andando. Si se cae Mercado Pago, no se puede donar en ese momento, pero el resto de la app (partidas, sesiones, tienda) no depende de él. Ver <a href="#apis">APIs externas</a>.</p>
+</section>
 
 <!-- ============================================================ GENERAL -->
 <section class="card" id="general">
@@ -1793,8 +1935,9 @@ export interface PartidaPublicaDTO { idPartida: number; nombre: string; estado: 
 </section>
 
 <footer>
-  Material para la defensa de Desarrollo de Software. Las citas <code>archivo:línea</code> corresponden al commit <code>b2ca940</code> de la rama <code>modificaciones-profe</code> (revisión del 3/12/2026); si se modifica el código, conviene revisar las líneas con <code>grep -n</code>.
+  Material para la defensa de Desarrollo de Software. El índice de arriba tiene atajos a cada sección (también se pueden compartir, por ejemplo <code>roadmaps.html#franco</code>) y el botón «↑ Índice» vuelve arriba. Las citas <code>archivo:línea</code> corresponden al commit <code>b2ca940</code> de la rama <code>modificaciones-profe</code> (revisión del 3/12/2026); si se modifica el código, conviene revisar las líneas con <code>grep -n</code>.
 </footer>
 </div>
+<a class="al-indice" href="#indice">↑ Índice</a>
 </body>
 </html>
