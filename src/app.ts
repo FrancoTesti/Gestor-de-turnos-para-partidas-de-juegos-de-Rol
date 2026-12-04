@@ -13,7 +13,7 @@ import { createPlayerRouter } from './routes/player.routes';
 import { createHostRouter } from './routes/host.routes';
 import { createMatchRouter } from './routes/match.routes';
 import { createCharacterRouter } from './routes/character.routes';
-import { createAuth } from './security/auth';
+import { createAuth } from './routes/auth.routes';
 import { HttpError } from './security/authorization';
 import { createGameRouter } from './routes/game.routes';
 

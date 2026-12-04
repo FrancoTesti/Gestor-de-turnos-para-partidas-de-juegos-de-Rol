@@ -6,7 +6,8 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { EntityManager, UniqueConstraintViolationException } from '@mikro-orm/core';
-import { createAuth, emitirToken, versionContrasena } from '../security/auth';
+import { createAuth } from '../routes/auth.routes';
+import { emitirToken, versionContrasena } from '../security/auth';
 import { manejarErrores } from '../app';
 import { Usuario } from '../entities/User.entity';
 import { Jugador } from '../entities/Player.entity';
@@ -56,6 +57,19 @@ function emSimulado(opciones: { fallaFlush?: boolean } = {}) {
     findOne: async (entidad: unknown, condicion: Fila) => buscar(entidad, condicion),
     findOneOrFail: async (entidad: unknown, condicion: Fila) => buscar(entidad, condicion),
     transactional: async (accion: (tx: unknown) => Promise<unknown>) => accion(tx),
+    // AuthService.findAccount: cuenta + roles con una sola consulta (LEFT JOIN a los dos perfiles).
+    getConnection: () => ({
+      execute: async (_sql: string, [idUsuario]: number[]) => {
+        const esDelUsuario = (fila: Fila) => (fila.usuario as Fila)?.idUsuario === idUsuario;
+        return usuarios
+          .filter((fila) => fila.idUsuario === idUsuario)
+          .map((fila) => ({
+            contrasena: fila.contrasena,
+            anfitrion: anfitriones.some(esDelUsuario),
+            jugador: jugadores.some(esDelUsuario),
+          }));
+      },
+    }),
   } as unknown as EntityManager;
   return { em, usuarios };
 }

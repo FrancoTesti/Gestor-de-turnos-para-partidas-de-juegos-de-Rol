@@ -1,9 +1,10 @@
-import { EntityManager, LockMode } from '@mikro-orm/core';
+import { EntityManager, LockMode, type FilterQuery } from '@mikro-orm/core';
 import { z } from 'zod';
 import { Sesion } from '../entities/Session.entity';
 import { Mision } from '../entities/Mission.entity';
 import { Inventario } from '../entities/Inventory.entity';
 import { Personaje } from '../entities/Character.entity';
+import { Partida } from '../entities/Match.entity';
 import { PersonajeSesion } from '../entities/CharacterSession.entity';
 import { Objeto } from '../entities/Item.entity';
 import { Tienda } from '../entities/Shop.entity';
@@ -498,18 +499,45 @@ export class JuegoService {
     });
   }
 
-  async getSessions() {
-    const sessions = await this.em.find(Sesion, {}, { populate: ['partida'] });
+  // Visibilidad de sesiones y misiones: solo las ve quien es anfitrión de la partida o tiene un
+  // personaje en ella. El filtro va en el WHERE (nunca se traen filas ajenas para descartarlas).
+  private async accessibleGamesFilter(userId: number): Promise<FilterQuery<Partida>> {
+    const characters = await this.em.find(
+      Personaje,
+      { jugador: { usuario: { idUsuario: userId } } },
+      { fields: ['partida'] },
+    );
+    const gameIds = [...new Set(characters.map((character) => character.partida.idPartida))];
+    const asHost: FilterQuery<Partida> = { anfitrion: { usuario: { idUsuario: userId } } };
+    return gameIds.length ? { $or: [asHost, { idPartida: { $in: gameIds } }] } : asHost;
+  }
+
+  private async requireGameAccess(partida: Partida, userId: number) {
+    if (partida.anfitrion.usuario.idUsuario === userId) return;
+    const ownCharacters = await this.em.count(Personaje, {
+      partida,
+      jugador: { usuario: { idUsuario: userId } },
+    });
+    if (!ownCharacters) throw new HttpError(403, 'No participás de esta partida');
+  }
+
+  async getSessions(userId: number) {
+    const sessions = await this.em.find(
+      Sesion,
+      { partida: await this.accessibleGamesFilter(userId) },
+      { populate: ['partida'] },
+    );
     return sessions.map(sessionDTO);
   }
 
-  async getSessionDetail(gameId: number, sessionNum: number) {
+  async getSessionDetail(userId: number, gameId: number, sessionNum: number) {
     const session = await this.em.findOne(
       Sesion,
       { partida: { idPartida: gameId }, numSesion: sessionNum },
-      { populate: ['partida'] },
+      { populate: ['partida.anfitrion.usuario'] },
     );
     if (!session) throw new HttpError(404, 'Sesión no encontrada');
+    await this.requireGameAccess(session.partida, userId);
     const participants = await this.em.find(
       PersonajeSesion,
       { sesion: session },
@@ -525,21 +553,26 @@ export class JuegoService {
     };
   }
 
-  async getMissions() {
-    const missions = await this.em.find(Mision, {}, { populate: ['sesion.partida'] });
+  async getMissions(userId: number) {
+    const missions = await this.em.find(
+      Mision,
+      { sesion: { partida: await this.accessibleGamesFilter(userId) } },
+      { populate: ['sesion.partida'] },
+    );
     return missions.map(missionDTO);
   }
 
-  async getMissionDetail(gameId: number, sessionNum: number, missionNum: number) {
+  async getMissionDetail(userId: number, gameId: number, sessionNum: number, missionNum: number) {
     const mission = await this.em.findOne(
       Mision,
       {
         sesion: { partida: { idPartida: gameId }, numSesion: sessionNum },
         numMision: missionNum,
       },
-      { populate: ['sesion.partida'] },
+      { populate: ['sesion.partida.anfitrion.usuario'] },
     );
     if (!mission) throw new HttpError(404, 'Misión no encontrada');
+    await this.requireGameAccess(mission.sesion.partida, userId);
     return missionDTO(mission);
   }
 

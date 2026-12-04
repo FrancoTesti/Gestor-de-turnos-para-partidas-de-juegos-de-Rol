@@ -1026,6 +1026,32 @@ test('misiones y sesiones planificadas permiten CRUD completo', async () => {
   assert.equal((await request('/misiones', 'POST', data)).status, 201);
   const path = `/misiones/${ids.game}/1/1`;
   assert.equal((await request(path)).body.descripcion, 'Plan');
+
+  // Visibilidad: el anfitrión y quien tiene un personaje en la partida ven sus sesiones y misiones;
+  // un jugador sin personaje en la partida no las lista ni puede abrir el detalle.
+  const ajeno = { nombreUsuario: 'Ajeno', nickname: 'ajeno', contrasena: 'secreto123' };
+  await request('/auth/register', 'POST', { ...ajeno, tipo: 'jugador' }, '');
+  const ajenoCookie = (
+    await request(
+      '/auth/login',
+      'POST',
+      { nickname: ajeno.nickname, contrasena: ajeno.contrasena },
+      '',
+    )
+  ).cookie;
+  for (const cookie of [hostCookie, playerCookie]) {
+    assert.equal((await request('/sesiones', 'GET', undefined, cookie)).body.length, 1);
+    assert.equal((await request('/misiones', 'GET', undefined, cookie)).body.length, 1);
+    assert.equal((await request(`/sesiones/${ids.game}/1`, 'GET', undefined, cookie)).status, 200);
+    assert.equal((await request(path, 'GET', undefined, cookie)).status, 200);
+  }
+  assert.deepEqual((await request('/sesiones', 'GET', undefined, ajenoCookie)).body, []);
+  assert.deepEqual((await request('/misiones', 'GET', undefined, ajenoCookie)).body, []);
+  assert.equal(
+    (await request(`/sesiones/${ids.game}/1`, 'GET', undefined, ajenoCookie)).status,
+    403,
+  );
+  assert.equal((await request(path, 'GET', undefined, ajenoCookie)).status, 403);
   assert.equal(
     (await request(path, 'PUT', { descripcion: 'Otro plan', dineroTotal: 5, xpTotal: 6 })).status,
     200,
