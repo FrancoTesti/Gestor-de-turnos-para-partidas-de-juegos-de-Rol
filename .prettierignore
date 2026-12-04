@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+graphify-out/
+package-lock.json
+frontend/package-lock.json
+docs/
+SQL/
+*.md
+*.html

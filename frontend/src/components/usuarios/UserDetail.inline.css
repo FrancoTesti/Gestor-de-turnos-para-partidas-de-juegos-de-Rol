@@ -1,0 +1,13 @@
+/* Estilos extraídos de UserDetail.tsx (antes inline). */
+
+.user-detail-s1 {
+  cursor: pointer;
+}
+
+.user-detail-s2 {
+  word-break: break-all;
+  display: -webkit-box;
+  -webkit-line-clamp: 2px;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

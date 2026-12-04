@@ -1,0 +1,142 @@
+/* Estilos específicos de Clases (base compartida en index.css: .entity-container/grid/card/actions) */
+.clase-form,
+.clase-detalle-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.clase-card {
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  position: relative;
+}
+
+.clase-icon-badge {
+  font-size: 1.8rem;
+  background: var(--accent-bg);
+  color: var(--accent-text, #a855f7);
+  width: 50px;
+  height: 50px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.85rem;
+  box-shadow: var(--accent-glow);
+}
+
+.clase-title-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.clase-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-h);
+  margin: 0 0 0.5rem 0;
+}
+
+.clase-desc {
+  font-size: 0.95rem;
+  color: var(--text);
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+}
+
+.clase-form {
+  padding: 1.75rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1.15rem;
+}
+
+.form-group label {
+  font-weight: 600;
+  color: var(--text-h);
+  font-size: 0.9rem;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  background: var(--bg-card-secondary);
+  color: var(--text-h);
+  transition: all 0.2s ease;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-focus);
+}
+
+/* Mensajes y alertas unificados */
+.mensaje-alerta,
+.mensaje-error,
+.mensaje-exito {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.mensaje-error {
+  background-color: var(--error-bg);
+  color: var(--error-text);
+  border-color: var(--error-border);
+}
+
+.mensaje-exito {
+  background-color: var(--success-bg);
+  color: var(--success-text);
+  border-color: var(--success-border);
+}
+
+.clase-detalle-card {
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.usuario-modal-content .clase-detalle-card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0.5rem;
+}
+
+/* Clases auxiliares para ClassList */
+.clase-header-loading {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 1.5rem;
+}
+
+.clase-contador {
+  color: var(--text);
+  font-size: 1rem;
+  margin: 0;
+}
+
+.clase-lista-vacia {
+  text-align: center;
+  padding: 2rem;
+  background: var(--social-bg);
+  border-radius: var(--radius-md);
+}

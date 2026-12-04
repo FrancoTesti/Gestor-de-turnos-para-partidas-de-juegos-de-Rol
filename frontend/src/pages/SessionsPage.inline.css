@@ -1,0 +1,297 @@
+/* Estilos extraídos de SessionsPage.tsx (antes inline). */
+
+.sessions-page-s1 {
+  margin-bottom: 1.25rem;
+}
+
+.sessions-page-s2 {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.sessions-page-s3 {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.sessions-page-s4 {
+  font-weight: 500;
+}
+
+.sessions-page-s5 {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.sessions-page-s6 {
+  color: var(--success-text);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sessions-page-s7 {
+  color: var(--accent-text);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sessions-page-s8 {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  margin-top: 1.5rem;
+  box-shadow: var(--shadow);
+}
+
+.sessions-page-s9 {
+  margin-top: 0;
+}
+
+.sessions-page-s10 {
+  margin-top: 0.5rem;
+}
+
+.sessions-page-s11 {
+  margin-top: 1rem;
+}
+
+.sessions-page-s12 {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 1.25rem;
+  box-sizing: border-box;
+}
+
+.sessions-page-s13 {
+  max-width: 560px;
+  width: 100%;
+  padding: 1.75rem;
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-modal);
+  box-sizing: border-box;
+}
+
+.sessions-page-s14 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.75rem;
+}
+
+.sessions-page-s15 {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--accent);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.sessions-page-s16 {
+  margin: 0.2rem 0 0;
+  font-size: 1.4rem;
+}
+
+.sessions-page-s17 {
+  padding: 0.4rem 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.sessions-page-s18 {
+  background: var(--bg-card-secondary);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+}
+
+.sessions-page-s19 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sessions-page-s20 {
+  margin-bottom: 1.25rem;
+  background: var(--bg-card-secondary);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.sessions-page-s21 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.95rem;
+}
+
+.sessions-page-s22 {
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sessions-page-s23 {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.sessions-page-s24 {
+  font-size: 1.1rem;
+  margin: 0 0 0.4rem 0;
+}
+
+.sessions-page-s25 {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  margin-bottom: 0.65rem;
+}
+
+.sessions-page-s26 {
+  background: var(--bg-card-secondary);
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.sessions-page-s27 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.4rem 0;
+  cursor: pointer;
+}
+
+.sessions-page-s28 {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.sessions-page-s29 {
+  color: var(--error-text);
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.sessions-page-s30 {
+  margin-top: 1rem;
+  width: 100%;
+}
+
+.sessions-page-s31 {
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem 0;
+}
+
+.sessions-page-s32 {
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.sessions-page-s33 {
+  margin: 0.25rem 0;
+}
+
+.sessions-page-s34 {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.sessions-page-s35 {
+  color: var(--warning-text);
+  font-size: 0.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.sessions-page-s36 {
+  width: 100%;
+}
+
+.sessions-page-s37 {
+  background: var(--bg-card-secondary);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 1rem;
+}
+
+.sessions-page-s38 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.sessions-page-s39 {
+  color: var(--success-text);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sessions-page-s40 {
+  color: var(--accent-text);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sessions-page-s41 {
+  font-size: 1.1rem;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.sessions-page-s42 {
+  font-size: 1.1rem;
+  margin-top: 0;
+}
+
+.sessions-page-s43 {
+  margin-top: 0.5rem;
+  width: 100%;
+}
+
+.sessions-page-s44 {
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sessions-page-s45 {
+  min-width: 110px;
+}

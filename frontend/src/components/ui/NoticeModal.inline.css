@@ -1,0 +1,64 @@
+/* Estilos extraídos de NoticeModal.tsx (antes inline). */
+
+.notice-modal-s1 {
+  z-index: 1100;
+}
+
+.notice-modal-s2 {
+  max-width: 440px;
+  text-align: center;
+  padding: 1.75rem;
+}
+
+.notice-modal-s3 {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -0.5rem;
+}
+
+.notice-modal-s4 {
+  cursor: pointer;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+}
+
+.notice-modal-s5 {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+}
+
+.notice-modal-s6 {
+  margin: 0 0 0.75rem 0;
+  font-size: 1.25rem;
+  color: var(--text-h);
+}
+
+.notice-modal-s7 {
+  margin: 0 0 1.5rem 0;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.notice-modal-s8 {
+  width: 100%;
+  padding: 0.65rem 1.25rem;
+  font-size: 0.95rem;
+}
+
+.notice-modal-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--warning-text, #f59e0b);
+}
+
+.notice-modal-icon--error {
+  color: var(--error-text, #ef4444);
+}

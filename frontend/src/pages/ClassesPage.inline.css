@@ -1,0 +1,101 @@
+/* Estilos extraídos de ClassesPage.tsx (antes inline). */
+
+.classes-page-s1 {
+  padding: 0.5rem 0;
+}
+
+.classes-page-s2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.classes-page-s3 {
+  font-size: 0.8rem;
+  color: var(--accent);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.classes-page-s4 {
+  margin: 0.25rem 0 0;
+}
+
+.classes-page-s5 {
+  color: var(--success-text);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+.classes-page-s6 {
+  color: var(--error-text);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.classes-page-s7 {
+  margin-left: 1rem;
+}
+
+.classes-page-s8 {
+  max-width: 640px;
+}
+
+.classes-page-s9 {
+  margin-top: 0.75rem;
+  color: var(--text-muted);
+}
+
+.classes-page-s10 {
+  margin-bottom: 1.25rem;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.classes-page-s11 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.classes-page-s12 {
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-card-secondary);
+  color: var(--text-h);
+  width: 260px;
+}
+
+.classes-page-s13 {
+  color: var(--text-muted);
+  font-style: italic;
+  padding: 1rem;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border);
+}
+
+.classes-page-s14 {
+  margin-top: 1rem;
+  width: 100%;
+}
