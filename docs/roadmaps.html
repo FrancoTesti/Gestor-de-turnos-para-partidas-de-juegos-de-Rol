@@ -4,11 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Roadmaps del Código</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
 <style>
   :root {
+    color-scheme: light;
     --bg: #f6f4ef;
     --surface: #ffffff;
     --surface-2: #efece4;
@@ -27,15 +25,12 @@
     --warn-bg: #fbf1d9;
     --warn-bd: #d9b860;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #17161a; --surface: #201f24; --surface-2: #2a2930; --text: #ebe8e2; --muted: #a8a39a;
-      --border: #3a3840; --accent: #e39a6c; --code-bg: #2a2930; --emanuel: #6fb0e0; --renzo: #b993de;
-      --franco: #ee8d65; --alejandro: #6cc792; --octavio: #e0bd52; --ok: #6cc792; --err: #f08a82;
-      --warn-bg: #332c18; --warn-bd: #7a6526;
-    }
+  /* Modo claro por defecto; el botón flotante permite alternar a modo oscuro */
+  :root[data-theme="light"] {
+    color-scheme: light;
   }
   :root[data-theme="dark"] {
+    color-scheme: dark;
     --bg: #17161a; --surface: #201f24; --surface-2: #2a2930; --text: #ebe8e2; --muted: #a8a39a;
     --border: #3a3840; --accent: #e39a6c; --code-bg: #2a2930; --emanuel: #6fb0e0; --renzo: #b993de;
     --franco: #ee8d65; --alejandro: #6cc792; --octavio: #e0bd52; --ok: #6cc792; --err: #f08a82;
@@ -46,10 +41,69 @@
   html { scroll-behavior: smooth; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
-    font-family: "Lato", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 17px; line-height: 1.62;
   }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 16px 90px; }
+  .app-shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 276px; z-index: 40;
+    background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow-y: auto;
+    padding: 14px 12px 24px;
+    transition: transform 0.2s ease;
+    box-shadow: 2px 0 14px rgba(0, 0, 0, 0.06);
+  }
+  body.sidebar-collapsed .sidebar { transform: translateX(-100%); }
+  .sidebar-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 4px 6px 12px; border-bottom: 1px solid var(--border); margin-bottom: 10px;
+  }
+  .sidebar-title { font-weight: 900; font-size: 0.96rem; color: var(--accent); letter-spacing: -0.01em; }
+  .sidebar-close {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+  }
+  .sidebar-close:hover { background: var(--border); }
+  .sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
+  .sidebar-group {
+    font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 800;
+    color: var(--muted); padding: 10px 8px 3px;
+  }
+  .sidebar-nav a {
+    display: block; text-decoration: none; color: var(--text); font-size: 0.86rem; line-height: 1.35;
+    padding: 6px 9px; border-radius: 6px; border-left: 3px solid transparent;
+  }
+  .sidebar-nav a:hover { background: var(--surface-2); }
+  .sidebar-nav a.sub-link { padding-left: 18px; font-size: 0.81rem; color: var(--muted); }
+  .sidebar-nav a.sub-link:hover { color: var(--text); }
+  .sidebar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 35;
+  }
+  .sidebar-toggle-btn {
+    position: fixed; top: 14px; left: 14px; z-index: 30;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 12px; border-radius: 999px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  }
+  .sidebar-toggle-btn:hover { background: var(--surface-2); }
+  body:not(.sidebar-collapsed) .sidebar-toggle-btn { display: none; }
+  .main-content {
+    flex: 1; min-width: 0; margin-left: 276px; transition: margin-left 0.2s ease;
+  }
+  body.sidebar-collapsed .main-content { margin-left: 0; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 90px; }
+  body.sidebar-collapsed .wrap { padding-top: 58px; }
+  @media (max-width: 1024px) {
+    .main-content { margin-left: 0 !important; }
+    .wrap { padding-top: 58px; }
+    .sidebar { transform: translateX(-100%); box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25); }
+    body.sidebar-mobile-open .sidebar { transform: translateX(0); }
+    body.sidebar-mobile-open .sidebar-overlay { display: block; }
+    .sidebar-toggle-btn { display: inline-flex !important; }
+    body.sidebar-mobile-open .sidebar-toggle-btn { display: none !important; }
+  }
   h1 { font-size: 2.2rem; font-weight: 900; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.01em; }
   h2 { font-size: 1.55rem; font-weight: 900; margin: 0 0 4px; line-height: 1.25; }
   h3 { font-size: 1.2rem; font-weight: 700; margin: 30px 0 10px; }
@@ -189,18 +243,90 @@
   }
   @media print {
     body { background: #fff; }
+    .sidebar, .sidebar-toggle-btn, .sidebar-overlay, .fab-group { display: none !important; }
+    .main-content { margin-left: 0 !important; }
     section.card { break-inside: auto; }
     figure.src, .say { break-inside: avoid; }
   }
-  /* Atajos: el índice salta a cada sección y el botón flotante vuelve al índice */
+  /* Atajos: el índice salta a cada sección y los botones flotantes cambian tema o vuelven al índice */
   html { scroll-behavior: smooth; }
   section.card[id] { scroll-margin-top: 16px; }
-  a.al-indice { position: fixed; right: 18px; bottom: 18px; z-index: 5; padding: 8px 12px; border-radius: 999px;
-    background: var(--accent); color: #fff; text-decoration: none; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .fab-group {
+    position: fixed; right: 18px; bottom: 18px; z-index: 10;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .theme-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 12px; border-radius: 999px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  }
+  .theme-toggle:hover { background: var(--surface-2); }
+  .theme-toggle:active { transform: scale(0.97); }
+  .theme-toggle:focus-visible, a.al-indice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .theme-toggle svg { width: 16px; height: 16px; flex-shrink: 0; }
+  a.al-indice {
+    padding: 8px 12px; border-radius: 999px;
+    background: var(--accent); color: var(--bg); text-decoration: none; font-size: 0.9rem; font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
   .pregunta { margin: 4px 0 2px; font-weight: 700; }
 </style>
+<script>
+  (function () {
+    try {
+      var saved = localStorage.getItem('roadmaps-theme');
+      if (saved === 'light' || saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', saved);
+      }
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body>
+<button type="button" class="sidebar-toggle-btn" id="sidebar-open" aria-label="Abrir menú lateral">☰ Menú</button>
+<div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar" aria-label="Navegación rápida">
+  <div class="sidebar-head">
+    <span class="sidebar-title">Roadmaps · Defensa</span>
+    <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Ocultar menú lateral">✕ Ocultar</button>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="sidebar-group">General</div>
+    <a href="#indice">Índice general</a>
+    <a href="#defensa">Cómo es la defensa</a>
+    <a href="#apis">APIs externas (MP + DolarAPI)</a>
+    <a href="#preguntas">Preguntas posibles</a>
+    <a href="preguntas.html">Banco de 304 preguntas ↗</a>
+    <a href="#general">Mapa general y stack</a>
+    <a href="#errores">Mapa de respuestas HTTP</a>
+    <div class="sidebar-group">Integrantes</div>
+    <a href="#emanuel" style="border-left-color:var(--emanuel)"><strong>Emanuel Salomón</strong></a>
+    <a class="sub-link" href="#e-cu1">CU1 · Registro y login</a>
+    <a class="sub-link" href="#e-cu2">CU2 · Sesión, rutas y logout</a>
+    <a class="sub-link" href="#e-arq">Arq · Auth, cookies y scrypt</a>
+    <a href="#franco" style="border-left-color:var(--franco)"><strong>Franco Testi</strong></a>
+    <a class="sub-link" href="#f-cu1">CU1 · Partidas</a>
+    <a class="sub-link" href="#f-cu2">CU2 · Misiones y recompensas</a>
+    <a class="sub-link" href="#f-arq">Arq · Transacciones y bloqueos</a>
+    <a href="#alejandro" style="border-left-color:var(--alejandro)"><strong>Alejandro Ciesco</strong></a>
+    <a class="sub-link" href="#a-cu1">CU1 · Personajes</a>
+    <a class="sub-link" href="#a-cu2">CU2 · Catálogo de clases</a>
+    <a class="sub-link" href="#a-arq">Arq · Modelo de datos y ORM</a>
+    <a href="#renzo" style="border-left-color:var(--renzo)"><strong>Renzo Scollo</strong></a>
+    <a class="sub-link" href="#r-cu1">CU1 · Sesiones</a>
+    <a class="sub-link" href="#r-cu2">CU2 · Finalizar y karma</a>
+    <a class="sub-link" href="#r-arq">Arq · Front ↔ Back y CORS</a>
+    <a href="#octavio" style="border-left-color:var(--octavio)"><strong>Octavio Gudiño</strong></a>
+    <a class="sub-link" href="#o-cu1">CU1 · Compra en tienda</a>
+    <a class="sub-link" href="#o-cu2">CU2 · Venta y mover inventario</a>
+    <a class="sub-link" href="#o-arq">Arq · Schemas, DTOs y errores</a>
+  </nav>
+</aside>
+<main class="main-content">
 <div class="wrap">
 
 <header>
@@ -210,8 +336,8 @@
     (desde el clic en React hasta la fila en PostgreSQL y de vuelta) y <b>un punto de la arquitectura</b>.
     Cada paso cita el archivo, la línea, la función y las librerías que intervienen.
   </p>
-  <p class="meta">Referencias <code>archivo:línea</code> tomadas de la rama <code>modificaciones-profe</code> en el commit <code>b2ca940</code> (ya con Prettier aplicado a todo el repo, que movió todas las líneas). Las rutas son relativas a la raíz del repo; las de React empiezan con <code>frontend/src/</code>.</p>
-  <div class="note"><b>Actualización 3/12/2026 (después de la revisión de los profesores):</b> esta guía se rehízo contra el código actual. Cambios que afectan lo que se defiende: (1) <b>autenticación con JWT</b> (<code>jsonwebtoken</code>, HS256, 8 h) en cookie <code>httpOnly</code>, con <code>JWT_SECRET</code> obligatorio y un <i>claim</i> <code>pwv</code> que invalida el token al cambiar la contraseña; (2) <b>un solo middleware de errores</b> (<code>handleErrors</code>) y controladores sin <code>try/catch</code>; <code>routeId</code> es el único parser de ids; (3) <b>todas las rutas delegan en un controlador</b>, incluido el nuevo <code>GameController</code>; (4) servicios <b>sin N+1</b>; (5) en el frontend, el <b>contexto guarda solo la sesión</b> y cada vista carga sus listas (<code>useCarga</code>, <code>useDirectorioUsuarios</code>), exports nombrados, <code>Modal</code>/<code>NoticeModal</code> en vez de <code>confirm</code>/<code>alert</code>, zod con errores por campo y vistas de Clases/Objetos derivadas de la ruta; (6) <code>Sesion.misiones</code> como <code>@OneToMany</code> y recompensa derivada; (7) <b>Prettier</b> y <code>no-explicit-any</code> en el lint. El detalle comentario por comentario está en <a href="actualizacionesProfes.md"><code>docs/actualizacionesProfes.md</code></a>.</div>
+  <p class="meta">Referencias <code>archivo:línea</code> verificadas contra la rama <code>main</code> en el commit <code>c8b8058</code> (revisión del 4/12/2026). Las rutas son relativas a la raíz del repo; las de React empiezan con <code>frontend/src/</code>.</p>
+  <div class="note"><b>Actualización 4/12/2026 (contra <code>main</code> · PRs #88, #89, #90 y #91):</b> esta guía se actualizó al pie de la letra contra el código vigente en <code>main</code>. Cambios clave incluidos: (1) <b><code>/api/auth</code> separado en capas</b> (<code>auth.routes.ts</code> → <code>auth.controller.ts</code> → <code>auth.service.ts</code> + primitivas puras en <code>security/auth.ts</code>), <b>una sola consulta SQL con <code>LEFT JOIN</code></b> por request autenticado y <b>todos</b> los errores de auth (401/409/429) pasando por <code>handleErrors</code>; (2) <b>aislamiento de sesiones y misiones por partida</b> (<code>accessibleGamesFilter</code> y <code>requireGameAccess</code> en <code>game.service.ts</code>); (3) <b>módulo de Donaciones</b> con Mercado Pago, DolarAPI, leaderboard, títulos de donador y la 13.ª entidad <code>Donacion</code>; (4) <b>formularios en rutas propias</b> para los cuatro CRUDs (<code>CharacterFormPage</code>, <code>ClassFormPage</code>, <code>ShopFormPage</code> e <code>ItemFormPage</code>), estilos inline extraídos a archivos <code>.inline.css</code> y validación <b>Zod por campo</b> en login, registro, misiones, sesiones y CRUDs; (5) <b>ordenamiento por prioridad de rol e ID y filtro por rol</b> en Usuarios (<code>user.repository.ts</code> y <code>UsersPage.tsx</code>); (6) <code>ErrorRenderer</code> modularizado en <code>ErrorRenderer.ts</code>, <code>errorUtils.tsx</code> y <code>ErrorBanner.tsx</code>; (7) los <b>28 comentarios del PR #88</b> resueltos (<a href="actualizacionesProfes.md"><code>docs/actualizacionesProfes.md</code></a>) y <b>323 tests</b> automáticos en 57 archivos.</div>
 </header>
 
 <nav class="toc" id="indice" aria-label="Índice">
@@ -244,10 +370,11 @@
     <li><p class="pregunta">Los tests que implementamos.</p>
       <div class="tbl"><table>
         <tr><th>Tipo</th><th>Herramienta</th><th>Cantidad</th><th>Qué cubre</th></tr>
-        <tr><td>Unitarios backend</td><td>Vitest</td><td>133 en 19 archivos</td><td>Servicios, controladores, schemas, seguridad (JWT, scrypt), filtro de acceso por partida</td></tr>
-        <tr><td>Integración</td><td><code>node:test</code> + PostgreSQL real</td><td>23</td><td>La API completa contra una base con esquema temporal: concurrencia de compras y ventas, misiones, karma, permisos</td></tr>
-        <tr><td>Unitarios frontend</td><td>Vitest + Testing Library</td><td>130 en 28 archivos</td><td>Páginas, contexto de sesión, <code>api.ts</code>, formularios</td></tr>
-        <tr><td>Extremo a extremo</td><td>Playwright</td><td>10 en 4 archivos</td><td>Recorrido de dos usuarios, rechazos, accesibilidad y responsive</td></tr>
+        <tr><td>Unitarios backend</td><td>Vitest</td><td>153 en 23 archivos</td><td>Servicios, controladores, schemas, seguridad (JWT, scrypt), filtro de acceso por partida, donaciones (MP/DolarAPI/reglas/flavor) y <code>user.repository</code></td></tr>
+        <tr><td>Integración</td><td><code>node:test</code> + PostgreSQL real</td><td>23 en 1 archivo</td><td>La API completa contra una base con esquema temporal (<code>src/integration/game.test.ts</code>): concurrencia de compras y ventas, misiones, karma, permisos</td></tr>
+        <tr><td>Unitarios frontend</td><td>Vitest + Testing Library</td><td>138 en 29 archivos</td><td>Páginas (incluidas <code>DonationsPage</code> y <code>UsersPage</code>), contexto de sesión, <code>api.ts</code>, formularios y componentes UI</td></tr>
+        <tr><td>Extremo a extremo</td><td>Playwright + axe-core</td><td>9 en 4 archivos</td><td>Recorrido de dos usuarios, cierre de sesión, rechazos, accesibilidad y responsive (375/768/1280 px)</td></tr>
+        <tr><td><b>Total</b></td><td><b>CI en GitHub Actions</b></td><td><b>323 en 57 archivos</b></td><td><b>Verificados en vivo contra <code>main</code></b></td></tr>
       </table></div>
       Todo corre en <b>GitHub Actions</b> en cada push y PR (<code>.github/workflows/verificacion.yml</code>): formato con Prettier, build, unitarios con cobertura, integración y E2E sobre un PostgreSQL 17 efímero. Comandos: <code>npm test</code>, <code>npm run test:integration</code>, <code>npm run test:e2e</code>, y <code>npm test</code> dentro de <code>frontend/</code>.</li>
     <li><p class="pregunta">El stack tecnológico.</p>
@@ -271,7 +398,7 @@
     <li>Pendientes conocidos, para reconocerlos si salen (mejor decirlos que esperar a que los encuentren):
       <ul>
         <li><code>GET /personajes</code> y <code>GET /objetos</code> devuelven datos de personajes e inventarios ajenos (las sesiones y misiones ya filtran por partida, PR #90).</li>
-        <li>Quedan estilos inline en las páginas grandes, y Personajes y Tiendas todavía manejan el formulario con estado en vez de rutas.</li>
+        <li><b>Ya resueltos en <code>f9dc89e</code>:</b> los estilos inline de las páginas grandes se extrajeron a archivos <code>.inline.css</code>, y los cuatro CRUDs (Personajes, Tiendas, Clases y Objetos) tienen sus formularios en rutas propias (<code>CharacterFormPage</code>, <code>ShopFormPage</code>, <code>ClassFormPage</code>, <code>ItemFormPage</code>).</li>
         <li>Las APIs externas ya están integradas (donaciones con Mercado Pago y cotización con DolarAPI): ver <a href="#apis">APIs externas</a>. Sus puntos débiles están anotados ahí, por si los preguntan.</li>
       </ul></li>
   </ul>
@@ -293,7 +420,8 @@ Mercado Pago ─► POST /api/donaciones/webhook ─► DonationService.processW
   <ul>
     <li>Cada cliente implementa una <b>interfaz propia</b> (<code>MercadoPagoGateway</code>, <code>ExchangeRateGateway</code>). El servicio depende de la interfaz, no del cliente HTTP: en los tests se inyecta uno falso (<code>donation.service.test.ts</code>) y si mañana se cambia de proveedor, se reemplaza solo el cliente.</li>
     <li>Los clientes <b>traducen</b> el JSON externo a nuestros tipos (<code>ExchangeRateDTO</code>, <code>MercadoPagoPaymentInfo</code>): el formato de ellos (<code>external_reference</code>, <code>transaction_amount</code>) no se filtra al resto del código. Es el patrón <i>adapter</i> o «capa anticorrupción».</li>
-    <li>La entidad <code>Donacion</code> (tabla <code>donaciones</code>, <code>SQL/migracion_donaciones.sql</code>) guarda usuario, monto, estado (<code>pendiente</code> / <code>aprobada</code> / <code>rechazada</code>), los ids de preferencia y de pago de Mercado Pago, si es anónima y un mensaje.</li>
+    <li>La entidad <code>Donacion</code> (tabla <code>donaciones</code>, <code>src/entities/Donation.entity.ts</code>, migración en <code>SQL/migracion_donaciones.sql</code>) guarda usuario, monto, estado (<code>pendiente</code> / <code>aprobada</code> / <code>rechazada</code>), los ids de preferencia y de pago de Mercado Pago, si es anónima y un mensaje.</li>
+    <li>Rutas montadas en <code>src/app.ts:109-110</code> (definidas en <code>src/routes/donation.routes.ts</code>): público <code>POST /api/donaciones/webhook</code>; y con <code>requireAuth</code>: <code>GET /api/donaciones</code>, <code>GET /leaderboard</code>, <code>GET /mi-resumen</code>, <code>POST /preferencia</code>, <code>POST /:id/confirmar</code> y <code>PUT /mi-titulo</code>.</li>
   </ul>
 
   <h3>DolarAPI (<code>src/services/dolarapi.client.ts</code>)</h3>
@@ -373,7 +501,7 @@ Mercado Pago ─► POST /api/donaciones/webhook ─► DonationService.processW
       <tr><td><b>express</b></td><td>^5.2.1</td><td>Servidor HTTP, routers y middlewares.</td><td><code>src/app.ts</code>, <code>src/routes/*</code></td></tr>
       <tr><td><b>@mikro-orm/core</b> + <b>@mikro-orm/postgresql</b></td><td>^6.6.16</td><td>ORM: entidades con decoradores, <code>EntityManager</code>, Unit of Work, transacciones y bloqueos.</td><td><code>src/entities/*</code>, <code>src/services/*</code>, <code>src/mikro-orm.config.ts</code></td></tr>
       <tr><td><b>pg</b></td><td>^8.23.1</td><td>Driver de PostgreSQL que usa MikroORM por debajo.</td><td>(indirecto)</td></tr>
-      <tr><td><b>zod</b></td><td>^4.4.3 (back) / ^4.6.7 (front)</td><td>Validación en tiempo de ejecución de lo que llega por HTTP y, en el frontend, de los formularios con errores por campo.</td><td><code>src/schemas/*</code>, <code>src/shared/validate.ts</code>, <code>src/services/game.service.ts</code>, <code>frontend/src/components/*/…Form.tsx</code></td></tr>
+      <tr><td><b>zod</b></td><td>^4.4.3 (back) / ^4.6.7 (front)</td><td>Validación en tiempo de ejecución de lo que llega por HTTP y, en el frontend, de los formularios con errores por campo.</td><td><code>src/schemas/*</code>, <code>src/shared/validate.ts</code>, <code>src/services/game.service.ts</code>, <code>src/controllers/auth.controller.ts</code>, formularios React</td></tr>
       <tr><td><b>reflect-metadata</b></td><td>^0.2.2</td><td>Metadatos que necesitan los decoradores de MikroORM (<code>import 'reflect-metadata'</code> en <code>app.ts:3</code>).</td><td><code>src/app.ts</code></td></tr>
       <tr><td><b>dotenv</b></td><td>^17.4.2</td><td>Carga <code>.env</code> (<code>SUPABASE_DB_URL</code>, <code>JWT_SECRET</code>, <code>CORS_ORIGIN</code>, <code>PORT</code>…).</td><td><code>src/app.ts:4</code>, <code>mikro-orm.config.ts:1</code></td></tr>
       <tr><td><b>jsonwebtoken</b></td><td>^9.0.3</td><td>Firma y verificación del token de sesión (<code>jwt.sign</code> / <code>jwt.verify</code>, HS256, vence a las 8 h).</td><td><code>src/security/auth.ts</code></td></tr>
@@ -405,26 +533,27 @@ Mercado Pago ─► POST /api/donaciones/webhook ─► DonationService.processW
   <h3>Estructura de carpetas</h3>
 <pre><code>src/
   app.ts               punto de entrada: middlewares globales, routers, estáticos, manejo de errores
-  mikro-orm.config.ts  conexión a PostgreSQL y registro de entidades
-  entities/            12 clases con decoradores de MikroORM (una por tabla)
-  routes/              un router por recurso: URL → middleware de permiso → controlador
-  controllers/         lee req, valida, llama al servicio y elige el código de éxito; sin try/catch
-  schemas/             esquemas de Zod, un archivo por recurso (match.schema.ts, item.schema.ts…)
-  services/            reglas de negocio, transacciones y bloqueos
-  repositories/        user.repository.ts (acceso a datos de usuarios)
-  types/               DTOs: Crear…DTO, Actualizar…DTO, …PublicoDTO
-  security/            auth.ts (JWT y cookie), password.ts (scrypt), authorization.ts (permisos y routeId)
+  mikro-orm.config.ts  conexión a PostgreSQL y registro de las 13 entidades
+  entities/            13 clases con decoradores de MikroORM (una por tabla, incluida Donacion)
+  routes/              11 routers: auth, donation, game + 8 CRUDs (URL → permiso → controlador)
+  controllers/         11 controladores (incluidos auth.controller y donation.controller); sin try/catch
+  schemas/             esquemas de Zod, un archivo por recurso (incluye donation.schema.ts)
+  services/            reglas de negocio, transacciones, bloqueos, auth.service y clientes MP/DolarAPI
+  repositories/        user.repository.ts (acceso a datos y ordenamiento por prioridad de rol e ID)
+  types/               DTOs: Crear…DTO, Actualizar…DTO, …PublicoDTO (incluye donation.dto.ts)
+  security/            auth.ts (primitivas JWT, revocación, rate limiter y createRequireAuth), password.ts, authorization.ts
   shared/validate.ts   validatePayload() y el middleware validate(): ejecutan los esquemas
   shared/error-handler.ts  handleErrors: el único middleware que traduce un error a HTTP
-  tests/ integration/  vitest (unitarios) y node:test (integración contra la BD)
+  tests/ integration/  vitest (23 archivos, 153 tests) y node:test (1 archivo, 23 tests contra BD)
 frontend/src/
-  main.tsx → App.tsx   monta Providers y rutas
+  main.tsx → App.tsx   monta Providers y rutas (incluye /donations y rutas /new y /:id/edit)
   context/             UserContext (solo la sesión y los roles), ThemeContext, ToastContext
-  hooks/               useCarga (carga por demanda), useDirectorioUsuarios
-  services/            api.ts (único fetch) + un archivo por recurso
-  pages/ components/   pantallas y piezas de UI (Modal, NoticeModal, ErrorRenderer…)
+  hooks/               useCarga (carga por demanda), useDirectorioUsuarios, enfocarAlMontar
+  services/            api.ts (único fetch) + 10 servicios por recurso (incluye donation.service.ts)
+  utils/               userRoles.ts (prioridad y etiquetas de rol)
+  pages/ components/   pantallas, FormPages dedicadas, estilos *.inline.css, donaciones/ y ui/ (Modal, NoticeModal, ErrorRenderer/errorUtils/ErrorBanner)
   interfaces.ts        tipos que reflejan las entidades
-e2e/                   Playwright</code></pre>
+e2e/                   Playwright + axe-core (4 archivos, 9 tests)</code></pre>
 
   <h3>Arquitectura en capas</h3>
   <div class="tbl"><table>
@@ -446,17 +575,17 @@ e2e/                   Playwright</code></pre>
   <h3>El recorrido de cualquier request (<code>src/app.ts</code>)</h3>
   <div class="pipe">
     <div><code>api()</code> hace <code>fetch('/api/…')</code> con la cookie <span class="meta">api.ts:65</span></div>
-    <div>CORS y cabeceras <span class="meta">app.ts:43-64</span></div>
-    <div><code>express.json</code> (64 KB) <span class="meta">app.ts:67</span></div>
-    <div>Defensa CSRF por <code>Origin</code> <span class="meta">app.ts:68-80</span></div>
-    <div><code>RequestContext.create</code>: un EM por request <span class="meta">app.ts:83</span></div>
-    <div><code>auth.requireAuth</code> verifica el JWT y carga <code>req.identity</code> <span class="meta">auth.ts:185</span></div>
+    <div>CORS y cabeceras <span class="meta">app.ts:44-65</span></div>
+    <div><code>express.json</code> (64 KB) <span class="meta">app.ts:68</span></div>
+    <div>Defensa CSRF por <code>Origin</code> <span class="meta">app.ts:69-81</span></div>
+    <div><code>RequestContext.create</code>: un EM por request <span class="meta">app.ts:84</span></div>
+    <div><code>auth.requireAuth</code> verifica el JWT y carga <code>req.identity</code> en 1 SQL <span class="meta">auth.ts:159-191</span></div>
     <div>Middleware de permiso del router <span class="meta">authorization.ts</span></div>
     <div>Controlador → validador → servicio <span class="meta">controllers/ services/</span></div>
     <div><code>em.flush()</code> → SQL → DTO en JSON</div>
-    <div>Si algo lanza en cualquier capa: Express 5 lo reenvía a <code>handleErrors</code> <span class="meta">error-handler.ts:121 · app.ts:145</span></div>
+    <div>Si algo lanza en cualquier capa: Express 5 lo reenvía a <code>handleErrors</code> <span class="meta">error-handler.ts:121 · app.ts:149</span></div>
   </div>
-  <p>Los routers se montan en <code>app.ts:105-115</code>. Todos pasan por <code>auth.requireAuth</code> salvo <code>/api/auth</code> (línea 106), que contiene el registro y el login. Si no existe la ruta, <code>app.ts:140-142</code> lanza <code>HttpError(404, …)</code>. El middleware de errores es el último: <code>app.use(handleErrors)</code> (línea 145), el único punto donde un error se convierte en respuesta HTTP.</p>
+  <p>Los routers se montan en <code>app.ts:107-119</code>. Todos pasan por <code>auth.requireAuth</code> salvo <code>/api/auth</code> (línea 108, registro y login) y <code>/api/donaciones/webhook</code> (línea 109, llamado por Mercado Pago). Si no existe la ruta, <code>app.ts:144-146</code> lanza <code>HttpError(404, …)</code>. El middleware de errores es el último: <code>app.use(handleErrors)</code> (línea 149), el único punto donde un error se convierte en respuesta HTTP.</p>
 
   <h3>Ideas que se repiten en todos los casos de uso</h3>
   <ul>
@@ -482,17 +611,34 @@ e2e/                   Playwright</code></pre>
   </div>
 
   <div class="imports"><b>Imports y librerías de este caso</b>
-<pre><code>// src/security/auth.ts:1-10
-import jwt from 'jsonwebtoken';
-import { createHmac } from 'node:crypto';
-import { Router, type Request, type RequestHandler } from 'express';
-import { EntityManager, UniqueConstraintViolationException } from '@mikro-orm/core';
+<pre><code>// src/routes/auth.routes.ts:1-10 (router + armado de capas)
+import { Router } from 'express';
+import { EntityManager } from '@mikro-orm/core';
+import { AuthController } from '../controllers/auth.controller';
+import { AuthService } from '../services/auth.service';
+import { createRateLimiter, createRequireAuth, createRevocationList, jwtSecret } from '../security/auth';
+
+// src/controllers/auth.controller.ts:1-11 (HTTP, Zod y cookies)
+import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { crearUsuarioSchema } from '../schemas/user.schema';
+import { cookieName, sessionDuration, tokenFromRequest, verificarToken, type RevocationList } from '../security/auth';
+import { AuthService } from '../services/auth.service';
+
+// src/services/auth.service.ts:1-7 (reglas de negocio, transacción y 1 consulta SQL)
+import { EntityManager, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { Usuario } from '../entities/User.entity';
 import { Jugador } from '../entities/Player.entity';
 import { Anfitrion } from '../entities/Host.entity';
-import { crearUsuarioSchema } from '../schemas/user.schema';
-import { hashPassword, verifyPassword } from './password';
+import { emitirToken, type Account, type Identity } from '../security/auth';
+import { HttpError } from '../security/authorization';
+import { hashPassword, verifyPassword } from '../security/password';
+
+// src/security/auth.ts:1-4 (primitivas puras de JWT, revocación y requireAuth, sin BD)
+import jwt from 'jsonwebtoken';
+import { createHmac } from 'node:crypto';
+import type { Request, RequestHandler } from 'express';
+import { HttpError } from './authorization';
 
 // frontend/src/context/UserContext.tsx:1-11
 import {
@@ -511,18 +657,18 @@ import { api, ApiError, SESSION_EXPIRED_EVENT } from '../services/api';</code></
   <h3>Roadmap: registro</h3>
   <ol class="road">
     <li><span class="layer">Frontend · página</span><h4>El usuario completa el formulario</h4>
-      <p class="file"><code>frontend/src/pages/RegisterPage.tsx</code>. La función <code>validar()</code> (línea 11) repite las reglas del backend para avisar antes de enviar: nombre ≥ 2, nickname ≥ 3, contraseña ≥ 6 y que ambas contraseñas coincidan. El comentario de las líneas 9-10 aclara que <i>«el servidor vuelve a validar»</i>. <code>handleRegister</code> (línea 45) llama a <code>registrarUsuario(…)</code> (línea 56) y, si sale bien, <code>navigate('/login')</code> (hook <code>useNavigate</code> de <code>react-router-dom</code>). El rol se elige con <code>useState&lt;'jugador' | 'anfitrion'&gt;</code> (línea 39).</p></li>
+      <p class="file"><code>frontend/src/pages/RegisterPage.tsx</code>. El esquema Zod <code>registroSchema</code> (líneas 12-25) repite las reglas del backend para avisar campo por campo (<code>erroresCampo</code>) antes de enviar: nombre ≥ 2, nickname ≥ 3, contraseña ≥ 6 y que ambas contraseñas coincidan (<code>.refine</code> con <code>path: ['repetida']</code>). El comentario de las líneas 10-11 aclara que <i>«el servidor vuelve a validar»</i>. <code>handleRegister</code> (línea 45) corre <code>registroSchema.safeParse</code>, llama a <code>registrarUsuario(…)</code> (línea 67) y, si sale bien, <code>navigate('/login')</code>. El rol se elige con <code>useState&lt;'jugador' | 'anfitrion'&gt;</code> (línea 38).</p></li>
     <li><span class="layer">Frontend · contexto</span><h4>El contexto manda el POST</h4>
       <p class="file"><code>UserContext.tsx:108-121</code>: <code>await api('/auth/register', 'POST', { nombreUsuario, nickname, contrasena, tipo })</code> y después setea el mensaje «Cuenta creada. Ya podés iniciar sesión.». La función <code>api</code> está en <code>services/api.ts:58</code> y hace <code>fetch(`/api${path}`, { method, credentials: 'same-origin', … })</code> (líneas 65-70); el <code>Content-Type</code> y el <code>body</code> solo se agregan si hay datos.</p></li>
     <li><span class="layer">Servidor · freno</span><h4>Límite de intentos por IP</h4>
-      <p class="file"><code>auth.ts:124-145</code>, función <code>createRateLimiter()</code>, montada con <code>router.use(createRateLimiter())</code> (línea 289) antes de las rutas de <code>/api/auth</code>. Cuenta los POST por <code>req.ip</code> en el <code>Map attempts</code> (línea 125) y devuelve 429 pasados 30 en 15 minutos (líneas 139-142); el logout no cuenta (línea 127). Por eso <code>app.ts:30</code> activa <code>app.set('trust proxy', 1)</code> en producción: detrás de Render la IP real viaja en <code>X-Forwarded-For</code>.</p></li>
-    <li><span class="layer">Servidor · validación</span><h4>Zod valida y le suma el campo <code>tipo</code></h4>
-      <p class="file"><code>auth.ts:158</code>: <code>const registerSchema = crearUsuarioSchema.extend({ tipo: z.enum(['jugador', 'anfitrion']) })</code>, y el handler <code>register</code> empieza con <code>registerSchema.parse(req.body)</code> (línea 216). El esquema base está en <code>src/schemas/user.schema.ts:5-23</code> (<code>.trim()</code>, <code>.min()</code>, <code>.max()</code>) y termina en <code>.strict()</code>: cualquier campo no declarado, como <code>idUsuario</code>, se rechaza. Si <code>.parse</code> falla lanza <code>ZodError</code>; como el handler es <code>async</code>, Express 5 reenvía el rechazo a <code>handleErrors</code> (<code>shared/error-handler.ts:126-127</code>), que responde 400.</p></li>
-    <li><span class="layer">Servidor · regla</span><h4>El nickname no puede repetirse</h4>
-      <p class="file"><code>auth.ts:218</code> busca primero con <code>em.findOne(Usuario, { nickname: data.nickname })</code> para dar un mensaje claro (409). Pero dos registros simultáneos podrían pasar esa consulta, así que la BD es la última barrera: <code>User.entity.ts:19</code> declara <code>unique: true</code> y <code>auth.ts:241</code> captura <code>UniqueConstraintViolationException</code> (importada de <code>@mikro-orm/core</code>) para devolver el mismo mensaje. Es el único <code>try/catch</code> de negocio que queda en un handler: existe para traducir ese error a un mensaje específico del registro; cualquier otro error se vuelve a lanzar (línea 245).</p></li>
+      <p class="file"><code>src/security/auth.ts:129-149</code>, función <code>createRateLimiter()</code>, montada en <code>src/routes/auth.routes.ts:26</code> (<code>router.use(createRateLimiter())</code>) antes de las rutas de <code>/api/auth</code>. Cuenta los POST por <code>req.ip</code> en el <code>Map attempts</code> (línea 130) y lanza <code>HttpError(429, …)</code> pasados 30 en 15 minutos (líneas 144-146); el logout no cuenta (línea 132). Por eso <code>app.ts:31</code> activa <code>app.set('trust proxy', 1)</code> en producción: detrás de Render la IP real viaja en <code>X-Forwarded-For</code>.</p></li>
+    <li><span class="layer">Servidor · controlador y validación</span><h4><code>AuthController.register</code> y Zod</h4>
+      <p class="file"><code>src/routes/auth.routes.ts:27</code> delega en <code>controller.register(req, res)</code> (<code>src/controllers/auth.controller.ts:35-38</code>). En la línea 13 define <code>registerSchema = crearUsuarioSchema.extend({ tipo: z.enum(['jugador', 'anfitrion']) })</code> y en la 36 ejecuta <code>registerSchema.parse(req.body)</code>. El esquema base está en <code>src/schemas/user.schema.ts:5-23</code> (<code>.trim()</code>, <code>.min()</code>, <code>.max()</code>, <code>.strict()</code>). Si <code>.parse</code> falla lanza <code>ZodError</code> y Express 5 lo reenvía a <code>handleErrors</code> (<code>shared/error-handler.ts:126-127</code>) → 400.</p></li>
+    <li><span class="layer">Servidor · servicio y regla</span><h4><code>AuthService.register</code>: el nickname no puede repetirse</h4>
+      <p class="file"><code>src/services/auth.service.ts:55</code> busca primero con <code>this.em.findOne(Usuario, { nickname: data.nickname })</code> y lanza <code>HttpError(409, nicknameEnUso)</code>. Para dos registros simultáneos, <code>User.entity.ts:20</code> declara <code>unique: true</code> y <code>auth.service.ts:75-81</code> captura <code>UniqueConstraintViolationException</code> para lanzar el mismo <code>HttpError(409, nicknameEnUso)</code>; cualquier otro error se vuelve a lanzar.</p></li>
     <li><span class="layer">Servidor · persistencia</span><h4>Usuario y rol en una sola transacción</h4>
-<figure class="src"><figcaption>src/security/auth.ts:224-238</figcaption>
-<pre><code>const result = await em.transactional(async (tx) =&gt; {
+<figure class="src"><figcaption>src/services/auth.service.ts:60-74</figcaption>
+<pre><code>return await this.em.transactional(async (tx) =&gt; {
   const usuario = tx.create(Usuario, {
     nombreUsuario: data.nombreUsuario,
     nickname: data.nickname,
@@ -537,22 +683,23 @@ import { api, ApiError, SESSION_EXPIRED_EVENT } from '../services/api';</code></
   await tx.flush();
   return publicUser(usuario);
 });</code></pre></figure>
-      <p class="file"><code>Jugador</code> y <code>Anfitrión</code> comparten la clave primaria con <code>Usuario</code>: <code>@OneToOne({ entity: () =&gt; Usuario, primary: true, fieldName: 'idUsuario' })</code> (<code>Player.entity.ts</code> y <code>Host.entity.ts</code>, línea 6). Es la forma de modelar «un usuario es jugador o anfitrión» con tablas separadas. Si falla el segundo insert, el usuario tampoco se guarda. La respuesta (201) usa <code>publicUser</code> (<code>auth.ts:151</code>), que no incluye la contraseña.</p></li>
+      <p class="file"><code>Jugador</code> y <code>Anfitrión</code> comparten la clave primaria con <code>Usuario</code>: <code>@OneToOne({ entity: () =&gt; Usuario, primary: true, fieldName: 'idUsuario' })</code> (<code>Player.entity.ts</code> y <code>Host.entity.ts</code>, línea 6). Si falla el segundo insert, el usuario tampoco se guarda. La respuesta (201 en <code>auth.controller.ts:37</code>) usa <code>publicUser</code> (<code>auth.service.ts:19-25</code>), que omite la contraseña e incluye <code>tituloDonador</code> si el usuario lo eligió.</p></li>
   </ol>
 
   <h3>Roadmap: inicio de sesión</h3>
   <ol class="road">
     <li><span class="layer">Frontend</span><h4>Clic en «Ingresar»</h4>
-      <p class="file"><code>LoginPage.tsx:25</code> <code>handleLogin</code> corta con «Completa todos los campos» si falta algo (línea 28) y llama a <code>loguearse(nickname, contrasena)</code> dentro de un <code>try/catch/finally</code> (líneas 34-41) para mostrar el error o apagar el estado <code>busy</code>. El input de contraseña usa <code>type={verContrasena ? 'text' : 'password'}</code> y <code>autoComplete="current-password"</code> (líneas 81-82).</p></li>
+      <p class="file"><code>LoginPage.tsx:34</code> <code>handleLogin</code> valida con el esquema Zod <code>loginSchema</code> (líneas 10-13): si falta algún campo muestra errores por campo (<code>erroresCampo</code>) y «Completa todos los campos» (línea 46); si pasa, llama a <code>loguearse(validacion.data.nickname, validacion.data.contrasena)</code> (línea 52) dentro de <code>try/catch/finally</code>. El input de contraseña usa <code>type={verContrasena ? 'text' : 'password'}</code> y <code>autoComplete="current-password"</code> (líneas 102-103).</p></li>
     <li><span class="layer">Frontend · contexto</span><h4><code>loguearse</code></h4>
       <p class="file"><code>UserContext.tsx:123-129</code>: <code>api&lt;Session&gt;('/auth/login', 'POST', { nickname, contrasena })</code>, sube <code>sessionVersion.current</code> (descarta respuestas viejas de <code>/auth/me</code>) y guarda la sesión con <code>setSession({ usuario: s.usuario, roles: s.roles })</code>. No guarda ningún token (ni en <code>localStorage</code> ni en memoria) y ya no trae listados: el contexto conserva <b>solo</b> el usuario y sus roles.</p></li>
-    <li><span class="layer">Servidor · validación</span><h4>Esquema estricto del login</h4>
-      <p class="file"><code>auth.ts:159-164</code>, <code>loginSchema</code>: <code>z.object({ nickname: z.string().trim().min(1).max(50), contrasena: z.string().min(1).max(100) }).strict()</code>; el handler <code>login</code> lo ejecuta en la línea 250. En el login no se exige el mínimo de 6 caracteres: solo se comprueba la credencial.</p></li>
-    <li><span class="layer">Servidor · verificación</span><h4>Comparación en tiempo constante</h4>
-      <p class="file"><code>auth.ts:254-257</code> llama a <code>verifyPassword(data.contrasena, usuario?.contrasena ?? `s$${'0'.repeat(32)}$${'0'.repeat(64)}`)</code>. Si el nickname no existe se usa un hash ficticio con el mismo formato, así <code>scrypt</code> corre igual y no se puede averiguar qué nicknames existen midiendo el tiempo. Ambos casos devuelven el mismo 401 «Usuario o contraseña incorrecta» (líneas 259-262). Lo cubre el test <i>«da el mismo mensaje para nickname inexistente y contraseña incorrecta»</i> en <code>src/tests/auth.accounts.test.ts</code>.</p></li>
+    <li><span class="layer">Servidor · controlador</span><h4>Esquema estricto del login</h4>
+      <p class="file"><code>src/routes/auth.routes.ts:28</code> → <code>AuthController.login</code> (<code>src/controllers/auth.controller.ts:40-47</code>) ejecuta <code>loginSchema.parse(req.body)</code> (esquema en líneas 14-19: <code>nickname</code> y <code>contrasena</code> con <code>.strict()</code>). En el login no se exige el mínimo de 6 caracteres: solo se comprueba la credencial.</p></li>
+    <li><span class="layer">Servidor · servicio</span><h4>Comparación en tiempo constante</h4>
+      <p class="file"><code>src/services/auth.service.ts:85-92</code> llama a <code>verifyPassword(contrasena, usuario?.contrasena ?? `s$${'0'.repeat(32)}$${'0'.repeat(64)}`)</code>. Si el nickname no existe se usa un hash ficticio con el mismo formato, así <code>scrypt</code> corre igual y no se puede averiguar qué nicknames existen midiendo el tiempo. Ambos casos lanzan el mismo <code>HttpError(401, 'Usuario o contraseña incorrecta')</code> (línea 92). Lo cubre el test <i>«da el mismo mensaje para nickname inexistente y contraseña incorrecta»</i> en <code>src/tests/auth.accounts.test.ts</code>.</p></li>
     <li><span class="layer">Servidor · sesión</span><h4>Se firma el JWT y viaja en la cookie</h4>
-<figure class="src"><figcaption>src/security/auth.ts:66-76 y 264-268</figcaption>
-<pre><code>export function emitirToken(
+<figure class="src"><figcaption>src/security/auth.ts:71-81 · src/services/auth.service.ts:94-104 · src/controllers/auth.controller.ts:44-46</figcaption>
+<pre><code>// src/security/auth.ts:71-81
+export function emitirToken(
   idUsuario: number,
   nickname: string,
   contrasenaHasheada: string,
@@ -564,21 +711,29 @@ import { api, ApiError, SESSION_EXPIRED_EVENT } from '../services/api';</code></
   );
 }
 
-// El token viaja solo en la cookie httpOnly: el JavaScript del navegador nunca lo ve.
-const token = emitirToken(usuario.idUsuario, usuario.nickname, usuario.contrasena);
+// src/services/auth.service.ts:94-104 (roles en 1 consulta con LEFT JOIN)
+const account = await this.findAccount(usuario.idUsuario);
+const roles: Identity = account?.identity ?? { idUsuario: usuario.idUsuario, anfitrion: false, jugador: false };
+return {
+  token: emitirToken(usuario.idUsuario, usuario.nickname, usuario.contrasena),
+  usuario: publicUser(usuario),
+  roles,
+};
+
+// src/controllers/auth.controller.ts:44-46 (solo en cookie httpOnly)
 res
-  .cookie(cookieName, token, { ...cookieOptions, maxAge: sessionDuration })
-  .json({ usuario: publicUser(usuario), roles: await findIdentity(usuario.idUsuario) });</code></pre></figure>
-      <p class="file">El token es un <b>JWT</b> firmado con HS256 que vence a las 8 h (<code>JWT_EXPIRES_IN</code>, línea 35). El <i>payload</i> lleva <code>idUsuario</code>, <code>nickname</code> y <code>pwv</code>: una huella de 16 caracteres del hash guardado, calculada con <code>createHmac('sha256', jwtSecret())</code> (<code>versionContrasena</code>, líneas 62-64). Si el usuario cambia la contraseña, cambia el hash, cambia <code>pwv</code> y todos sus tokens anteriores dejan de valer. El secreto sale de <code>jwtSecret()</code> (líneas 51-59): <code>JWT_SECRET</code> es <b>obligatorio</b>, y solo las pruebas (<code>NODE_ENV=test</code> o Vitest) usan uno fijo. El token <b>no</b> va en el JSON de la respuesta: solo en la cookie. La respuesta trae <code>roles</code>, calculados por <code>findIdentity()</code> (línea 177) con dos consultas en paralelo.</p></li>
+  .cookie(cookieName, token, { ...cookieOptions(), maxAge: sessionDuration })
+  .json({ usuario, roles });</code></pre></figure>
+      <p class="file">El token es un <b>JWT</b> firmado con HS256 que vence a las 8 h (<code>JWT_EXPIRES_IN</code>, <code>auth.ts:41</code>). El <i>payload</i> lleva <code>idUsuario</code>, <code>nickname</code> y <code>pwv</code>: una huella de 16 caracteres del hash guardado, calculada con <code>createHmac('sha256', jwtSecret())</code> (<code>versionContrasena</code>, <code>auth.ts:67-69</code>). Si el usuario cambia la contraseña, cambia el hash, cambia <code>pwv</code> y todos sus tokens anteriores dejan de valer. El secreto sale de <code>jwtSecret()</code> (<code>auth.ts:56-64</code>): <code>JWT_SECRET</code> es <b>obligatorio</b>. El token <b>no</b> va en el JSON: solo en la cookie. Los <code>roles</code> salen de <code>AuthService.findAccount()</code> (<code>auth.service.ts:29-51</code>) en <b>una única consulta SQL con <code>LEFT JOIN</code></b> a <code>anfitriones</code> y <code>jugadores</code>.</p></li>
     <li><span class="layer">Frontend</span><h4>Entrar al sistema</h4>
-      <p class="file">La respuesta llega a <code>loguearse</code>; <code>LoginPage</code> hace <code>navigate('/dashboard')</code> (línea 36). El <code>useEffect</code> de la línea 19 también redirige si ya hay <code>usuarioLogueado</code>. Todo lo que sigue lo cubre el CU2.</p></li>
+      <p class="file">La respuesta llega a <code>loguearse</code>; <code>LoginPage</code> hace <code>navigate('/dashboard')</code> (línea 53). El <code>useEffect</code> de las líneas 28-32 también redirige si ya hay <code>usuarioLogueado</code>. Todo lo que sigue lo cubre el CU2.</p></li>
   </ol>
 
   <div class="say"><b class="t">Qué contarle al profesor</b>
     <ul>
-      <li>El rol no lo decide el frontend ni viaja en el token: sale de la base en cada request (<code>findIdentity()</code>) y queda en <code>req.identity</code>.</li>
-      <li>La contraseña nunca se guarda ni se devuelve en claro; el hash usa <code>node:crypto</code> (scrypt) y el token lo firma <code>jsonwebtoken</code> con un secreto que solo conoce el servidor.</li>
-      <li>Pruebas: <code>src/tests/auth.accounts.test.ts</code> (registro sin devolver la contraseña, nickname repetido, contraseña corta, login/me/logout, <i>«invalida la sesión cuando cambia la contraseña del usuario»</i>, tokens sin <code>pwv</code>, con otro secreto o vencidos, y <i>«sin JWT_SECRET fuera de las pruebas la aplicación no arranca»</i>) y, contra la BD real, <code>src/integration/game.test.ts</code> («registro persistente, hash, perfil atómico y nickname duplicado»).</li>
+      <li><code>/api/auth</code> ahora respeta exactamente las mismas capas que el resto del backend (PR #90): <code>auth.routes.ts</code> arma rutas y middleware, <code>auth.controller.ts</code> maneja HTTP/Zod/cookies, <code>auth.service.ts</code> habla con la BD y <code>security/auth.ts</code> contiene solo primitivas puras de JWT y revocación sin conocer MikroORM.</li>
+      <li>El rol no lo decide el frontend ni viaja en el token: sale de la base en cada request en <b>una sola consulta SQL</b> (<code>findAccount</code>) y queda en <code>req.identity</code>.</li>
+      <li>Pruebas: <code>src/tests/auth.accounts.test.ts</code> (15 tests: registro sin contraseña, nickname repetido, contraseña corta, login/me/logout, cambio de contraseña invalida sesión, tokens inválidos y arranque sin <code>JWT_SECRET</code>) y <code>src/integration/game.test.ts</code>.</li>
     </ul>
   </div>
 
@@ -602,54 +757,58 @@ import { ThemeToggle } from '../components/ui/ThemeToggle';</code></pre>
   </div>
   <ol class="road">
     <li><span class="layer">Frontend · arranque</span><h4>Montaje de los Providers</h4>
-      <p class="file"><code>main.tsx:6-10</code> hace <code>createRoot(…).render(&lt;StrictMode&gt;&lt;App /&gt;&lt;/StrictMode&gt;)</code>. <code>App.tsx:24-27</code> anida <code>&lt;ThemeProvider&gt;</code> → <code>&lt;UserProvider&gt;</code> → <code>&lt;ToastProvider&gt;</code> → <code>&lt;BrowserRouter&gt;</code>, así cualquier pantalla puede llamar a <code>useUser()</code> (<code>UserContext.tsx:175</code>).</p></li>
+      <p class="file"><code>main.tsx:6-10</code> hace <code>createRoot(…).render(&lt;StrictMode&gt;&lt;App /&gt;&lt;/StrictMode&gt;)</code>. <code>App.tsx:29-32</code> anida <code>&lt;ThemeProvider&gt;</code> → <code>&lt;UserProvider&gt;</code> → <code>&lt;ToastProvider&gt;</code> → <code>&lt;BrowserRouter&gt;</code>, así cualquier pantalla puede llamar a <code>useUser()</code> (<code>UserContext.tsx:175</code>).</p></li>
     <li><span class="layer">Frontend · efecto</span><h4>Al montar, preguntar «¿quién soy?»</h4>
       <p class="file"><code>UserContext.tsx:70-94</code>: un <code>useEffect</code> define <code>restaurarSesion</code> con <code>async/await</code> y hace <code>await api&lt;Session&gt;('/auth/me')</code> (línea 76), con la bandera <code>active</code> para no actualizar estado si el componente se desmontó. La cookie <code>httpOnly</code> viaja sola; el frontend no tiene token que adjuntar. Mientras tanto <code>cargandoSesion</code> vale <code>true</code>. Si responde 401 no muestra error (es lo esperado sin sesión); cualquier otro error sí.</p></li>
-    <li><span class="layer">Servidor · middleware</span><h4><code>requireAuth</code></h4>
-<figure class="src"><figcaption>src/security/auth.ts:185-213</figcaption>
-<pre><code>const requireAuth: RequestHandler = async (req, res, next) =&gt; {
-  const token = tokenFromRequest(req);
-  if (!token || revokedTokens.has(token)) {
-    res.status(401).json({ message: 'Iniciá sesión para continuar' });
-    return;
-  }
+    <li><span class="layer">Servidor · middleware</span><h4><code>createRequireAuth</code> (1 consulta por request, sin repetir)</h4>
+<figure class="src"><figcaption>src/security/auth.ts:159-191</figcaption>
+<pre><code>export function createRequireAuth(
+  findAccount: (idUsuario: number) =&gt; Promise&lt;Account | null&gt;,
+  revokedTokens: RevocationList,
+): RequestHandler {
+  return async (req, _res, next) =&gt; {
+    // app.ts monta requireAuth en /api y otra vez en cada recurso (/api/partidas, ...): si este
+    // mismo request ya fue autenticado no se repite la verificación ni la consulta.
+    if (req.identity) {
+      next();
+      return;
+    }
+    const token = tokenFromRequest(req);
+    if (!token || revokedTokens.has(token)) {
+      throw new HttpError(401, 'Iniciá sesión para continuar');
+    }
 
-  let payload: TokenPayload;
-  try {
-    payload = verificarToken(token);
-  } catch {
-    res.status(401).json({ message: sesionExpirada });
-    return;
-  }
+    let payload: TokenPayload;
+    try {
+      payload = verificarToken(token);
+    } catch {
+      throw new HttpError(401, sesionExpirada);
+    }
 
-  const [usuario, roles] = await Promise.all([
-    em.findOne(Usuario, { idUsuario: payload.idUsuario }),
-    findIdentity(payload.idUsuario),
-  ]);
+    const account = await findAccount(payload.idUsuario);
+    if (!account || versionContrasena(account.contrasena) !== payload.pwv) {
+      revokedTokens.add(token, payload.exp);
+      throw new HttpError(401, sesionExpirada);
+    }
 
-  if (!usuario || versionContrasena(usuario.contrasena) !== payload.pwv) {
-    revokedTokens.add(token, payload.exp);
-    res.status(401).json({ message: sesionExpirada });
-    return;
-  }
-
-  req.identity = roles;
-  next();
-};</code></pre></figure>
-      <p class="file">Tres controles en orden: (1) <code>tokenFromRequest</code> (línea 92) saca el token del encabezado <code>Authorization: Bearer …</code> si viene (clientes que no son navegador) o parsea el encabezado <code>Cookie</code> sin librería, y se rechaza si está en la lista de revocados; (2) <code>verificarToken</code> (líneas 79-90) hace <code>jwt.verify(token, jwtSecret(), { algorithms: ['HS256'] })</code>, que valida firma y vencimiento, y además exige que el <i>payload</i> traiga <code>idUsuario</code>, <code>pwv</code> y <code>exp</code> con el tipo correcto; (3) se busca el usuario y se compara <code>versionContrasena(usuario.contrasena)</code> con <code>payload.pwv</code>: si el usuario fue borrado o cambió la contraseña, el token se revoca y responde 401. <code>req.identity</code> está tipado con una declaración global de Express (<code>auth.ts:18-24</code>, <code>declare global { namespace Express … }</code>).</p></li>
+    req.identity = account.identity;
+    next();
+  };
+}</code></pre></figure>
+      <p class="file">Cuatro puntos clave: (1) si <code>req.identity</code> ya fue cargado en el mismo request (<code>auth.ts:166</code>), corta sin repetir la consulta aunque <code>app.ts</code> monte <code>requireAuth</code> en <code>/api</code> y en cada recurso; (2) <code>tokenFromRequest</code> (<code>auth.ts:97-107</code>) lee <code>Authorization: Bearer …</code> o parsea la cookie <code>rpg_session</code> sin librería y revisa la lista de revocados; (3) <code>verificarToken</code> (<code>auth.ts:84-95</code>) verifica firma HS256, vencimiento y estructura del payload; (4) <code>findAccount(payload.idUsuario)</code> (<code>auth.service.ts:44-51</code>) trae contraseña y roles en <b>una sola consulta SQL</b> y compara <code>pwv</code>. Todo rechazo lanza <code>HttpError(401, …)</code> para que responda <code>handleErrors</code>. <code>req.identity</code> se tipa en <code>auth.ts:16-22</code>.</p></li>
     <li><span class="layer">Servidor · ruta</span><h4><code>GET /api/auth/me</code></h4>
-      <p class="file"><code>auth.ts:271-274</code> (handler <code>me</code>, montado en la línea 292 con <code>requireAuth</code>) responde <code>{ usuario: publicUser(usuario), roles: req.identity }</code>. El frontend lo guarda con <code>setSession</code> (<code>UserContext.tsx:78</code>) y nada más: no dispara ninguna carga de listados.</p></li>
+      <p class="file"><code>src/routes/auth.routes.ts:29</code> (con <code>requireAuth</code>) → <code>AuthController.me</code> (<code>auth.controller.ts:49-52</code>) → <code>AuthService.me</code> (<code>auth.service.ts:107-109</code>) responde <code>{ usuario, roles: req.identity }</code>. El frontend lo guarda con <code>setSession</code> (<code>UserContext.tsx:78</code>) sin cargar listados.</p></li>
     <li><span class="layer">Frontend · guardia</span><h4>Rutas privadas</h4>
-      <p class="file"><code>MainLayout.tsx:72-73</code>: <code>if (cargandoSesion) return …Recuperando sesión…</code> y <code>if (!usuarioLogueado) return &lt;Navigate to="/login" replace /&gt;</code>. <code>MainLayout</code> es una <i>layout route</i> (<code>App.tsx:32</code>) que envuelve todas las páginas privadas y dibuja la pantalla hija en <code>&lt;Outlet /&gt;</code> (línea 248).</p></li>
+      <p class="file"><code>MainLayout.tsx:73-74</code>: <code>if (cargandoSesion) return …Recuperando sesión…</code> y <code>if (!usuarioLogueado) return &lt;Navigate to="/login" replace /&gt;</code>. <code>MainLayout</code> es una <i>layout route</i> (<code>App.tsx:37</code>) que envuelve todas las páginas privadas y dibuja la pantalla hija en <code>&lt;Outlet /&gt;</code> (línea 247).</p></li>
     <li><span class="layer">Frontend · expiración</span><h4>401 en cualquier pantalla</h4>
-      <p class="file"><code>api.ts:79-81</code>: si una respuesta es 401 (y no es login ni registro) hace <code>window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))</code>. <code>UserContext.tsx:63-67</code> escucha ese evento y ejecuta <code>clearSession()</code>; <code>MainLayout</code> vuelve a renderizar y redirige a <code>/login</code>. Se usa un evento del <code>window</code> porque <code>api.ts</code> es una función común, fuera del árbol de React, y no puede usar hooks (es uno de los pocos <i>listeners</i> globales que quedaron, y está comentado en el código).</p></li>
+      <p class="file"><code>api.ts:79-81</code>: si una respuesta es 401 (y no es login ni registro) hace <code>window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))</code>. <code>UserContext.tsx:63-67</code> escucha ese evento y ejecuta <code>clearSession()</code>; <code>MainLayout</code> vuelve a renderizar y redirige a <code>/login</code>. Se usa un evento del <code>window</code> porque <code>api.ts</code> es una función común, fuera del árbol de React, y no puede usar hooks (está comentado en el código).</p></li>
     <li><span class="layer">Cierre</span><h4>Logout</h4>
-      <p class="file"><code>MainLayout.tsx:41</code> <code>confirmarLogout</code> (abre antes un <code>Modal</code> de confirmación) → <code>UserContext.tsx:131</code> <code>logout</code> → <code>POST /auth/logout</code> → <code>auth.ts:276-286</code>: agrega el token a la lista de revocados (<code>revokedTokens.add(token, verificarToken(token).exp)</code>) y responde <code>res.clearCookie(cookieName, cookieOptions).sendStatus(204)</code>. Hay que pasar las mismas opciones (<code>path: '/api'</code>) para que el navegador reconozca qué cookie borrar. El E2E <i>«cerrar sesión impide volver a las páginas privadas»</i> (<code>e2e/autenticacion.spec.ts</code>) lo verifica.</p></li>
+      <p class="file"><code>MainLayout.tsx:42</code> <code>confirmarLogout</code> (abre antes un <code>Modal</code> de confirmación) → <code>UserContext.tsx:131</code> <code>logout</code> → <code>POST /auth/logout</code> (<code>auth.routes.ts:30</code>) → <code>AuthController.logout</code> (<code>auth.controller.ts:54-64</code>): agrega el token a la lista de revocados (<code>this.revokedTokens.add(token, verificarToken(token).exp)</code>) y responde <code>res.clearCookie(cookieName, cookieOptions()).sendStatus(204)</code>. Hay que pasar las mismas opciones (<code>path: '/api'</code>) para que el navegador reconozca qué cookie borrar. Lo verifica <code>e2e/autenticacion.spec.ts</code>.</p></li>
   </ol>
   <div class="say"><b class="t">Qué contarle al profesor</b>
     <ul>
-      <li>El JWT es <b>sin estado</b>: el servidor no guarda sesiones, solo verifica la firma. Lo único en memoria es la <b>lista de revocados</b> (<code>createRevocationList</code>, <code>auth.ts:105-117</code>): un <code>Map</code> token → vencimiento que se purga sola en cada alta, porque un token vencido ya no hace falta recordarlo. Límite honesto: si el servidor reinicia, esa lista se pierde y un token «deslogueado» que alguien hubiera copiado volvería a valer hasta su vencimiento; con varias instancias haría falta un almacén compartido (Redis, tabla en BD). El cambio de contraseña, en cambio, sí sobrevive al reinicio porque se comprueba contra la base (<code>pwv</code>).</li>
-      <li><code>JWT_SECRET</code> es obligatorio: <code>createAuth</code> llama a <code>jwtSecret()</code> apenas arranca (<code>auth.ts:167</code>), así el servidor falla al iniciar y no en el primer login. Sin esto, cualquiera que leyera el repositorio podría firmar tokens válidos.</li>
+      <li>El JWT es <b>sin estado</b>: lo único en memoria es la <b>lista de revocados</b> (<code>createRevocationList</code>, <code>auth.ts:110-122</code>), compartida entre el router y <code>requireAuth</code> desde <code>auth.routes.ts:17-23</code>. Límite honesto: si el servidor reinicia esa lista se pierde; en cambio el cambio de contraseña sí sobrevive al reinicio porque <code>pwv</code> se contrasta contra la BD.</li>
+      <li><code>JWT_SECRET</code> es obligatorio: <code>createAuth</code> llama a <code>jwtSecret()</code> al arrancar (<code>auth.routes.ts:15</code>), así el servidor falla al iniciar y no en el primer login.</li>
       <li>Hay doble control: el frontend oculta pantallas, pero la seguridad real está en <code>requireAuth</code> del backend.</li>
     </ul>
   </div>
@@ -683,35 +842,37 @@ export async function verifyPassword(password: string, encoded: string): Promise
   <ul>
     <li><b>Por qué scrypt y no SHA-256:</b> es una función de derivación <i>lenta y que consume memoria a propósito</i>, pensada para contraseñas. Con los parámetros por defecto de Node (N=16384, r=8, p=1) cada intento de fuerza bruta cuesta caro.</li>
     <li><b>Sal aleatoria por usuario</b> (<code>randomBytes(16)</code>, línea 7): dos usuarios con la misma contraseña obtienen hashes distintos y no sirven las tablas precalculadas. Lo comprueba el test <i>«hash con sal distinta…»</i> en <code>src/tests/security.test.ts</code>.</li>
-    <li><b>Formato autodescriptivo</b> <code>s$&lt;sal&gt;$&lt;hash&gt;</code>: 2 + 32 + 1 + 64 = 99 caracteres, para entrar en la columna <code>contrasena</code> de 100 (<code>User.entity.ts:13</code>).</li>
+    <li><b>Formato autodescriptivo</b> <code>s$&lt;sal&gt;$&lt;hash&gt;</code>: 2 + 32 + 1 + 64 = 99 caracteres, para entrar en la columna <code>contrasena</code> de 100 (<code>User.entity.ts:14</code>).</li>
     <li><b><code>timingSafeEqual</code></b> (línea 20) compara byte a byte sin cortar en la primera diferencia, para que el tiempo de respuesta no filtre información.</li>
     <li><b><code>promisify(scrypt)</code></b> convierte la versión con <i>callback</i> en una que devuelve una promesa, y la derivación corre en el <i>thread pool</i> de libuv sin bloquear el event loop.</li>
     <li>Las contraseñas de las <b>partidas privadas</b> usan la misma función (<code>match.service.ts:85</code>) y se verifican con <code>verifyPassword</code> (<code>character.service.ts:87</code>). El repo incluye además el script <code>npm run passwords:migrate</code> (<code>src/scripts/migrate-passwords.ts</code>), relacionado con la migración de contraseñas al formato hasheado.</li>
     <li>Este módulo <b>no cambió</b> con el paso a JWT: el JWT reemplazó la forma de recordar la sesión, no la forma de guardar la contraseña.</li>
   </ul>
 
-  <h4>2. Política de la cookie de sesión (<code>auth.ts:170-175</code>)</h4>
-<figure class="src"><figcaption>src/security/auth.ts:36, 38 y 170-175</figcaption>
-<pre><code>const cookieName = 'rpg_session';
-const sessionDuration = 8 * 60 * 60 * 1000;
+  <h4>2. Política de la cookie de sesión (<code>auth.ts:42-43</code> y <code>auth.controller.ts:21-26</code>)</h4>
+<figure class="src"><figcaption>src/security/auth.ts:42-43 · src/controllers/auth.controller.ts:21-26</figcaption>
+<pre><code>// src/security/auth.ts:42-43
+export const cookieName = 'rpg_session';
+export const sessionDuration = 8 * 60 * 60 * 1000;
 
-const cookieOptions = {
+// src/controllers/auth.controller.ts:21-26
+const cookieOptions = () =&gt; ({
   httpOnly: true,
   sameSite: 'strict' as const,
   secure: process.env.NODE_ENV === 'production',
   path: '/api',
-};</code></pre></figure>
+});</code></pre></figure>
   <div class="tbl"><table>
     <thead><tr><th>Atributo</th><th>Valor</th><th>Qué previene</th></tr></thead>
     <tbody>
       <tr><td><code>httpOnly</code></td><td><code>true</code></td><td>JavaScript de la página no puede leerla (<code>document.cookie</code>), así que un XSS no puede robar el JWT. Por eso el token no se devuelve en el JSON ni se guarda en <code>localStorage</code>.</td></tr>
       <tr><td><code>sameSite</code></td><td><code>'strict'</code></td><td>El navegador no la envía en pedidos que se originan en otro sitio. Primera línea contra CSRF.</td></tr>
-      <tr><td><code>secure</code></td><td><code>true</code> en producción</td><td>Solo viaja por HTTPS. En desarrollo (http://localhost) queda en <code>false</code>, si no el navegador la descartaría.</td></tr>
+      <tr><td><code>secure</code></td><td><code>true</code> en producción</td><td>Solo viaja por HTTPS. Al ser una función (<code>cookieOptions()</code>), lee <code>NODE_ENV</code> al emitir la cookie. En desarrollo (http://localhost) queda en <code>false</code>.</td></tr>
       <tr><td><code>path</code></td><td><code>'/api'</code></td><td>Solo se adjunta a las llamadas de la API, no a los archivos estáticos.</td></tr>
-      <tr><td><code>maxAge</code></td><td>8 h (<code>auth.ts:267</code>)</td><td>La cookie vence sola; además el propio JWT lleva su <code>exp</code> de 8 h, que <code>jwt.verify</code> controla en el servidor.</td></tr>
+      <tr><td><code>maxAge</code></td><td>8 h (<code>auth.controller.ts:45</code>)</td><td>La cookie vence sola; además el propio JWT lleva su <code>exp</code> de 8 h, que <code>jwt.verify</code> controla en el servidor.</td></tr>
     </tbody>
   </table></div>
-  <p>Defensa en profundidad: además de <code>SameSite=Strict</code>, <code>app.ts:68-80</code> rechaza con 403 todo POST/PUT/DELETE cuyo <code>Origin</code> no sea el frontend autorizado ni el propio servidor. Lo prueba <code>src/tests/origin.test.ts</code> (<i>«rechaza con 403 un Origin ajeno»</i>). Se explica con más detalle en el punto de Renzo.</p>
+  <p>Defensa en profundidad: además de <code>SameSite=Strict</code>, <code>app.ts:69-81</code> rechaza con 403 todo POST/PUT/DELETE cuyo <code>Origin</code> no sea el frontend autorizado ni el propio servidor. Lo prueba <code>src/tests/origin.test.ts</code> (<i>«rechaza con 403 un Origin ajeno»</i>). Se explica con más detalle en el punto de Renzo.</p>
 
   <h4>3. Autorización: quién puede qué (<code>src/security/authorization.ts</code>)</h4>
   <p>Autenticación responde «¿quién sos?» y autorización «¿podés hacer esto?». Son <i>middlewares</i> que se enganchan en cada ruta y usan <code>req.identity</code>. Ninguno responde por su cuenta: todo rechazo se <b>lanza</b> como <code>HttpError</code> y lo responde el middleware de errores (los que son <code>async</code> también, porque Express 5 reenvía los rechazos de promesas).</p>
@@ -793,7 +954,7 @@ import { requireAnfitrionForPartida, requireHostedGameMiddleware } from '../secu
   </div>
   <ol class="road">
     <li><span class="layer">Frontend</span><h4>Formulario genérico <code>ModulePage</code></h4>
-      <p class="file"><code>App.tsx:51</code> monta <code>&lt;ModulePage key="partidas" resource="partidas" /&gt;</code>. La pantalla se arma con un objeto de configuración (<code>ModulePage.tsx:40-54</code>): para <code>partidas</code> declara los campos <code>nombre</code>, <code>estado</code>, <code>limiteJugadores</code>, <code>esPrivada</code> y <code>contrasena</code>, cada uno creado con el helper <code>field()</code> (línea 35). <code>save()</code> (desde la línea 213) convierte tipos con <code>Number()</code>, agrega <code>data.idUsuarioAnfitrion = userId</code> al crear (línea 234), borra la contraseña si la partida es pública (línea 235) y hace <code>api(…, selected ? 'PUT' : 'POST', data)</code> (línea 236). Todo pasa por <code>perform()</code> (línea 184), que maneja <code>busy</code>, errores (con <code>NoticeModal</code> y <i>toast</i>) y recarga con <code>setRevision</code>.</p></li>
+      <p class="file"><code>App.tsx:60</code> monta <code>&lt;ModulePage key="partidas" resource="partidas" /&gt;</code>. La pantalla se arma con un objeto de configuración (<code>ModulePage.tsx:41-55</code>): para <code>partidas</code> declara los campos <code>nombre</code>, <code>estado</code>, <code>limiteJugadores</code>, <code>esPrivada</code> y <code>contrasena</code>, cada uno creado con el helper <code>field()</code> (línea 36). <code>save()</code> (líneas 230-255) convierte tipos con <code>Number()</code>, agrega <code>data.idUsuarioAnfitrion = userId</code> al crear (línea 251), borra la contraseña si la partida es pública (línea 252) y hace <code>api(…, selected ? 'PUT' : 'POST', data)</code> (línea 253). Todo pasa por <code>perform()</code> (líneas 201-229), que maneja <code>busy</code>, errores (con <code>NoticeModal</code> y <i>toast</i>) y recarga con <code>setRevision</code>.</p></li>
     <li><span class="layer">Ruta + permiso</span><h4><code>POST /api/partidas</code></h4>
       <p class="file"><code>match.routes.ts:16</code>: <code>router.post('/', requireAnfitrionForPartida, (req, res) =&gt; controller.createMatch(req, res))</code>. El middleware (<code>authorization.ts:123-128</code>) exige ser anfitrión <b>y</b> que <code>req.body.idUsuarioAnfitrion</code> sea tu id. Así nadie crea partidas a nombre de otro aunque manipule el body.</p></li>
     <li><span class="layer">Controlador</span><h4><code>MatchController.createMatch</code></h4>
@@ -804,7 +965,7 @@ import { requireAnfitrionForPartida, requireHostedGameMiddleware } from '../secu
 }</code></pre></figure>
       <p class="file">Son dos líneas y <b>no hay <code>try/catch</code></b>. El método es <code>async</code>: si <code>validatePayload</code> o el servicio lanzan, la promesa se rechaza y <b>Express 5</b> la reenvía sola al middleware de errores (en Express 4 había que llamar a <code>next(error)</code> a mano). <code>handleErrors</code> (<code>shared/error-handler.ts:121</code>) decide el código: <code>ValidationError</code> → 400, <code>HostNotFoundError</code> → 404, violaciones de clave única o foránea → 409; lo que no reconoce es 500. Los ids de ruta se leen con <code>routeId(req.params.id)</code> (líneas 20, 31 y 39) y el «no encontrado» se lanza como <code>HttpError(404, 'Partida no encontrada')</code>. Ya no existen <code>handleControllerError</code> ni el <code>getId</code> de cada controlador.</p></li>
     <li><span class="layer">Esquema</span><h4>Zod con reglas cruzadas</h4>
-<figure class="src"><figcaption>src/schemas/match.schema.ts:3-23</figcaption>
+<figure class="src"><figcaption>src/schemas/match.schema.ts:3-29</figcaption>
 <pre><code>const matchFieldsSchema = z
   .object({
     nombre: z.string().trim().min(1).max(100),
@@ -819,13 +980,19 @@ export const createMatchSchema = matchFieldsSchema
   .extend({
     idUsuarioAnfitrion: z.number().int().positive().max(2147483647),
   })
-  .refine((d) =&gt; !d.esPrivada || !!d.contrasena, 'Las partidas privadas requieren contraseña')
-  .refine((d) =&gt; d.esPrivada || !d.contrasena, 'Una partida pública no debe tener contraseña');
+  .refine(
+    (data) =&gt; !data.esPrivada || !!data.contrasena,
+    'Las partidas privadas requieren contraseña',
+  )
+  .refine(
+    (data) =&gt; data.esPrivada || !data.contrasena,
+    'Una partida pública no debe tener contraseña',
+  );
 
 export const updateMatchSchema = matchFieldsSchema
   .partial()
   .strict()
-  .refine((d) =&gt; Object.keys(d).length &gt; 0, 'Enviá al menos un campo');</code></pre></figure>
+  .refine((data) =&gt; Object.keys(data).length &gt; 0, 'Enviá al menos un campo');</code></pre></figure>
       <p class="file"><code>.extend</code> agrega un campo, <code>.refine</code> escribe reglas que miran varios campos a la vez, <code>.strict()</code> prohíbe campos extra y <code>.partial()</code> deriva el esquema del <code>PUT</code> del mismo objeto base. El esquema solo <i>describe</i> las reglas; quien lo <i>ejecuta</i> es <code>validatePayload(schema, data)</code> (<code>shared/validate.ts:26-40</code>): exige que el body sea un objeto, corre <code>safeParse</code>, une los errores como <code>campo: mensaje; …</code> y lanza <code>ValidationError</code> (clase de las líneas 10-18).</p></li>
     <li><span class="layer">Servicio</span><h4><code>createMatch</code>: del DTO a la entidad</h4>
 <figure class="src"><figcaption>src/services/match.service.ts:72-99 (sin los comentarios)</figcaption>
@@ -876,13 +1043,14 @@ return this.toPublicMatch(partida);</code></pre></figure>
     <span class="st"><code>estado = true</code> (inmodificable)</span>
   </div>
   <div class="imports"><b>Imports y librerías de este caso</b>
-<pre><code>// src/services/game.service.ts:1-14
-import { EntityManager, LockMode } from '@mikro-orm/core';
+<pre><code>// src/services/game.service.ts:1-15
+import { EntityManager, LockMode, type FilterQuery } from '@mikro-orm/core';
 import { z } from 'zod';
 import { Sesion } from '../entities/Session.entity';
 import { Mision } from '../entities/Mission.entity';
 import { Inventario } from '../entities/Inventory.entity';
 import { Personaje } from '../entities/Character.entity';
+import { Partida } from '../entities/Match.entity';
 import { PersonajeSesion } from '../entities/CharacterSession.entity';
 import { Objeto } from '../entities/Item.entity';
 import { Tienda } from '../entities/Shop.entity';
@@ -897,8 +1065,9 @@ import type { Request, Response } from 'express';
 import { GameService } from '../services/game.service';
 import { routeId } from '../security/authorization';
 
-// frontend/src/pages/MissionsPage.tsx:1-17 (parcial)
+// frontend/src/pages/MissionsPage.tsx:1-19 (parcial)
 import React, { useEffect, useMemo, useState } from 'react';
+import { z } from 'zod';
 import { useUser } from '../context/UserContext';
 import { api } from '../services/api';
 import {
@@ -910,45 +1079,62 @@ import {
 } from '../services/mission.service';
 import { getSession } from '../services/session.service';
 import { Modal } from '../components/ui/Modal';
-import { NoticeModal, CoinIcon, ZapIcon, CloseIcon } from '../components/ui';</code></pre>
+import { NoticeModal, CoinIcon, ZapIcon, CloseIcon } from '../components/ui';
+import './MissionsPage.inline.css';</code></pre>
   </div>
   <ol class="road">
     <li><span class="layer">Frontend</span><h4>Crear la misión</h4>
-      <p class="file"><code>MissionsPage.tsx:125</code> <code>handleCrearOActualizar</code> valida en cliente (sesión elegida, número de misión entero mayor a 0 al editar, descripción no vacía, dinero y XP enteros entre 0 y 2.147.483.647) y llama a <code>updateMission(…)</code> (línea 191) o <code>createMission({…})</code> (línea 198) según <code>editando</code>. Los errores del servidor se traducen con <code>formatMissionError</code> (línea 23) y se muestran en un <code>NoticeModal</code>. Los wrappers están en <code>services/mission.service.ts:4-28</code>.</p></li>
+      <p class="file"><code>MissionsPage.tsx:155</code> <code>handleCrearOActualizar</code> valida en cliente con Zod (<code>misionSchema</code>, líneas 55-70: sesión elegida, descripción no vacía, dinero y XP enteros entre 0 y 2.147.483.647, más <code>numMision</code> entero positivo al editar) y llama a <code>updateMission(…)</code> (línea 205) o <code>createMission({…})</code> (línea 212) según <code>editando</code>. Los errores del servidor se traducen con <code>formatMissionError</code> (línea 25) y se muestran en un <code>NoticeModal</code>. Los wrappers están en <code>services/mission.service.ts:4-28</code>.</p></li>
     <li><span class="layer">Ruta → controlador</span><h4><code>POST /api/misiones</code></h4>
-      <p class="file"><code>game.routes.ts:28</code> → <code>controller.createMission(req, res)</code>. El router ya no tiene lógica: la sacó el nuevo <code>GameController</code> (<code>controllers/game.controller.ts</code>), igual que en el resto de los recursos. <code>createMission</code> (líneas 92-95) llama a <code>service.saveMission(req.identity!.idUsuario, req.body)</code> y responde 201. En el <code>PUT</code> (ruta en la línea 29, <code>updateMission</code> en las líneas 97-109) el controlador mezcla el body con los parámetros de la URL: <code>{ ...req.body, idPartida: routeId(req.params.game), … }</code>, así el cliente no puede cambiar la clave de la misión desde el body.</p></li>
+      <p class="file"><code>game.routes.ts:28</code> → <code>controller.createMission(req, res)</code>. El router ya no tiene lógica: delega en <code>GameController</code> (<code>controllers/game.controller.ts</code>). <code>createMission</code> (líneas 94-97) llama a <code>service.saveMission(req.identity!.idUsuario, req.body)</code> y responde 201. En el <code>PUT</code> (ruta en la línea 29, <code>updateMission</code> en las líneas 99-111) el controlador mezcla el body con los parámetros de la URL: <code>{ ...req.body, idPartida: routeId(req.params.game), … }</code>, así el cliente no puede cambiar la clave de la misión desde el body. Además, las lecturas (<code>GET /misiones</code>) filtran por partida accesible con <code>accessibleGamesFilter</code> y <code>requireGameAccess</code> (<code>game.service.ts:504-522</code>, PR #90).</p></li>
     <li><span class="layer">Servicio · validación</span><h4><code>missionSchema</code></h4>
-      <p class="file"><code>game.service.ts:36-46</code>: Zod con <code>idSchema</code> (entero positivo ≤ 2.147.483.647, definido en <code>authorization.ts:20</code>), descripción de 1 a 5000 caracteres, y <code>asistenciaGrupoGrande: amount.default(0)</code>. <code>numMision</code> es <code>idSchema.optional()</code> (línea 40): si no se envía, el servicio asigna el siguiente número. Este esquema vive en el propio servicio y <code>saveMission</code> hace <code>missionSchema.parse(body)</code> (línea 226).</p></li>
-    <li><span class="layer">Servicio · reglas</span><h4><code>saveMission</code> (líneas 225-268)</h4>
+      <p class="file"><code>game.service.ts:37-47</code>: Zod con <code>idSchema</code> (entero positivo ≤ 2.147.483.647, definido en <code>authorization.ts:20</code>), descripción de 1 a 5000 caracteres, y <code>asistenciaGrupoGrande: amount.default(0)</code>. <code>numMision</code> es <code>idSchema.optional()</code> (línea 41): si no se envía, el servicio asigna el siguiente número. Este esquema vive en el propio servicio y <code>saveMission</code> hace <code>missionSchema.parse(body)</code> (línea 227).</p></li>
+    <li><span class="layer">Servicio · reglas</span><h4><code>saveMission</code> (líneas 226-269)</h4>
       <ul>
         <li><code>hostedGame(tx, data.idPartida, user)</code>: solo el anfitrión de esa partida.</li>
-        <li><code>this.session(...)</code> (línea 139) bloquea la sesión y carga <code>partida.anfitrion.usuario</code>.</li>
+        <li><code>this.session(...)</code> (línea 140) bloquea la sesión y carga <code>partida.anfitrion.usuario</code>.</li>
         <li><code>conflict(sesion.estadoSesion === 2, 'La sesión está finalizada')</code>.</li>
-        <li>Si <code>numMision</code> no vino, se calcula como el último + 1 (líneas 232-243). Antes se traían <b>todas</b> las misiones de la sesión para calcular el máximo en memoria; ahora la base ordena y devuelve una sola fila: <code>tx.findOne(Mision, { sesion }, { orderBy: { numMision: 'desc' } })</code>. En un <code>PUT</code> es obligatorio y falla con 400 «ID inválido».</li>
+        <li>Si <code>numMision</code> no vino, se calcula como el último + 1 (líneas 233-244). La base ordena y devuelve una sola fila: <code>tx.findOne(Mision, { sesion }, { orderBy: { numMision: 'desc' } })</code>. En un <code>PUT</code> es obligatorio y falla con 400 «ID inválido».</li>
         <li><code>conflict(!update &amp;&amp; !!mission, 'Ese número de misión ya existe')</code> y <code>conflict(mission?.estado === true, 'Una misión completada no se puede modificar')</code>.</li>
         <li><code>tx.create(Mision, {…, estado: false, dineroOtorgadoAJugadores: 0, xpOtorgadoJugadores: 0})</code> y <code>Object.assign(mission, fields)</code>.</li>
       </ul></li>
     <li><span class="layer">Frontend</span><h4>Elegir la misión y ver el reparto</h4>
-      <p class="file"><code>handleSeleccionar</code> (línea 264) guarda la misión elegida y llama a <code>cargarParticipantes</code> (línea 253), que pide <code>getSession()</code> para obtener los <b>participantes</b> de la sesión. El anfitrión ya <b>no escribe</b> cuánto le toca a cada uno: la pantalla calcula lo mismo que el backend, <code>Math.floor(selectedMision.dineroTotal / cantParticipantes)</code> y lo mismo con <code>xpTotal</code> (líneas 321-331), y lo muestra en un <code>Modal</code> de confirmación. Si la sesión no tiene participantes avisa que no se puede completar.</p></li>
+      <p class="file"><code>handleSeleccionar</code> (línea 278) guarda la misión elegida y llama a <code>cargarParticipantes</code> (línea 267), que pide <code>getSession()</code> para obtener los <b>participantes</b> de la sesión. El anfitrión ya <b>no escribe</b> cuánto le toca a cada uno: la pantalla calcula lo mismo que el backend, <code>Math.floor(selectedMision.dineroTotal / cantParticipantes)</code> y lo mismo con <code>xpTotal</code> (líneas 340-344), y lo muestra en un <code>Modal</code> de confirmación. Si la sesión no tiene participantes avisa que no se puede completar.</p></li>
     <li><span class="layer">Frontend → Ruta</span><h4>Completar</h4>
-      <p class="file"><code>handleCompletar</code> (línea 274) → <code>completeMission(game, session, mission)</code> (línea 281 → <code>mission.service.ts:12-15</code>) → <code>POST /misiones/:game/:number/:mission/completar</code> <b>sin cuerpo</b> → <code>game.routes.ts:33-35</code> → <code>GameController.completeMission</code> (<code>game.controller.ts:121</code>) → <code>service.completeMission</code>. Como el cliente no manda montos, no hay nada que falsificar.</p></li>
-    <li><span class="layer">Servicio · transacción</span><h4><code>completeMission</code> (líneas 270-312)</h4>
-<figure class="src"><figcaption>src/services/game.service.ts:274-309 (resumen)</figcaption>
-<pre><code>const mission = await tx.findOne(Mision, { sesion, numMision: missionNumber }, lock);   // FOR UPDATE
-conflict(sesion.estadoSesion !== 1 || mission.estado, 'La sesión debe estar en curso y la misión pendiente');
+      <p class="file"><code>handleCompletar</code> (línea 288) → <code>completeMission(game, session, mission)</code> (línea 295 → <code>mission.service.ts:12-15</code>) → <code>POST /misiones/:game/:number/:mission/completar</code> <b>sin cuerpo</b> → <code>game.routes.ts:33-35</code> → <code>GameController.completeMission</code> (<code>game.controller.ts:123</code>) → <code>service.completeMission</code>. Como el cliente no manda montos, no hay nada que falsificar.</p></li>
+    <li><span class="layer">Servicio · transacción</span><h4><code>completeMission</code> (líneas 271-313)</h4>
+<figure class="src"><figcaption>src/services/game.service.ts:275-310</figcaption>
+<pre><code>const mission = await tx.findOne(Mision, { sesion, numMision: missionNumber }, lock);
+if (!mission) throw new HttpError(404, 'Misión no encontrada');
+conflict(
+  sesion.estadoSesion !== 1 || mission.estado,
+  'La sesión debe estar en curso y la misión pendiente',
+);
+
 const attendees = await tx.find(PersonajeSesion, { sesion });
-const characters = await tx.find(Personaje,
-  { idPersonaje: { $in: attendees.map(a =&gt; a.personaje.idPersonaje) } },
-  { ...lock, orderBy: { idPersonaje: 'asc' } });                                     // 1 consulta, sin N+1
-conflict(characters.length === 0, 'La sesión no tiene participantes…');
-const moneyPerCharacter = Math.floor(mission.dineroTotal / characters.length);   // reparto derivado
+const characters = await tx.find(
+  Personaje,
+  { idPersonaje: { $in: attendees.map((attendance) =&gt; attendance.personaje.idPersonaje) } },
+  { ...lock, orderBy: { idPersonaje: 'asc' } },
+);
+conflict(
+  characters.length === 0,
+  'La sesión no tiene participantes para recibir la recompensa',
+);
+
+const moneyPerCharacter = Math.floor(mission.dineroTotal / characters.length);
 const xpPerCharacter = Math.floor(mission.xpTotal / characters.length);
 for (const character of characters) {
-  conflict(character.dinero + moneyPerCharacter &gt; MAX_INT || character.xp + xpPerCharacter &gt; MAX_INT, '…límite');
-  character.dinero += moneyPerCharacter; character.xp += xpPerCharacter;
+  conflict(
+    character.dinero + moneyPerCharacter &gt; MAX_INT || character.xp + xpPerCharacter &gt; MAX_INT,
+    'La recompensa excede el límite de almacenamiento',
+  );
+  character.dinero += moneyPerCharacter;
+  character.xp += xpPerCharacter;
 }
+
 mission.estado = true;
-mission.dineroOtorgadoAJugadores = moneyPerCharacter;   // atributo derivado: monto por jugador
+mission.dineroOtorgadoAJugadores = moneyPerCharacter;
 mission.xpOtorgadoJugadores = xpPerCharacter;
 await tx.flush();</code></pre></figure>
       <p class="file">Puntos para remarcar: (a) la misión es entidad débil de la sesión (su clave incluye la de la sesión; en el ORM, <code>Sesion.misiones</code> es <code>@OneToMany</code>), así que su recompensa queda identificada por la clave de la misión y el reparto es derivable: total / participantes, sin tablas ni datos extra; (b) <b>el orden</b>: los personajes se bloquean ordenados por id en una sola consulta para evitar <i>deadlocks</i> y el N+1; (c) el chequeo contra 2.147.483.647 evita un desborde del <code>integer</code> de PostgreSQL; (d) todo ocurre en una transacción: si cualquier regla falla, no se acredita nada. Antes el reparto se guardaba como JSON en un comentario HTML dentro de la descripción; se eliminó porque era falsificable y no tenía integridad referencial.</p></li>
@@ -976,13 +1162,13 @@ await tx.flush();</code></pre></figure>
   <h4>Piezas que lo hacen funcionar</h4>
   <ol class="road">
     <li><span class="layer">Un EntityManager por request</span><h4><code>RequestContext</code></h4>
-      <p class="file"><code>app.ts:83</code>: <code>app.use((req, res, next) =&gt; RequestContext.create(orm.em, next))</code>. MikroORM mantiene un <i>identity map</i> (caché de entidades cargadas); si fuera uno global, dos usuarios compartirían objetos. <code>RequestContext</code> usa <code>AsyncLocalStorage</code> de Node para que cada request tenga su propia copia (<i>fork</i>).</p></li>
+      <p class="file"><code>app.ts:84</code>: <code>app.use((req, res, next) =&gt; RequestContext.create(orm.em, next))</code>. MikroORM mantiene un <i>identity map</i> (caché de entidades cargadas); si fuera uno global, dos usuarios compartirían objetos. <code>RequestContext</code> usa <code>AsyncLocalStorage</code> de Node para que cada request tenga su propia copia (<i>fork</i>).</p></li>
     <li><span class="layer">Unit of Work</span><h4><code>em.flush()</code></h4>
       <p class="file">Las modificaciones sobre entidades (<code>p.dinero += …</code>) se acumulan y <code>flush()</code> las convierte en <code>UPDATE</code>/<code>INSERT</code>. MikroORM ordena las sentencias según las dependencias.</p></li>
     <li><span class="layer">Transacción</span><h4><code>em.transactional(tx =&gt; …)</code></h4>
       <p class="file"><code>BEGIN … COMMIT</code>; si la función lanza, hace <code>ROLLBACK</code>. Patrón repetido: <code>match.service.ts:104</code> (<code>new PartidaService(tx).updateInTransaction(…)</code>), <code>character.service.ts:57</code>, todos los métodos de escritura de <code>game.service.ts</code> y <code>item.service.ts:188</code>. Se instancia el servicio con <code>tx</code> para que todas las consultas internas usen la misma transacción.</p></li>
     <li><span class="layer">Bloqueo pesimista</span><h4><code>LockMode.PESSIMISTIC_WRITE</code></h4>
-<figure class="src"><figcaption>src/services/game.service.ts:70-77</figcaption>
+<figure class="src"><figcaption>src/services/game.service.ts:71-78</figcaption>
 <pre><code>const lock = { lockMode: LockMode.PESSIMISTIC_WRITE } as const;
 // PostgreSQL no admite FOR UPDATE sobre el lado opcional de un LEFT JOIN: con relaciones opcionales
 // (Objeto.inventario / Objeto.tienda) hay que cargarlas en consultas aparte. El bloqueo queda en la fila raíz.
@@ -993,11 +1179,11 @@ const conflict = (condition: boolean, message: string) =&gt; {
 };</code></pre></figure>
       <p class="file"><code>SELECT … FOR UPDATE</code> bloquea esas filas hasta el fin de la transacción. «Pesimista» porque se asume que habrá conflicto y se bloquea antes de leer; la alternativa «optimista» (columna de versión) detecta el choque al escribir y reintenta.</p></li>
     <li><span class="layer">Estrategia de carga</span><h4><code>strategy: 'select-in'</code></h4>
-      <p class="file">Por defecto MikroORM carga relaciones con <code>JOIN</code>. PostgreSQL rechaza <code>FOR UPDATE</code> sobre el lado nullable de un <code>LEFT JOIN</code> (error 500 en compra/venta, incidente 6 de <code>docs/seguimiento.md</code>). Con <code>select-in</code> las relaciones se piden en consultas separadas y el bloqueo queda en la fila principal (<code>item.service.ts:195</code>, <code>game.service.ts:73</code>).</p></li>
+      <p class="file">Por defecto MikroORM carga relaciones con <code>JOIN</code>. PostgreSQL rechaza <code>FOR UPDATE</code> sobre el lado nullable de un <code>LEFT JOIN</code> (error 500 en compra/venta, incidente 6 de <code>docs/seguimiento.md</code>). Con <code>select-in</code> las relaciones se piden en consultas separadas y el bloqueo queda en la fila principal (<code>item.service.ts:195</code>, <code>game.service.ts:74</code>).</p></li>
     <li><span class="layer">Orden de bloqueo</span><h4>Evitar deadlocks</h4>
-      <p class="file">Si A bloquea (X, luego Y) y B bloquea (Y, luego X), quedan esperándose. La regla: <b>siempre el mismo orden</b>. Por eso <code>completeMission</code> y <code>play</code> piden y bloquean a los personajes en <b>una sola consulta</b> con <code>orderBy: { idPersonaje: 'asc' }</code> (<code>game.service.ts:287</code> y <code>:170</code>). En el resto de los métodos, el orden es siempre partida → sesión → misión o personaje → inventario → objeto.</p></li>
+      <p class="file">Si A bloquea (X, luego Y) y B bloquea (Y, luego X), quedan esperándose. La regla: <b>siempre el mismo orden</b>. Por eso <code>completeMission</code> y <code>play</code> piden y bloquean a los personajes en <b>una sola consulta</b> con <code>orderBy: { idPersonaje: 'asc' }</code> (<code>game.service.ts:288</code> y <code>:171</code>). En el resto de los métodos, el orden es siempre partida → sesión → misión o personaje → inventario → objeto.</p></li>
     <li><span class="layer">Bloquear solo lo necesario</span><h4>Filtrar en el <code>WHERE</code>, no en JavaScript</h4>
-      <p class="file">Una transacción corta bloquea menos tiempo. En la última revisión se sacaron los N+1 y los filtros en memoria: <code>rate</code> trae y bloquea solo las asistencias de quien califica (<code>game.service.ts:341-345</code>) en vez de las de toda la sesión; <code>resolveTargetPosition</code> (<code>item.service.ts:264-288</code>) valida cupo y posición con <b>una</b> consulta bloqueante sobre el inventario en lugar de un <code>COUNT</code> más un <code>SELECT</code>; <code>getSuggestedItems</code> (<code>item.service.ts:175-184</code>) pone <code>inventario: null</code> en el <code>WHERE</code>; y <code>HostService.getAll</code> (<code>host.service.ts:36-47</code>) cuenta las partidas activas de todos los anfitriones de una vez (<code>countActiveMatchesByHost</code>).</p></li>
+      <p class="file">Una transacción corta bloquea menos tiempo. En la última revisión se sacaron los N+1 y los filtros en memoria: <code>rate</code> trae y bloquea solo las asistencias de quien califica (<code>game.service.ts:342-346</code>) en vez de las de toda la sesión; <code>resolveTargetPosition</code> (<code>item.service.ts:264-288</code>) valida cupo y posición con <b>una</b> consulta bloqueante sobre el inventario en lugar de un <code>COUNT</code> más un <code>SELECT</code>; <code>getSuggestedItems</code> (<code>item.service.ts:175-184</code>) pone <code>inventario: null</code> en el <code>WHERE</code>; y <code>HostService.getAll</code> (<code>host.service.ts:36-47</code>) cuenta las partidas activas de todos los anfitriones de una vez (<code>countActiveMatchesByHost</code>).</p></li>
     <li><span class="layer">Errores</span><h4><code>conflict()</code> y <code>HttpError</code></h4>
       <p class="file">Una violación de regla de estado lanza <code>HttpError(409, mensaje)</code>; al salir de <code>transactional</code> se hace rollback y <code>handleErrors</code> (<code>shared/error-handler.ts:122-123</code>) responde el 409 con el mensaje.</p></li>
   </ol>
@@ -1048,8 +1234,8 @@ import type { Personaje } from '../interfaces.ts';
 import { api } from './api';</code></pre>
   </div>
   <ol class="road">
-    <li><span class="layer">Frontend</span><h4>Formulario de personaje</h4>
-      <p class="file"><code>CharactersPage.tsx:153</code> <code>handleGuardar</code>: controla nombre, raza, clase, partida y, si <code>requiereContrasena</code> (línea 151: la partida elegida tiene <code>esPrivada</code>), pide la contraseña. Arma <code>CreateCharacterData</code> con <code>idUsuarioJugador: userId</code> (línea 196) tomando el id del <code>useUser()</code>, no de un campo del formulario. Llama a <code>createCharacter(data)</code> (línea 200), que es <code>api&lt;Personaje&gt;(PERSONAJES_URL, 'POST', data)</code> en <code>services/character.service.ts:24-26</code>. En éxito agrega el personaje al estado con <code>setPersonajes((prev) =&gt; [...prev, nuevo])</code> (línea 201) sin recargar. Los errores se muestran en un <code>NoticeModal</code>, no con <code>alert</code>.</p></li>
+    <li><span class="layer">Frontend</span><h4>Formulario en ruta propia (<code>CharacterFormPage</code>)</h4>
+      <p class="file">El listado vive en <code>CharactersPage.tsx</code> (<code>/characters</code>, botón «Nuevo personaje» navega a <code>/characters/new</code> en la línea 126) y el alta/edición en <code>CharacterFormPage.tsx</code> (rutas <code>/characters/new</code> y <code>/characters/:id/edit</code>, <code>App.tsx:64-66</code>). <code>handleGuardar</code> (<code>CharacterFormPage.tsx:118</code>) valida con Zod por campo (<code>personajeBaseSchema</code> + <code>.refine</code> si <code>requiereContrasena</code>, líneas 116 y 123-141), arma <code>CreateCharacterData</code> con <code>idUsuarioJugador: userId</code> (línea 169) desde <code>useUser()</code> y llama a <code>createCharacter(data)</code> (línea 173 → <code>services/character.service.ts:28</code>). Al terminar vuelve a <code>/characters</code> con mensaje de estado; los errores se muestran en un <code>NoticeModal</code>.</p></li>
     <li><span class="layer">Ruta + permiso</span><h4><code>POST /api/personajes</code></h4>
       <p class="file"><code>character.routes.ts:18-20</code> → <code>requireOwnJugadorForPersonaje</code> (<code>authorization.ts:90-96</code>). Exige ser jugador y crear el personaje para uno mismo; además <b>sobrescribe</b> el body: <code>req.body = { ...req.body, dinero: 100, xp: 0, nivel: 1 }</code> (línea 94). Aunque el cliente enviara otro dinero, se ignora.</p></li>
     <li><span class="layer">Controlador</span><h4><code>createCharacter</code></h4>
@@ -1166,31 +1352,30 @@ import { HttpError, routeId } from '../security/authorization';
 import { validatePayload } from '../shared/validate';
 import { createClassSchema, updateClassSchema } from '../schemas/class.schema';
 
-// frontend/src/pages/ClassesPage.tsx:12-28 (parcial)
+// frontend/src/pages/ClassesPage.tsx:6-16 (listado y detalle en /classes)
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { Clase } from '../interfaces';
 import { useUser } from '../context/UserContext';
 import { useToast } from '../context/ToastContext';
 import { ClassDetail } from '../components/clases/ClassDetail';
-import { ClassForm } from '../components/clases/ClassForm';
 import { ClassList } from '../components/clases/ClassList';
-import {
-  updateClass,
-  createClass,
-  deleteClass,
-  getClasses,
-  type UpdateClassData,
-  type CreateClassData,
-} from '../services/class.service';</code></pre>
+import { deleteClass, getClasses } from '../services/class.service';
+import './ClassesPage.inline.css';
+
+// frontend/src/pages/ClassFormPage.tsx:5-17 (alta y edición en /classes/new y /classes/:id/edit)
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ClassForm } from '../components/clases/ClassForm';
+import { createClass, getClassById, updateClass, type CreateClassData, type UpdateClassData } from '../services/class.service';</code></pre>
   </div>
   <ol class="road">
     <li><span class="layer">Frontend · lectura</span><h4>Listado</h4>
-      <p class="file"><code>ClassesPage.tsx:57</code> <code>getClasses()</code> en un <code>useEffect</code> que depende de <code>revision</code> (línea 72). <code>esAnfitrion</code> (línea 44) sale de <code>rolDe(usuarioLogueado.idUsuario) === 'anfitrion'</code> y decide si se muestran los botones de alta, edición y baja. La página se divide en tres componentes con <b>exports nombrados</b>: <code>ClassList</code>, <code>ClassDetail</code> y <code>ClassForm</code>.</p></li>
-    <li><span class="layer">Frontend · navegación</span><h4>La vista sale de la ruta</h4>
-      <p class="file">Listado y formulario son <b>rutas distintas</b>: <code>/classes</code>, <code>/classes/new</code> y <code>/classes/:id/edit</code> (<code>App.tsx:40-42</code>), que montan <code>&lt;ClassesPage /&gt;</code>, <code>&lt;ClassesPage modo="nueva" /&gt;</code> y <code>&lt;ClassesPage modo="editar" /&gt;</code>. La página no guarda «en qué vista estoy» en un estado: lo <b>deriva</b> (<code>ClassesPage.tsx:74-77</code>): <code>const enFormulario = modo !== undefined</code> y <code>enEdicion</code> se busca en la lista con el <code>id</code> de <code>useParams</code>. Para cambiar de vista se navega (<code>navigate('/classes/new')</code>), así el botón «atrás» del navegador y recargar la página funcionan. Objetos usa el mismo esquema (<code>/objects/new</code>, <code>/objects/:id/edit</code>).</p></li>
+      <p class="file"><code>ClassesPage.tsx:46</code> llama a <code>getClasses()</code> dentro de un <code>useEffect</code>. <code>esAnfitrion</code> (línea 31) sale de <code>useUser()</code> y decide si se muestran los botones de alta, edición y baja. El módulo separa componentes con <b>exports nombrados</b>: <code>ClassList</code> y <code>ClassDetail</code> en <code>ClassesPage</code>, y <code>ClassForm</code> dentro de <code>ClassFormPage</code>.</p></li>
+    <li><span class="layer">Frontend · navegación</span><h4>Páginas separadas por ruta</h4>
+      <p class="file">Listado y formulario son <b>rutas y componentes distintos</b> (<code>App.tsx:47-52</code>): <code>/classes</code> monta <code>&lt;ClassesPage /&gt;</code>, mientras <code>/classes/new</code> y <code>/classes/:id/edit</code> montan <code>&lt;ClassFormPage /&gt;</code>. Al editar, <code>ClassFormPage</code> lee <code>id</code> con <code>useParams()</code> (línea 26) y pide solo esa clase con <code>getClassById(Number(id))</code> (línea 41). Para cambiar de vista se navega (<code>navigate('/classes/new')</code>, <code>ClassesPage.tsx:105</code>), así «atrás» y F5 funcionan siempre. Objetos, Tiendas y Personajes siguen exactamente el mismo patrón (<code>ItemFormPage</code>, <code>ShopFormPage</code>, <code>CharacterFormPage</code>).</p></li>
     <li><span class="layer">Frontend · alta/edición</span><h4><code>handleSave</code> y validación por campo</h4>
-      <p class="file"><code>ClassForm.tsx</code> valida con <b>zod en el cliente</b>: <code>claseSchema</code> (línea 7) y <code>claseSchema.safeParse({ nombreClase, descripcionClase })</code> (línea 43); si falla, guarda los mensajes en <code>fieldErrors</code> y los muestra debajo de cada input (<code>&lt;span className="campo-error"&gt;</code>, líneas 90-91 y 108-109). Si pasa, <code>ClassesPage.tsx:87-113</code> <code>handleSave</code>: si hay <code>enEdicion</code> llama a <code>updateClass(id, data)</code> (línea 93) y reemplaza el elemento con <code>prev.map(…)</code>; si no, <code>createClass(data)</code> (línea 99) y lo agrega con <code>[...prev, nueva]</code>; al terminar vuelve con <code>navigate('/classes')</code>. El tipo del argumento es una unión (<code>CreateClassData | UpdateClassData</code>) y se estrecha con <code>as</code>. Los tipos vienen de <code>services/class.service.ts:6-7</code>: <code>Omit&lt;Clase, 'idClase'&gt;</code> y <code>Partial&lt;…&gt;</code>.</p></li>
+      <p class="file"><code>ClassForm.tsx</code> valida con <b>zod en el cliente</b>: <code>claseSchema</code> (línea 7) y <code>claseSchema.safeParse({ nombreClase, descripcionClase })</code> (línea 43); si falla, guarda los mensajes en <code>fieldErrors</code> y los muestra debajo de cada input (<code>&lt;span className="campo-error"&gt;</code>, líneas 91 y 109). Si pasa, <code>ClassFormPage.tsx:60-80</code> <code>handleSave</code>: si hay <code>claseActiva</code> llama a <code>updateClass(claseActiva.idClase, data)</code> (línea 65); si no, <code>createClass(data)</code> (línea 69); al terminar vuelve con <code>navigate('/classes', { state: { mensaje } })</code>. Los tipos vienen de <code>services/class.service.ts:6-7</code>: <code>Omit&lt;Clase, 'idClase'&gt;</code> y <code>Partial&lt;…&gt;</code>.</p></li>
     <li><span class="layer">Ruta + permiso</span><h4>CRUD protegido</h4>
       <p class="file"><code>class.routes.ts:12-16</code>: <code>GET</code> abiertos a cualquier usuario autenticado; <code>POST</code>, <code>PUT</code> y <code>DELETE</code> con <code>requireAnfitrion</code> (<code>authorization.ts:50</code>) → 403 «El catálogo lo administran los anfitriones».</p></li>
     <li><span class="layer">Controlador</span><h4><code>ClassController</code></h4>
@@ -1211,20 +1396,32 @@ import {
 export const updateClassSchema = createClassSchema
   .partial()
   .strict()
-  .refine((v) =&gt; Object.keys(v).length &gt; 0, 'Enviá al menos un campo');</code></pre></figure>
+  .refine((values) =&gt; Object.keys(values).length &gt; 0, 'Enviá al menos un campo');</code></pre></figure>
       <p class="file">El esquema de edición se <b>deriva</b> del de creación con <code>.partial()</code>: todos los campos pasan a opcionales, pero un <code>{}</code> vacío se rechaza. Una sola fuente de verdad para las reglas. Lo ejecuta <code>validatePayload</code> en el controlador (líneas 22 y 29).</p></li>
     <li><span class="layer">Servicio</span><h4><code>ClassService</code></h4>
-<figure class="src"><figcaption>src/services/class.service.ts:22-43 (compactado)</figcaption>
-<pre><code>async createClass(data) { const clase = this.em.create(Clase, data); await this.em.flush(); return this.toPublicClass(clase); }
-async updateClass(id, data) {
-  const clase = await this.em.findOne(Clase, { idClase: id });
-  if (!clase) return null;
-  this.em.assign(clase, data);          // copia solo los campos presentes
+<figure class="src"><figcaption>src/services/class.service.ts:22-43</figcaption>
+<pre><code>async createClass(data: CrearClaseDTO): Promise&lt;ClasePublicaDTO&gt; {
+  const clase = this.em.create(Clase, data);
   await this.em.flush();
   return this.toPublicClass(clase);
 }
-async deleteClass(id) { const clase = await this.em.findOne(Clase, { idClase: id }); if (!clase) return false;
-  await this.em.removeAndFlush(clase); return true; }</code></pre></figure>
+
+async updateClass(id: number, data: ActualizarClaseDTO): Promise&lt;ClasePublicaDTO | null&gt; {
+  const clase = await this.em.findOne(Clase, { idClase: id });
+  if (!clase) return null;
+
+  this.em.assign(clase, data);
+  await this.em.flush();
+  return this.toPublicClass(clase);
+}
+
+async deleteClass(id: number): Promise&lt;boolean&gt; {
+  const clase = await this.em.findOne(Clase, { idClase: id });
+  if (!clase) return false;
+
+  await this.em.removeAndFlush(clase);
+  return true;
+}</code></pre></figure>
       <p class="file"><code>em.assign</code> aplica el objeto parcial sobre la entidad. Es el CRUD más simple del proyecto, sin transacción propia porque cada operación toca una sola fila.</p></li>
     <li><span class="layer">Errores de BD</span><h4>Borrar una clase en uso</h4>
       <p class="file">Si un personaje referencia la clase, la FK impide el <code>DELETE</code> y MikroORM lanza <code>ForeignKeyConstraintViolationException</code>. Nadie la atrapa en el controlador: llega a <code>handleErrors</code>, que tiene una rama para ella (<code>shared/error-handler.ts:136-139</code>) y responde 409 «El registro tiene datos relacionados. Resolvé esas relaciones antes de eliminarlo.». La clave única (<code>UniqueConstraintViolationException</code>) tiene su propia rama en las líneas 134-135. En el frontend, la baja se confirma con un <code>Modal</code> de React (no con <code>confirm()</code>) y el 409 se muestra sin recargar la página.</p></li>
@@ -1243,7 +1440,7 @@ async deleteClass(id) { const clase = await this.em.findOne(Clase, { idClase: id
   <div class="tbl"><table>
     <thead><tr><th>Entidad (tabla)</th><th>Clave primaria</th><th>Relaciones y detalle</th></tr></thead>
     <tbody>
-      <tr><td><code>Usuario</code> (<code>usuarios</code>)</td><td><code>idUsuario</code> autoincrement</td><td><code>nickname</code> con <code>unique: true</code> (<code>User.entity.ts:19</code>).</td></tr>
+      <tr><td><code>Usuario</code> (<code>usuarios</code>)</td><td><code>idUsuario</code> autoincrement</td><td><code>nickname</code> con <code>unique: true</code> (<code>User.entity.ts:20</code>) y <code>tituloDonador</code> opcional (línea 23).</td></tr>
       <tr><td><code>Jugador</code>, <code>Anfitrion</code></td><td><code>usuario</code> (la propia FK)</td><td><code>@OneToOne({ primary: true })</code> a Usuario: la PK <i>es</i> la FK.</td></tr>
       <tr><td><code>Partida</code></td><td><code>idPartida</code></td><td><code>@ManyToOne</code> a Anfitrion (<code>idUsuarioAnfitrion</code>).</td></tr>
       <tr><td><code>Sesion</code></td><td>Compuesta <code>(partida, numSesion)</code></td><td><code>@ManyToOne({ primary: true })</code> a Partida + <code>@PrimaryKey numSesion</code> con <code>autoincrement: false</code>. <code>[PrimaryKeyProp]?: ['partida', 'numSesion']</code> (línea 38). Lado inverso <code>@OneToMany(() =&gt; Mision, (mision) =&gt; mision.sesion) misiones = new Collection&lt;Mision&gt;(this)</code> (líneas 35-36): no agrega columnas.</td></tr>
@@ -1253,6 +1450,7 @@ async deleteClass(id) { const clase = await this.em.findOne(Clase, { idClase: id
       <tr><td><code>PersonajeSesion</code></td><td>Compuesta <code>(personaje, sesion)</code></td><td>Tabla puente muchos-a-muchos con el atributo <code>dioKarma</code> (<code>CharacterSession.entity.ts:9-23</code>).</td></tr>
       <tr><td><code>Objeto</code></td><td><code>idObjeto</code></td><td><code>tienda</code> e <code>inventario</code> son ambas <code>nullable: true</code>; el inventario es una FK compuesta con <code>fieldNames: ['idPersonaje', 'numInventario']</code> (<code>Item.entity.ts:30-38</code>). <code>esUnico</code> con <code>default: false</code> (líneas 27-28).</td></tr>
       <tr><td><code>Tienda</code>, <code>Clase</code></td><td><code>idTienda</code>, <code>idClase</code></td><td>Tienda: <code>clase</code> y <code>partida</code> opcionales.</td></tr>
+      <tr><td><code>Donacion</code> (<code>donaciones</code>)</td><td><code>idDonacion</code> autoincrement</td><td><code>@ManyToOne</code> a Usuario (<code>deleteRule: 'cascade'</code>), <code>estado</code> (<code>pendiente</code>/<code>aprobada</code>/<code>rechazada</code>) y <code>mercadoPagoPaymentId</code> con <code>unique: true</code> (<code>Donation.entity.ts:36</code>).</td></tr>
     </tbody>
   </table></div>
 
@@ -1277,9 +1475,9 @@ export type Character = Personaje;</code></pre></figure>
   </ul>
 
   <h4>3. Configuración de la conexión (<code>src/mikro-orm.config.ts</code>)</h4>
-<figure class="src"><figcaption>src/mikro-orm.config.ts:46-72 (compactado)</figcaption>
+<figure class="src"><figcaption>src/mikro-orm.config.ts:47-74 (compactado)</figcaption>
 <pre><code>export default defineConfig({
-  entities: [Usuario, Jugador, Anfitrion, Clase, Partida, Sesion, Mision, Tienda, Personaje, Inventario, PersonajeSesion, Objeto],
+  entities: [Usuario, Jugador, Anfitrion, Clase, Partida, Sesion, Mision, Tienda, Personaje, Inventario, PersonajeSesion, Objeto, Donacion],
   clientUrl: process.env.SUPABASE_DB_URL,                 // postgres://usuario:clave@host:puerto/base
   driverOptions: { connection: { ssl: sslDb } },          // sslDb = { rejectUnauthorized: false } salvo DB_SSL=false
   pool: { min: 0, max: 10 },
@@ -1291,14 +1489,14 @@ export type Character = Personaje;</code></pre></figure>
     <li><b><code>defineConfig</code> de <code>@mikro-orm/postgresql</code></b> fija el driver. La URL del <i>pooler</i> de Supabase trae todo en un solo string.</li>
     <li><b>Pool de conexiones</b> (<code>min 0, max 10</code>): se reutilizan conexiones en vez de abrir una por request.</li>
     <li><b><code>EntityCaseNamingStrategy</code></b>: sin ella, MikroORM usaría <code>snake_case</code>. Así los nombres coinciden con <code>interfaces.ts</code> y con las columnas (<code>nombreUsuario</code>, <code>limiteJugadores</code>…).</li>
-    <li><b><code>enEsquema(schema)</code></b> (línea 29): para pruebas en un esquema temporal. Valida el nombre con <code>/^[a-z][a-z0-9_]{0,62}$/</code> porque se interpola en SQL (previene inyección) y fija el <code>search_path</code> en cada conexión nueva (<code>afterCreate</code>).</li>
-    <li>La conexión se abre en <code>app.ts:154</code>: <code>MikroORM.init(config)</code>; se pasa a <code>createApp(orm)</code> y a cada router como <code>orm.em</code>.</li>
+    <li><b><code>enEsquema(schema)</code></b> (línea 30): para pruebas en un esquema temporal. Valida el nombre con <code>/^[a-z][a-z0-9_]{0,62}$/</code> porque se interpola en SQL (previene inyección) y fija el <code>search_path</code> en cada conexión nueva (<code>afterCreate</code>).</li>
+    <li>La conexión se abre en <code>app.ts:158</code>: <code>MikroORM.init(config)</code>; se pasa a <code>createApp(orm)</code> y a cada router como <code>orm.em</code>.</li>
   </ul>
 
   <h4>4. Del modelo a las tablas</h4>
   <ul>
     <li><code>npm run schema:create</code> ejecuta la CLI de MikroORM (<code>schema:create --run</code>) para crear las tablas a partir de las entidades; <code>npm run schema:dump</code> (<code>src/validate-entities.ts</code>) sirve para revisar el esquema generado.</li>
-    <li><code>SQL/rpg.sql</code> contiene el DER en SQL con claves primarias y foráneas compuestas, por ejemplo <code>PRIMARY KEY (idPartida, numSesion, numMision)</code> en <code>misiones</code>.</li>
+    <li><code>SQL/</code> incluye las migraciones PostgreSQL recientes (<code>migracion_donaciones.sql</code>, <code>migracion_recompensas_derivadas.sql</code>) y el archivo legado <code>SQL/rpg.sql</code> con el DER inicial.</li>
     <li><code>docs/DER_NEW.png</code> y <code>docs/modelo.md</code> documentan el modelo.</li>
   </ul>
   <div class="note"><b>Para tener claro antes de la defensa:</b> <code>SQL/rpg.sql</code> está escrito con sintaxis de MySQL (nombres entre acentos graves) y algunos comentarios de tests dicen «MySQL», pero la aplicación corre sobre <b>PostgreSQL</b> (<code>@mikro-orm/postgresql</code>, Supabase). El esquema vigente es el que genera <code>schema:create</code> a partir de las entidades; el <code>.sql</code> es un remanente de la etapa anterior. Conviene decirlo vos antes de que lo pregunten.</div>
@@ -1326,8 +1524,9 @@ export type Character = Personaje;</code></pre></figure>
     <span class="st"><code>2</code> Finalizada</span>
   </div>
   <div class="imports"><b>Imports y librerías de este caso</b>
-<pre><code>// frontend/src/pages/SessionsPage.tsx:1-18
+<pre><code>// frontend/src/pages/SessionsPage.tsx:1-20
 import React, { useEffect, useState } from 'react';
+import { z } from 'zod';
 import { useUser } from '../context/UserContext';
 import { api } from '../services/api';
 import type { Sesion, Partida, Personaje } from '../interfaces';
@@ -1345,6 +1544,7 @@ import type { Mision } from '../interfaces';
 import { Alert } from '../components/ui/Alert';
 import { Loading } from '../components/ui/Loading';
 import { NoticeModal, CoinIcon, ZapIcon, CloseIcon } from '../components/ui';
+import './SessionsPage.inline.css';
 
 // frontend/src/services/session.service.ts:1-2
 import { api } from './api';
@@ -1358,22 +1558,22 @@ import { GameController } from '../controllers/game.controller';</code></pre>
   </div>
   <ol class="road">
     <li><span class="layer">Frontend · carga</span><h4>Cuatro listados en paralelo</h4>
-      <p class="file"><code>SessionsPage.tsx:75</code>: <code>await Promise.all([getSessions(), api&lt;Partida[]&gt;('/partidas'), getMissions(), esJugador ? api&lt;Personaje[]&gt;('/personajes') : null])</code> dentro de una función <code>async</code> en un <code>useEffect</code> con dependencias <code>[revision, esJugador]</code> (línea 96). Es <b>carga por demanda</b>: la lista de personajes solo se pide al entrar si el usuario es jugador; para un anfitrión se pide recién al abrir un detalle. <code>recargar()</code> (línea 98) incrementa <code>revision</code> y fuerza la recarga. La bandera local <code>activo</code> evita actualizar el estado si el componente ya no está montado. Se usa <code>async/await</code> con <code>try/catch/finally</code>, sin mezclar con <code>.then/.catch</code>.</p></li>
+      <p class="file"><code>SessionsPage.tsx:108</code>: <code>await Promise.all([getSessions(), api&lt;Partida[]&gt;('/partidas'), getMissions(), esJugador ? api&lt;Personaje[]&gt;('/personajes') : null])</code> dentro de una función <code>async</code> en un <code>useEffect</code> con dependencias <code>[revision, esJugador]</code>. Es <b>carga por demanda</b>: la lista de personajes solo se pide al entrar si el usuario es jugador; para un anfitrión se pide recién al abrir un detalle. <code>recargar()</code> (línea 131) incrementa <code>revision</code> y fuerza la recarga. Además, en el backend <code>getSessions</code> y <code>getSessionDetail</code> (<code>game.service.ts:524-540</code>) solo devuelven sesiones de partidas donde el usuario participa (PR #90).</p></li>
     <li><span class="layer">Frontend · formulario</span><h4>Planificar</h4>
-      <p class="file"><code>handleCrear</code> (línea 122): valida partida elegida, <code>numSesion</code> entero entre 1 y 2.147.483.647 (el máximo de un <code>int</code> de PostgreSQL) y <code>duracionSesion</code> entre 0 y ese máximo; luego <code>createSession({ idPartida, numSesion, duracionSesion })</code> (línea 170). <code>createSession</code> está en <code>session.service.ts:22</code>. El error del servidor se traduce con <code>formatSessionError</code> (línea 24).</p></li>
+      <p class="file"><code>handleCrear</code> (línea 155) valida con Zod (<code>crearSesionSchema</code>, líneas 47-68: partida elegida, <code>numSesion</code> entero entre 1 y 2.147.483.647 y <code>duracionSesion</code> entre 0 y ese máximo) y llama a <code>createSession({ idPartida, numSesion, duracionSesion })</code> (línea 182 → <code>session.service.ts:22</code>). El error del servidor se traduce con <code>formatSessionError</code> (línea 26).</p></li>
     <li><span class="layer">Ruta → controlador</span><h4><code>POST /api/sesiones</code></h4>
-      <p class="file"><code>game.routes.ts:14</code> → <code>controller.createSession(req, res)</code>. <code>GameController.createSession</code> (<code>game.controller.ts:22-25</code>) llama a <code>service.saveSession(req.identity!.idUsuario, req.body)</code> y responde <code>201</code>. Antes esa lógica estaba escrita dentro del router; ahora el router de juego es una lista de URL → método del controlador, como los demás. Todo el <code>createGameRouter</code> se monta en <code>app.ts:107</code> con <code>auth.requireAuth</code>.</p></li>
-    <li><span class="layer">Servicio</span><h4><code>saveSession</code> (líneas 111-137)</h4>
+      <p class="file"><code>game.routes.ts:14</code> → <code>controller.createSession(req, res)</code>. <code>GameController.createSession</code> (<code>game.controller.ts:23-26</code>) llama a <code>service.saveSession(req.identity!.idUsuario, req.body)</code> y responde <code>201</code>. Todo el <code>createGameRouter</code> se monta en <code>app.ts:111</code> con <code>auth.requireAuth</code>.</p></li>
+    <li><span class="layer">Servicio</span><h4><code>saveSession</code> (líneas 112-138)</h4>
       <ul>
-        <li><code>sessionSchema.parse(body)</code> (línea 112; esquema en las líneas 28-34): <code>{ idPartida, numSesion, duracionSesion }</code> con <code>.strict()</code>.</li>
-        <li><code>hostedGame(tx, data.idPartida, user)</code> + <code>tx.lock(partida, LockMode.PESSIMISTIC_WRITE)</code> (líneas 114-115): solo el anfitrión, con la partida bloqueada.</li>
+        <li><code>sessionSchema.parse(body)</code> (línea 113; esquema en las líneas 29-35): <code>{ idPartida, numSesion, duracionSesion }</code> con <code>.strict()</code>.</li>
+        <li><code>hostedGame(tx, data.idPartida, user)</code> + <code>tx.lock(partida, LockMode.PESSIMISTIC_WRITE)</code> (líneas 115-116): solo el anfitrión, con la partida bloqueada.</li>
         <li><code>conflict(!partida.estado, 'La partida está finalizada')</code> y <code>conflict(!update &amp;&amp; !!sesion, 'Ese número de sesión ya existe')</code>.</li>
-        <li><code>tx.create(Sesion, { partida, numSesion, duracionSesion, estadoSesion: 0, cantJugadores: 0 })</code> (líneas 126-132): nace <b>planificada</b>. Solo se pueden editar sesiones en estado 0.</li>
+        <li><code>tx.create(Sesion, { partida, numSesion, duracionSesion, estadoSesion: 0, cantJugadores: 0 })</code> (líneas 127-133): nace <b>planificada</b>. Solo se pueden editar sesiones en estado 0.</li>
       </ul></li>
     <li><span class="layer">Frontend</span><h4>Elegir participantes e iniciar</h4>
-      <p class="file"><code>handleIniciar</code> (línea 185) exige al menos un personaje en <code>participantesIds</code> y llama a <code>playSession(idPartida, numSesion, participantesIds)</code> (línea 193 → <code>session.service.ts:26</code>), que hace <code>POST /sesiones/:game/:number/jugar</code> con <code>{ idPersonajes }</code>. En éxito vuelve a pedir el detalle (<code>handleVerDetalle</code>, línea 106) y recarga.</p></li>
-    <li><span class="layer">Servicio · transacción</span><h4><code>play</code> (líneas 149-190)</h4>
-<figure class="src"><figcaption>src/services/game.service.ts:152-186 (compactado)</figcaption>
+      <p class="file"><code>handleIniciar</code> (línea 197) exige al menos un personaje en <code>participantesIds</code> y llama a <code>playSession(idPartida, numSesion, participantesIds)</code> (línea 205 → <code>session.service.ts:26</code>), que hace <code>POST /sesiones/:game/:number/jugar</code> con <code>{ idPersonajes }</code>. En éxito vuelve a pedir el detalle (<code>handleVerDetalle</code>, línea 139) y recarga.</p></li>
+    <li><span class="layer">Servicio · transacción</span><h4><code>play</code> (líneas 150-191)</h4>
+<figure class="src"><figcaption>src/services/game.service.ts:153-187 (compactado)</figcaption>
 <pre><code>const partida = await hostedGame(tx, game, user);
 await tx.lock(partida, LockMode.PESSIMISTIC_WRITE);
 const sesion = await this.session(tx, game, number);
@@ -1421,13 +1621,13 @@ import { z } from 'zod';                       // z.union([z.literal(-1), z.lite
   </div>
   <ol class="road">
     <li><span class="layer">Frontend</span><h4>Finalizar</h4>
-      <p class="file"><code>handleFinalizar</code> (<code>SessionsPage.tsx:202</code>) → <code>finishSession(idPartida, numSesion)</code> (línea 205 → <code>session.service.ts:30</code>) → <code>POST /sesiones/:game/:number/finalizar</code> (<code>game.routes.ts:18-20</code> → <code>GameController.finishSession</code>, <code>game.controller.ts:59</code>). Los errores caen en el <code>catch</code> y se muestran en un <code>NoticeModal</code> (<code>setErrorAvisoModal</code>).</p></li>
-    <li><span class="layer">Servicio</span><h4><code>finish</code> (líneas 192-208)</h4>
+      <p class="file"><code>handleFinalizar</code> (<code>SessionsPage.tsx:214</code>) → <code>finishSession(idPartida, numSesion)</code> (línea 217 → <code>session.service.ts:30</code>) → <code>POST /sesiones/:game/:number/finalizar</code> (<code>game.routes.ts:18-20</code> → <code>GameController.finishSession</code>, <code>game.controller.ts:60</code>). Los errores caen en el <code>catch</code> y se muestran en un <code>NoticeModal</code> (<code>setErrorAvisoModal</code>).</p></li>
+    <li><span class="layer">Servicio</span><h4><code>finish</code> (líneas 193-209)</h4>
       <p class="file">En <code>em.transactional</code>: <code>hostedGame</code>, <code>this.session(...)</code> (bloquea la fila), <code>conflict(session.estadoSesion !== 1, 'La sesión no está en curso')</code>, y cuenta las misiones pendientes con <code>tx.count(Mision, { sesion: session, estado: false })</code>: si hay alguna, <code>conflict(pendingMissions &gt; 0, 'Completá o eliminá las misiones pendientes antes de finalizar')</code>. Después <code>session.estadoSesion = 2</code> y <code>flush</code>.</p></li>
     <li><span class="layer">Frontend</span><h4>Calificar</h4>
-      <p class="file">El estado <code>valorKarma</code> es <code>useState&lt;1 | -1&gt;</code> (línea 66). <code>handleCalificar</code> (línea 214) llama a <code>rateHost(idPartida, numSesion, valorKarma)</code> (línea 217 → <code>session.service.ts:34</code>, <code>POST …/calificar</code> con <code>{ valor }</code>). La respuesta es <code>{ karma }</code>.</p></li>
-    <li><span class="layer">Servicio · transacción</span><h4><code>rate</code> (líneas 328-361)</h4>
-<figure class="src"><figcaption>src/services/game.service.ts:329-357</figcaption>
+      <p class="file">El estado <code>valorKarma</code> es <code>useState&lt;1 | -1&gt;</code> (línea 99). <code>handleCalificar</code> (línea 226) llama a <code>rateHost(idPartida, numSesion, valorKarma)</code> (línea 229 → <code>session.service.ts:34</code>, <code>POST …/calificar</code> con <code>{ valor }</code>). La respuesta es <code>{ karma }</code>.</p></li>
+    <li><span class="layer">Servicio · transacción</span><h4><code>rate</code> (líneas 329-362)</h4>
+<figure class="src"><figcaption>src/services/game.service.ts:330-358</figcaption>
 <pre><code>const { valor } = z
   .object({ valor: z.union([z.literal(-1), z.literal(1)]) })
   .strict()
@@ -1457,7 +1657,7 @@ return this.em.transactional(async (tx) =&gt; {
   for (const record of attendance) {
     record.dioKarma = true;
   }</code></pre></figure>
-      <p class="file"><code>z.union([z.literal(-1), z.literal(1)])</code> admite solo esos dos valores. El filtro <code>personaje: { jugador: { usuario: { idUsuario: user } } }</code> es una consulta por relación anidada: la base devuelve y bloquea <b>solo</b> las asistencias de quien califica (líneas 341-345), en vez de traer las de toda la sesión y filtrarlas con <code>.filter()</code> en JavaScript. Ese bloqueo impide que dos clics seguidos sumen karma dos veces, y el del anfitrión (línea 353) evita pérdida de incrementos si dos jugadores califican a la vez.</p></li>
+      <p class="file"><code>z.union([z.literal(-1), z.literal(1)])</code> admite solo esos dos valores. El filtro <code>personaje: { jugador: { usuario: { idUsuario: user } } }</code> es una consulta por relación anidada: la base devuelve y bloquea <b>solo</b> las asistencias de quien califica (líneas 342-346), en vez de traer las de toda la sesión y filtrarlas con <code>.filter()</code> en JavaScript. Ese bloqueo impide que dos clics seguidos sumen karma dos veces, y el del anfitrión (línea 354) evita pérdida de incrementos si dos jugadores califican a la vez.</p></li>
     <li><span class="layer">Frontend</span><h4>Reflejar el resultado</h4>
       <p class="file">Después de calificar, <code>handleVerDetalle</code> actualiza <code>selected</code> con la lista de <code>participantes</code> (<code>dioKarma</code> en <code>true</code>) y <code>setAviso('Calificación enviada.')</code>.</p></li>
   </ol>
@@ -1482,7 +1682,7 @@ Navegador ── http://localhost:5173 ──► Vite          Navegador ── 
           PostgreSQL (Supabase)</code></pre>
   <ul>
     <li><b>Desarrollo:</b> <code>frontend/vite.config.ts:8-15</code> configura <code>server.proxy['/api'] = { target: process.env.API_PROXY_TARGET ?? 'http://localhost:3000', changeOrigin: true }</code>. Para el navegador todo sale de <code>localhost:5173</code>: <b>mismo origen</b>, así que la cookie <code>SameSite=Strict</code> funciona y no hay <i>preflight</i>.</li>
-    <li><b>Producción:</b> <code>npm run build:all</code> compila el backend y corre <code>vite build</code> (<code>frontend/dist</code>). <code>app.ts:119-138</code> sirve esa carpeta con <code>express.static</code> y un <i>fallback</i> <code>app.get(/^\/(?!api(\/|$)).*/, …)</code> que devuelve <code>index.html</code> para cualquier ruta que no sea <code>/api</code>, de modo que al recargar <code>/dashboard</code> funcione el router de React. Los archivos de Vite tienen hash y se cachean 1 h; el HTML se marca <code>no-cache</code> (líneas 124-130).</li>
+    <li><b>Producción:</b> <code>npm run build:all</code> compila el backend y corre <code>vite build</code> (<code>frontend/dist</code>). <code>app.ts:123-142</code> sirve esa carpeta con <code>express.static</code> y un <i>fallback</i> <code>app.get(/^\/(?!api(\/|$)).*/, …)</code> que devuelve <code>index.html</code> para cualquier ruta que no sea <code>/api</code>, de modo que al recargar <code>/dashboard</code> funcione el router de React. Los archivos de Vite tienen hash y se cachean 1 h; el HTML se marca <code>no-cache</code> (líneas 128-134).</li>
     <li><b>El cliente HTTP:</b> <code>frontend/src/services/api.ts:58</code> es el único lugar con <code>fetch</code>. Usa ruta relativa (<code>`/api${path}`</code>) y <code>credentials: 'same-origin'</code> (línea 67): el navegador adjunta solo la cookie <code>httpOnly</code> con el JWT. El frontend <b>nunca ve el token</b>: no hay encabezado <code>Authorization</code> ni nada en <code>localStorage</code>.</li>
   </ul>
 
@@ -1494,24 +1694,38 @@ Navegador ── http://localhost:5173 ──► Vite          Navegador ── 
     <li><b>Con credenciales</b> (cookies): el servidor debe enviar <code>Access-Control-Allow-Credentials: true</code> y el origen <b>explícito</b>; no vale <code>*</code>.</li>
   </ul>
 
-  <h4>3. CORS escrito a mano en <code>app.ts:33-64</code></h4>
-<figure class="src"><figcaption>src/app.ts:33-64 (compactado)</figcaption>
-<pre><code>const allowedOrigin = (process.env.CORS_ORIGIN ?? 'http://localhost:5173').trim().replace(/\/+$/, '');
+  <h4>3. CORS escrito a mano en <code>app.ts:34-65</code></h4>
+<figure class="src"><figcaption>src/app.ts:34-65</figcaption>
+<pre><code>const allowedOrigin = (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
+  .trim()
+  .replace(/\/+$/, '');
 const allowedOrigins = [allowedOrigin];
-if (allowedOrigin === 'http://localhost:5173') allowedOrigins.push('http://127.0.0.1:5173');
-else if (allowedOrigin === 'http://127.0.0.1:5173') allowedOrigins.push('http://localhost:5173');
+if (allowedOrigin === 'http://localhost:5173') {
+  allowedOrigins.push('http://127.0.0.1:5173');
+} else if (allowedOrigin === 'http://127.0.0.1:5173') {
+  allowedOrigins.push('http://localhost:5173');
+}
 
 app.use((req, res, next) =&gt; {
   const origin = req.headers.origin;
-  if (origin &amp;&amp; allowedOrigins.includes(origin)) res.header('Access-Control-Allow-Origin', origin);
-  else res.header('Access-Control-Allow-Origin', allowedOrigin);
+  if (origin &amp;&amp; allowedOrigins.includes(origin)) {
+    res.header('Access-Control-Allow-Origin', origin);
+  } else {
+    res.header('Access-Control-Allow-Origin', allowedOrigin);
+  }
   res.header('Access-Control-Allow-Credentials', 'true');
   res.header('X-Content-Type-Options', 'nosniff');
   res.header('Cache-Control', 'no-store');
   res.header('Vary', 'Origin');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
-  if (req.method === 'OPTIONS') { res.sendStatus(204); return; }
+  res.header(
+    'Access-Control-Allow-Headers',
+    'Origin, X-Requested-With, Content-Type, Accept, Authorization',
+  );
+  if (req.method === 'OPTIONS') {
+    res.sendStatus(204);
+    return;
+  }
   next();
 });</code></pre></figure>
   <div class="tbl"><table>
@@ -1530,8 +1744,8 @@ app.use((req, res, next) =&gt; {
     <li><b>Por qué a mano:</b> son unas 20 líneas, sin dependencia extra, y se ve exactamente qué se permite. Se prueba en <code>src/tests/origin.test.ts</code> (rechaza orígenes ajenos, acepta el propio, el de <code>CORS_ORIGIN</code> y <code>127.0.0.1:5173</code>, no exige <code>Origin</code> si no viene).</li>
   </ul>
 
-  <h4>4. Defensa CSRF por <code>Origin</code> (<code>app.ts:68-80</code>)</h4>
-<figure class="src"><figcaption>src/app.ts:72-78</figcaption>
+  <h4>4. Defensa CSRF por <code>Origin</code> (<code>app.ts:69-81</code>)</h4>
+<figure class="src"><figcaption>src/app.ts:73-79</figcaption>
 <pre><code>const origenPropio = `${req.protocol}://${req.get('host')}`;
 const origenValido =
   req.headers.origin &amp;&amp;
@@ -1546,7 +1760,7 @@ if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) &amp;&amp; req.headers.orig
   <h4>5. El contrato de datos y de errores</h4>
   <ol class="road">
     <li><span class="layer">Request</span><h4>JSON con campos del DTO</h4>
-      <p class="file"><code>api.ts:62-70</code>: <code>fetch</code> con <code>JSON.stringify(data)</code> solo si hay <code>data</code>; el encabezado <code>Content-Type</code> se agrega en ese caso. El backend lo lee con <code>express.json({ limit: '64kb' })</code> (<code>app.ts:67</code>).</p></li>
+      <p class="file"><code>api.ts:62-70</code>: <code>fetch</code> con <code>JSON.stringify(data)</code> solo si hay <code>data</code>; el encabezado <code>Content-Type</code> se agrega en ese caso. El backend lo lee con <code>express.json({ limit: '64kb' })</code> (<code>app.ts:68</code>).</p></li>
     <li><span class="layer">Response OK</span><h4><code>response.json()</code> o 204</h4>
       <p class="file"><code>api.ts:115-116</code>: si el estado es 204 devuelve <code>undefined</code>; si no, el JSON. La función es genérica: <code>api&lt;T&gt;(…): Promise&lt;T&gt;</code>, así cada llamada declara el tipo esperado (<code>api&lt;Sesion[]&gt;('/sesiones')</code>). Toda la función usa <code>async/await</code>.</p></li>
     <li><span class="layer">Response con error</span><h4>Un solo formato</h4>
@@ -1554,11 +1768,11 @@ if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) &amp;&amp; req.headers.orig
     <li><span class="layer">Estado de sesión</span><h4>El contexto guarda solo la sesión</h4>
       <p class="file"><code>UserContext</code> expone <code>usuarioLogueado</code>, <code>esJugador</code>, <code>esAnfitrion</code>, <code>rolDe</code>, <code>refrescarSesion</code> y las acciones de login/logout; ya <b>no</b> tiene las listas de usuarios, jugadores y anfitriones (antes se traían enteras a memoria en cada login). El 401 emite <code>SESSION_EXPIRED_EVENT</code> (<code>api.ts:80</code>). En <code>UserContext.tsx:56</code>, <code>sessionVersion</code> es un <code>useRef</code> que se incrementa al cerrar o abrir sesión; <code>restaurarSesion</code> lo copia al empezar (línea 72) y descarta la respuesta de <code>/auth/me</code> si cambió (línea 77). Evita que una respuesta tardía de una sesión anterior pise el estado actual (<i>race condition</i>).</p></li>
     <li><span class="layer">Datos</span><h4>Cada vista carga lo suyo: <code>useCarga</code></h4>
-      <p class="file"><code>hooks/useCarga.ts:24</code> es un hook genérico <code>useCarga&lt;T&gt;(cargar: () =&gt; Promise&lt;T&gt;)</code> que devuelve <code>{ datos, cargando, error, recargar }</code>: pide los datos recién cuando se monta la vista, ignora respuestas de un componente desmontado y, si un refresco falla, conserva los datos anteriores. Lo usan <code>UsersPage.tsx:18</code> (<code>useCarga(cargarUsuarios)</code>) y <code>ProfilesPage.tsx:99</code>. <code>hooks/useDirectorioUsuarios.ts:29</code> lo envuelve para traer usuarios, jugadores y anfitriones en paralelo (<code>Promise.all</code>) y calcular <code>rolDe</code>; solo lo pide <code>DashboardPage.tsx:11</code>, que es la pantalla que muestra ese directorio. Sesiones, misiones, clases y personajes cargan sus listados con su propio <code>useEffect</code>.</p></li>
+      <p class="file"><code>hooks/useCarga.ts:24</code> es un hook genérico <code>useCarga&lt;T&gt;(cargar: () =&gt; Promise&lt;T&gt;)</code> que devuelve <code>{ datos, cargando, error, recargar }</code>: pide los datos recién cuando se monta la vista, ignora respuestas de un componente desmontado y, si un refresco falla, conserva los datos anteriores. Lo usan <code>UsersPage.tsx:50</code> (que además ordena por prioridad de rol e ID y filtra por rol con <code>utils/userRoles.ts</code>, respaldado por <code>UsuarioRepository.findAll()</code>) y <code>ProfilesPage.tsx:34</code>. <code>hooks/useDirectorioUsuarios.ts:30</code> lo envuelve para traer usuarios, jugadores y anfitriones en paralelo (<code>Promise.all</code>) y calcular <code>rolDe</code>; lo pide <code>DashboardPage.tsx:18</code>. Sesiones, misiones, clases, personajes y donaciones cargan sus listados con su propio <code>useEffect</code>.</p></li>
     <li><span class="layer">Diálogos</span><h4><code>Modal</code> y <code>NoticeModal</code> en vez de <code>confirm</code>/<code>alert</code></h4>
       <p class="file">No queda ningún <code>window.confirm</code> ni <code>alert</code> nativo: las confirmaciones usan <code>components/ui/Modal.tsx</code> (props <code>isOpen</code>, <code>onConfirm</code>, <code>onCancel</code>) y los avisos de error <code>NoticeModal.tsx</code>. Son componentes de React controlados por estado, se pueden estilar, respetan el tema y se pueden probar (<code>Modal.test.tsx</code>, <code>NoticeModal.test.tsx</code>).</p></li>
-    <li><span class="layer">Routing</span><h4><code>BrowserRouter</code> + layout route</h4>
-      <p class="file"><code>App.tsx:27-69</code>: rutas públicas (<code>/login</code>, <code>/register</code>) y un <code>&lt;Route element={&lt;MainLayout /&gt;}&gt;</code> que agrupa las privadas (<code>/dashboard</code>, <code>/games</code>, <code>/sessions</code>, <code>/missions</code>, <code>/characters</code>, <code>/objects</code>, <code>/classes</code>, <code>/inventory</code>…). Clases y Objetos tienen además rutas propias para el formulario (<code>/classes/new</code>, <code>/classes/:id/edit</code>, <code>/objects/new</code>, <code>/objects/:id/edit</code>). <code>/</code> redirige a <code>/login</code> con <code>&lt;Navigate replace /&gt;</code> y <code>*</code> muestra <code>NotFoundPage</code>. Todos los componentes se importan con nombre (<code>import { App } from './App.tsx'</code>): no hay <code>export default</code>.</p></li>
+    <li><span class="layer">Routing</span><h4><code>BrowserRouter</code> + layout route + formularios por ruta</h4>
+      <p class="file"><code>App.tsx:27-87</code>: rutas públicas (<code>/login</code>, <code>/register</code>) y un <code>&lt;Route element={&lt;MainLayout /&gt;}&gt;</code> que agrupa las privadas (<code>/dashboard</code>, <code>/users</code>, <code>/games</code>, <code>/sessions</code>, <code>/missions</code>, <code>/characters</code>, <code>/objects</code>, <code>/classes</code>, <code>/stores</code>, <code>/inventory</code>, <code>/profiles</code>, <code>/donations</code>). Los cuatro CRUDs tienen rutas y componentes propios para sus formularios: <code>/classes/new</code> y <code>/:id/edit</code> (<code>ClassFormPage</code>), <code>/objects/new</code> y <code>/:id/edit</code> (<code>ItemFormPage</code>), <code>/stores/new</code> y <code>/:id/edit</code> (<code>ShopFormPage</code>), y <code>/characters/new</code> y <code>/:id/edit</code> (<code>CharacterFormPage</code>). <code>/</code> redirige a <code>/login</code> con <code>&lt;Navigate replace /&gt;</code> y <code>*</code> muestra <code>NotFoundPage</code>. Todos los exports son nombrados (0 <code>export default</code>).</p></li>
   </ol>
   <div class="say"><b class="t">Preguntas probables</b>
     <div class="qa">
@@ -1583,9 +1797,9 @@ if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) &amp;&amp; req.headers.orig
     <span class="st">Único: se <i>mueve</i> al inventario · Común: se <i>copia</i></span>
   </div>
   <div class="imports"><b>Imports y librerías de este caso</b>
-<pre><code>// frontend/src/components/objetos/ItemsPage.tsx:1-25 (parcial)
+<pre><code>// frontend/src/components/objetos/ItemsPage.tsx:1-21 (listado, detalle y compra en /objects)
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { Personaje, Tienda, Inventario } from '../../interfaces';
 import { useUser } from '../../context/UserContext';
 import { useToast } from '../../context/ToastContext';
@@ -1593,18 +1807,18 @@ import { api } from '../../services/api';
 import {
   getItems,
   getItemById,
-  createItem,
-  updateItem,
   deleteItem,
   purchaseItem,
-  type CreateItemData,
   type PurchaseItemData,
   type ItemPublic,
 } from '../../services/item.service';
 import { getCharacters } from '../../services/character.service';
 import { getShops } from '../../services/shop.service';
 import { PurchaseItemForm } from './PurchaseItemForm';
+import { ItemDetail } from './ItemDetail';
+import { ItemList } from './ItemList';
 import { Modal } from '../ui/Modal';
+// Alta/edición en ruta propia: frontend/src/components/objetos/ItemFormPage.tsx (/objects/new, /objects/:id/edit)
 
 // src/services/item.service.ts:1-8
 import { EntityManager, LockMode } from '@mikro-orm/core';
@@ -1618,9 +1832,9 @@ import { calculateValueByLevel } from './item.rules';</code></pre>
   </div>
   <ol class="road">
     <li><span class="layer">Frontend · formulario</span><h4>Elegir personaje, inventario y posición</h4>
-      <p class="file"><code>PurchaseItemForm.tsx</code> recibe por <i>props</i> (<code>PurchaseItemFormProps</code>, línea 7) el objeto, los personajes y los inventarios. Calcula en cada render <code>saldoInsuficiente = saldoActual &lt; objeto.valor</code> (línea 32) y <code>nivelInsuficiente</code> (línea 33) y deshabilita el botón de compra con esas banderas (atributo <code>disabled</code>, línea 178). <code>handleSubmit</code> (línea 40) llama a <code>onComprar({ idPersonaje, numInventario, posicion })</code> (línea 48).</p></li>
+      <p class="file"><code>PurchaseItemForm.tsx</code> recibe por <i>props</i> (<code>PurchaseItemFormProps</code>, línea 15) el objeto, los personajes y los inventarios. Calcula en cada render <code>saldoInsuficiente = saldoActual &lt; objeto.valor</code> (línea 41) y <code>nivelInsuficiente</code> (línea 42) y deshabilita el botón de compra con esas banderas (atributo <code>disabled</code>, línea 194). <code>handleSubmit</code> (línea 49) llama a <code>onComprar({ idPersonaje, numInventario, posicion })</code> (línea 68).</p></li>
     <li><span class="layer">Frontend · página</span><h4><code>handlePurchase</code></h4>
-      <p class="file"><code>ItemsPage.tsx:185</code>: si <code>host</code> es verdadero muestra «Los anfitriones no tienen permitido comprar objetos de la tienda.» y corta (líneas 186-187); si no, <code>purchaseItem(seleccionado.idObjeto, data)</code> (línea 196) → <code>services/item.service.ts:59</code>: <code>POST /objetos/${idObjeto}/comprar</code>. En éxito, si el objeto es único reemplaza el objeto en la lista (línea 197) y siempre actualiza el dinero del personaje con <code>{ ...personaje, dinero: resultado.dineroRestante }</code> (línea 208): se muestra el saldo nuevo sin pedirlo otra vez al servidor. La página deriva de la ruta si está en listado, alta o edición (prop <code>modo</code>, líneas 90-92), igual que Clases; el alta y la edición usan <code>ItemForm</code>, que valida con zod y muestra el error debajo de cada campo (<code>objetoSchema.safeParse(form)</code>, <code>ItemForm.tsx:92</code>), y la baja se confirma con un <code>Modal</code>.</p></li>
+      <p class="file"><code>ItemsPage.tsx:161</code>: si <code>host</code> es verdadero muestra «Los anfitriones no tienen permitido comprar objetos de la tienda.» y corta (líneas 162-167); si no, <code>purchaseItem(seleccionado.idObjeto, data)</code> (línea 172) → <code>services/item.service.ts:62</code>: <code>POST /objetos/${idObjeto}/comprar</code>. En éxito, si el objeto es único reemplaza el objeto en la lista (líneas 173-179) y siempre actualiza el dinero del personaje con <code>{ ...personaje, dinero: resultado.dineroRestante }</code> (línea 184): se muestra el saldo nuevo sin pedirlo otra vez al servidor. El alta y la edición viven en su propia página/ruta <code>ItemFormPage.tsx</code> (<code>/objects/new</code> y <code>/objects/:id/edit</code>, <code>App.tsx:43-44</code>) con <code>ItemForm</code> (<code>objetoSchema.safeParse</code> en <code>ItemForm.tsx:93</code>), y la baja se confirma con un <code>Modal</code>.</p></li>
     <li><span class="layer">Ruta + permiso</span><h4><code>POST /api/objetos/:id/comprar</code></h4>
       <p class="file"><code>item.routes.ts:18-20</code>. Ojo con el <b>orden de las rutas</b>: <code>/sugeridos/clase/:idClase</code> (línea 17) y <code>/:id/comprar</code> se declaran antes de <code>/:id</code> (línea 21) para que Express no confunda «sugeridos» con un id. El middleware <code>requireOwnedCharacterForCompra</code> (<code>authorization.ts:174-182</code>) rechaza a los anfitriones (403) y verifica con <code>ownedCharacter(em, idSchema.parse(req.body.idPersonaje), req.identity!.idUsuario)</code> que el personaje sea del usuario.</p></li>
     <li><span class="layer">Controlador + esquema</span><h4><code>ItemController.buyItem</code></h4>
@@ -1674,7 +1888,7 @@ private placeItemInInventory(
     inventario,
   });
 }</code></pre></figure>
-      <p class="file">La respuesta (<code>ResultadoCompraObjetoDTO</code>, líneas 232-237) trae <code>objeto</code>, <code>idPersonaje</code>, <code>numInventario</code> y <code>dineroRestante</code>, que es justo lo que usa el frontend en <code>ItemsPage.tsx:208</code>. El descuento de dinero y el cambio de ubicación son atómicos: o pasan los dos o ninguno.</p></li>
+      <p class="file">La respuesta (<code>ResultadoCompraObjetoDTO</code>, líneas 232-237) trae <code>objeto</code>, <code>idPersonaje</code>, <code>numInventario</code> y <code>dineroRestante</code>, que es justo lo que usa el frontend en <code>ItemsPage.tsx:184</code>. El descuento de dinero y el cambio de ubicación son atómicos: o pasan los dos o ninguno.</p></li>
   </ol>
   <div class="say"><b class="t">Qué contarle al profesor</b>
     <ul>
@@ -1714,31 +1928,56 @@ import { useToast } from '../context/ToastContext';</code></pre>
   </div>
   <ol class="road">
     <li><span class="layer">Backend · lectura</span><h4>El inventario ya informa el rango de venta</h4>
-      <p class="file"><code>game.routes.ts:39-41</code> <code>GET /inventarios/:character/:number</code> → <code>GameController.getInventoryDetail</code> (<code>game.controller.ts:136</code>) → <code>GameService.getInventoryDetail</code> (<code>game.service.ts:559-577</code>): <code>ownedCharacter(…)</code> (solo el dueño), carga los <code>Objeto</code> del inventario y agrega a cada uno <code>...saleRange(objeto.valor)</code> (línea 574) → <code>{ minimo, maximo }</code>. La regla vive en un solo lugar: <code>sale.rules.ts:12</code>, con <code>Math.ceil</code> para el mínimo y <code>Math.floor</code> para el máximo, de modo que el precio siempre sea entero y nunca se salga del rango (<code>src/tests/sale.rules.test.ts</code>).</p></li>
+      <p class="file"><code>game.routes.ts:39-41</code> <code>GET /inventarios/:character/:number</code> → <code>GameController.getInventoryDetail</code> (<code>game.controller.ts:138</code>) → <code>GameService.getInventoryDetail</code> (<code>game.service.ts:592-610</code>): <code>ownedCharacter(…)</code> (solo el dueño), carga los <code>Objeto</code> del inventario y agrega a cada uno <code>...saleRange(objeto.valor)</code> (línea 607) → <code>{ minimo, maximo }</code>. La regla vive en un solo lugar: <code>sale.rules.ts:12</code>, con <code>Math.ceil</code> para el mínimo y <code>Math.floor</code> para el máximo, de modo que el precio siempre sea entero y nunca se salga del rango (<code>src/tests/sale.rules.test.ts</code>).</p></li>
     <li><span class="layer">Frontend · gestor de inventarios</span><h4>Vender desde <code>ModulePage</code></h4>
-      <p class="file">Pantalla <code>/inventory</code> (<code>App.tsx:59-62</code>, <code>ModulePage resource="inventarios"</code>). El precio elegido se recuerda por objeto en <code>sessionStorage</code> (<code>'precios_reventa_inventario'</code>, línea 1124) dentro de <code>try/catch</code> por si el almacenamiento no está disponible. Al confirmar: <code>api(`/objetos/${objetoVenta.idObjeto}/vender`, 'POST', {…})</code> (línea 1649) con el personaje, la tienda y el precio, dentro de <code>perform()</code>, que recarga y muestra «¡Venta realizada con éxito!». Si no hay tienda elegida, corta antes con «Debés seleccionar una tienda receptora.» (línea 1643).</p></li>
+      <p class="file">Pantalla <code>/inventory</code> (<code>App.tsx:70-73</code>, <code>ModulePage resource="inventarios"</code>). El precio elegido se recuerda por objeto en <code>sessionStorage</code> (<code>'precios_reventa_inventario'</code>, línea 878) dentro de <code>try/catch</code> por si el almacenamiento no está disponible. Al confirmar: <code>api(`/objetos/${objetoVenta.idObjeto}/vender`, 'POST', {…})</code> (línea 1198) con el personaje, la tienda y el precio, dentro de <code>perform()</code>, que recarga y muestra «¡Venta realizada con éxito!». Si no hay tienda elegida, corta antes con «Debés seleccionar una tienda receptora.» (línea 1192).</p></li>
     <li><span class="layer">Ruta → controlador</span><h4><code>POST /api/objetos/:id/vender</code></h4>
-      <p class="file"><code>game.routes.ts:52</code> → <code>GameController.sellObject</code> (<code>game.controller.ts:182</code>) → <code>service.sell(req.identity!.idUsuario, routeId(req.params.id), req.body)</code>. <code>routeId</code> (<code>authorization.ts:23</code>) rechaza con 400 un id que no sea solo dígitos.</p></li>
-    <li><span class="layer">Servicio · transacción</span><h4><code>sell</code> (líneas 451-499)</h4>
-<figure class="src"><figcaption>src/services/game.service.ts:452-491 (resumen)</figcaption>
-<pre><code>const data = saleSchema.parse(body);                               // { idPersonaje, idTienda, precio? }.strict()
-const object = await tx.findOne(Objeto, { idObjeto: objectId }, { ...lock, ...sinJoinOpcional, populate: ['inventario.personaje'] });
-const character = await ownedCharacter(tx, data.idPersonaje, user);
-await tx.lock(character, LockMode.PESSIMISTIC_WRITE);
-conflict(object.inventario?.personaje.idPersonaje !== character.idPersonaje || !!object.tienda, 'El objeto no está en tu inventario');
-const tienda = await tx.findOne(Tienda, { idTienda: data.idTienda }, { populate: ['clase'] });
-conflict(!!tienda.clase &amp;&amp; !!character.clase &amp;&amp; tienda.clase.idClase !== character.clase.idClase, 'No podés vender a una tienda de otra clase');
-const rango = saleRange(object.valor);
-const precioVenta = data.precio !== undefined ? data.precio : object.valor;
-conflict(precioVenta &lt; rango.minimo || precioVenta &gt; rango.maximo, `El precio debe estar entre ${rango.minimo} y ${rango.maximo} (70–100 % del valor)`);
-conflict(character.dinero + precioVenta &gt; MAX_INT, 'El saldo excedería el límite permitido');
-character.dinero += precioVenta;
-if (object.esUnico) { object.inventario = null; object.tienda = tienda; object.posicion = 0; }   // vuelve al catálogo
-else { tx.remove(object); }                                                                       // copia común: se elimina
-await tx.flush();</code></pre></figure>
+      <p class="file"><code>game.routes.ts:52</code> → <code>GameController.sellObject</code> (<code>game.controller.ts:184</code>) → <code>service.sell(req.identity!.idUsuario, routeId(req.params.id), req.body)</code>. <code>routeId</code> (<code>authorization.ts:23</code>) rechaza con 400 un id que no sea solo dígitos.</p></li>
+    <li><span class="layer">Servicio · transacción</span><h4><code>sell</code> (líneas 452-500)</h4>
+<figure class="src"><figcaption>src/services/game.service.ts:453-492</figcaption>
+<pre><code>const data = saleSchema.parse(body);
+return this.em.transactional(async (tx) =&gt; {
+  const object = await tx.findOne(
+    Objeto,
+    { idObjeto: objectId },
+    { ...lock, ...sinJoinOpcional, populate: ['inventario.personaje'] },
+  );
+  if (!object) throw new HttpError(404, 'Objeto no encontrado');
+
+  const character = await ownedCharacter(tx, data.idPersonaje, user);
+  await tx.lock(character, LockMode.PESSIMISTIC_WRITE);
+  conflict(
+    object.inventario?.personaje.idPersonaje !== character.idPersonaje || !!object.tienda,
+    'El objeto no está en tu inventario',
+  );
+
+  const tienda = await tx.findOne(Tienda, { idTienda: data.idTienda }, { populate: ['clase'] });
+  if (!tienda) throw new HttpError(404, 'Tienda no encontrada');
+  conflict(
+    !!tienda.clase &amp;&amp; !!character.clase &amp;&amp; tienda.clase.idClase !== character.clase.idClase,
+    'No podés vender a una tienda de otra clase',
+  );
+
+  const rango = saleRange(object.valor);
+  const precioVenta = data.precio !== undefined ? data.precio : object.valor;
+  conflict(
+    precioVenta &lt; rango.minimo || precioVenta &gt; rango.maximo,
+    `El precio debe estar entre ${rango.minimo} y ${rango.maximo} (70–100 % del valor)`,
+  );
+  conflict(character.dinero + precioVenta &gt; MAX_INT, 'El saldo excedería el límite permitido');
+
+  character.dinero += precioVenta;
+  if (object.esUnico) {
+    object.inventario = null;
+    object.tienda = tienda;
+    object.posicion = 0;
+  } else {
+    tx.remove(object);
+  }
+  await tx.flush();</code></pre></figure>
       <p class="file">Si el precio no se envía, se vende al 100 % del valor. El objeto único conserva su identidad y queda a la venta en la tienda compradora; por eso <code>item.unique.test.ts</code> prueba que <i>«permite volver a comprar un objeto único si fue vendido a una tienda»</i>.</p></li>
     <li><span class="layer">Extra</span><h4>Mover dentro del inventario</h4>
-      <p class="file">Frontend: <code>ModulePage.tsx:1335</code> <code>POST /inventarios/:character/:number/mover</code> con <code>{ idObjeto, posicion }</code>. Backend: <code>game.routes.ts:47-49</code> → <code>GameController.moveObject</code> (<code>game.controller.ts:172</code>) → <code>moveObject</code> (<code>game.service.ts:413-449</code>): valida con <code>z.object({ idObjeto: idSchema, posicion: amount }).strict()</code>, que el objeto sea del personaje (403), que <code>posicion &lt; cantidadEspacio</code> y que esté libre (líneas 437-441, con <code>idObjeto: { $ne: object.idObjeto }</code> para ignorarse a sí mismo).</p></li>
+      <p class="file">Frontend: <code>ModulePage.tsx:1024</code> <code>POST /inventarios/:character/:number/mover</code> con <code>{ idObjeto, posicion }</code>. Backend: <code>game.routes.ts:47-49</code> → <code>GameController.moveObject</code> (<code>game.controller.ts:174</code>) → <code>moveObject</code> (<code>game.service.ts:414-450</code>): valida con <code>z.object({ idObjeto: idSchema, posicion: amount }).strict()</code>, que el objeto sea del personaje (403), que <code>posicion &lt; cantidadEspacio</code> y que esté libre (líneas 438-443, con <code>idObjeto: { $ne: object.idObjeto }</code> para ignorarse a sí mismo).</p></li>
   </ol>
   <div class="say"><b class="t">Qué contarle al profesor</b>
     <ul>
@@ -1758,11 +1997,11 @@ await tx.flush();</code></pre></figure>
   <div class="tbl"><table>
     <thead><tr><th>Archivo</th><th>Qué contiene</th></tr></thead>
     <tbody>
-      <tr><td><code>src/schemas/*.schema.ts</code></td><td>Un archivo por recurso con los <b>esquemas de Zod</b>: <code>createMatchSchema</code>/<code>updateMatchSchema</code>, <code>createItemSchema</code>/<code>updateItemSchema</code>/<code>buyItemSchema</code>, <code>createClassSchema</code>, <code>createCharacterSchema</code>, y los de usuario, anfitrión, jugador y tienda. Solo declaran reglas.</td></tr>
+      <tr><td><code>src/schemas/*.schema.ts</code></td><td>Un archivo por recurso con los <b>esquemas de Zod</b>: <code>createMatchSchema</code>/<code>updateMatchSchema</code>, <code>createItemSchema</code>/<code>updateItemSchema</code>/<code>buyItemSchema</code>, <code>createClassSchema</code>, <code>createCharacterSchema</code>, y los de usuario, anfitrión, jugador, tienda y donaciones (<code>donation.schema.ts</code>). Solo declaran reglas.</td></tr>
       <tr><td><code>src/shared/validate.ts</code></td><td>Cómo se ejecuta un esquema: <code>validatePayload(schema, data)</code> (líneas 26-40), el middleware <code>validate(schema)</code> (líneas 45-60) y la clase <code>ValidationError</code> (líneas 10-18, con el alias <code>ErrorValidacion</code> y un campo opcional <code>errors</code> con el detalle por campo).</td></tr>
       <tr><td><code>src/shared/error-handler.ts</code></td><td>Cómo se traduce un error a HTTP: el middleware de errores de Express <code>handleErrors</code> (líneas 121-147), las listas <code>notFoundErrors</code> y <code>conflictErrors</code> (líneas 37-56) y <code>formatZodError</code> (línea 73).</td></tr>
       <tr><td><code>src/security/authorization.ts</code></td><td><code>HttpError</code> (línea 11), <code>idSchema</code> (línea 20) y <code>routeId</code> (líneas 23-28), el único parser de ids de ruta.</td></tr>
-      <tr><td>Zod dentro de un servicio</td><td><code>game.service.ts:28-68</code> (<code>sessionSchema</code>, <code>missionSchema</code>, <code>inventorySchema</code>, <code>participationSchema</code>, <code>saleSchema</code>) y los esquemas de registro y login en <code>auth.ts:158-164</code>. Se ejecutan con <code>schema.parse()</code>.</td></tr>
+      <tr><td>Zod en servicio / controlador</td><td><code>game.service.ts:29-69</code> (<code>sessionSchema</code>, <code>missionSchema</code>, <code>inventorySchema</code>, <code>participationSchema</code>, <code>saleSchema</code>) y los esquemas de registro y login en <code>auth.controller.ts:13-19</code>. Se ejecutan con <code>schema.parse()</code>.</td></tr>
     </tbody>
   </table></div>
 
@@ -1779,7 +2018,7 @@ await tx.flush();</code></pre></figure>
 
   <h4>4. Anatomía de un esquema de Zod</h4>
 <figure class="src"><figcaption>src/schemas/item.schema.ts:3-29</figcaption>
-<pre><code>const entero = z.number().int().min(0).max(2147483647); // 2147483647 = máximo de INTEGER en PostgreSQL
+<pre><code>const entero = z.number().int().min(0).max(2147483647);
 
 export const createItemSchema = z
   .object({
@@ -1797,7 +2036,7 @@ export const createItemSchema = z
 export const updateItemSchema = createItemSchema
   .partial()
   .strict()
-  .refine((v) =&gt; Object.keys(v).length &gt; 0, 'Enviá al menos un campo');
+  .refine((values) =&gt; Object.keys(values).length &gt; 0, 'Enviá al menos un campo');
 
 export const buyItemSchema = z
   .object({
@@ -1840,7 +2079,7 @@ export interface PartidaPublicaDTO { idPartida: number; nombre: string; estado: 
 
   <h4>6. El contrato con el frontend</h4>
   <ul>
-    <li><code>frontend/src/interfaces.ts</code> refleja las entidades con comentarios <code>CP</code>/<code>CF</code> del DER (por ejemplo <code>estadoSesion: number; // 1 = en curso, 2 = finalizada</code>, línea 33).</li>
+    <li><code>frontend/src/interfaces.ts</code> refleja las entidades con comentarios <code>CP</code>/<code>CF</code> del DER (por ejemplo <code>estadoSesion: number; // 1 = en curso, 2 = finalizada</code>, línea 34) e incluye las interfaces de Donaciones y <code>tituloDonador</code>.</li>
     <li>Cada <code>services/*.service.ts</code> deriva sus tipos con utilidades de TypeScript: <code>CreateItemData = Omit&lt;PublicItem, 'idObjeto' | 'idPersonaje' | 'numInventario'&gt;</code> (<code>item.service.ts:21</code>), <code>UpdateItemData = Partial&lt;CreateItemData&gt;</code>.</li>
     <li>El contrato está <b>duplicado a mano</b> (DTOs del backend e interfaces del frontend); no hay un paquete compartido. Se mantiene con revisión y con los tests de componentes y E2E.</li>
   </ul>
@@ -1874,7 +2113,7 @@ export interface PartidaPublicaDTO { idPartida: number; nombre: string; estado: 
     res.status(500).json({ message: 'No se pudo completar la operación' });
   }
 };</code></pre></figure>
-  <p>Es un <b>middleware de errores de Express</b> (cuatro parámetros) y está montado una sola vez, al final de la cadena (<code>app.ts:145</code>). Antes cada controlador tenía su <code>try/catch</code> que llamaba a un <code>handleControllerError</code>, y además había un segundo manejador en <code>app.ts</code>: el mismo error podía responderse de dos formas según por dónde pasara. Ahora controladores, middlewares de permiso y servicios <b>solo lanzan</b>, y este es el único punto que escribe la respuesta, siempre con la forma <code>{ message }</code>. Funciona sin <code>try/catch</code> porque <b>Express 5 reenvía al middleware de errores las promesas rechazadas</b> de los handlers <code>async</code>. Para que un error de dominio nuevo devuelva 404 o 409 se lo agrega a la lista <code>notFoundErrors</code> o <code>conflictErrors</code> (líneas 37-56) y no se toca ningún controlador.</p>
+  <p>Es un <b>middleware de errores de Express</b> (cuatro parámetros) y está montado una sola vez, al final de la cadena (<code>app.ts:149</code>). Antes cada controlador tenía su <code>try/catch</code> que llamaba a un <code>handleControllerError</code>, y además había un segundo manejador en <code>app.ts</code>: el mismo error podía responderse de dos formas según por dónde pasara. Ahora controladores, middlewares de permiso y servicios <b>solo lanzan</b>, y este es el único punto que escribe la respuesta, siempre con la forma <code>{ message }</code>. Funciona sin <code>try/catch</code> porque <b>Express 5 reenvía al middleware de errores las promesas rechazadas</b> de los handlers <code>async</code>. Para que un error de dominio nuevo devuelva 404 o 409 se lo agrega a la lista <code>notFoundErrors</code> o <code>conflictErrors</code> (líneas 37-56) y no se toca ningún controlador.</p>
   <div class="tbl"><table>
     <thead><tr><th>Se lanza…</th><th>Rama de <code>handleErrors</code></th><th>Resultado</th></tr></thead>
     <tbody>
@@ -1892,13 +2131,13 @@ export interface PartidaPublicaDTO { idPartida: number; nombre: string; estado: 
   <p>Clave de diseño: <b>el 500 nunca expone el detalle</b>. Lo que pasó queda en el log del servidor y el cliente recibe solo «No se pudo completar la operación». Ya no existen <code>handleControllerError</code>, <code>registerError</code>, <code>validateParamId</code> ni el <code>getId</code> local de cada controlador: los ids de ruta se leen siempre con <code>routeId</code> (<code>security/authorization.ts:23-28</code>).</p>
 
   <h4>8. Del error al usuario: <code>ErrorRenderer</code> en el frontend</h4>
-  <p>El backend ya devuelve el código HTTP correcto; el frontend decide <b>cómo mostrarlo</b>. <code>frontend/src/components/ui/ErrorRenderer.tsx</code> hace lo mismo que el registro del backend, pero del lado de la pantalla:</p>
+  <p>El backend ya devuelve el código HTTP correcto; el frontend decide <b>cómo mostrarlo</b>. El módulo se dividió en <code>frontend/src/components/ui/errorUtils.tsx</code> (lógica de clasificación y render), <code>ErrorBanner.tsx</code> (componente) y <code>ErrorRenderer.ts</code> (barrel de re-exportación):</p>
   <ul>
-    <li><code>classifyError(error)</code> (línea 13) acepta un <code>string</code>, un <code>Error</code> o un <code>ApiError</code> y devuelve <code>{ category, title, message, alertType }</code>. Mira primero el <code>status</code> (0 → red, 401/403 → permisos, 404, 409, 400) y, si no hay, busca palabras clave en el mensaje con expresiones regulares («no encontrado», «ya existe», «debe ser»…). Lo que no encaja es <code>server</code>.</li>
+    <li><code>classifyError(error)</code> (<code>errorUtils.tsx:13</code>) acepta un <code>string</code>, un <code>Error</code> o un <code>ApiError</code> y devuelve <code>{ category, title, message, alertType }</code>. Mira primero el <code>status</code> (0 → red, 401/403 → permisos, 404, 409, 400) y, si no hay, busca palabras clave en el mensaje con expresiones regulares («no encontrado», «ya existe», «debe ser»…). Lo que no encaja es <code>server</code>.</li>
     <li>Categorías: <code>validation</code> y <code>conflict</code> → alerta amarilla; <code>not_found</code> → informativa; <code>auth</code>, <code>network</code> y <code>server</code> → roja.</li>
-    <li><code>renderAppError(error)</code> elige la función <code>renderValidationError</code>, <code>renderConflictError</code>, etc. y <code>ErrorBanner</code> es el componente que la envuelve. Todas terminan en <code>Alert</code>.</li>
-    <li><code>NoticeModal.tsx</code> la usa: si no recibe <code>titulo</code> ni <code>tipo</code>, los saca de <code>classifyError(mensaje)</code> (línea 43; por ejemplo «Conflicto de Regla de Negocio» para un 409). Es el reemplazo de <code>alert()</code> en todas las pantallas.</li>
-    <li>Los formularios (<code>ClassForm</code>, <code>ItemForm</code>, <code>UserForm</code> y el de tiendas en <code>ShopsPage</code>) validan con <b>zod en el cliente</b> y muestran el error <b>debajo de cada campo</b>, no un único cartel general. El servidor vuelve a validar igual.</li>
+    <li><code>renderAppError(error)</code> (<code>errorUtils.tsx:116</code>) elige la función adecuada y <code>ErrorBanner</code> (<code>ErrorBanner.tsx:3</code>) es el componente que la envuelve. Todas terminan en <code>Alert</code>.</li>
+    <li><code>NoticeModal.tsx</code> la usa: si no recibe <code>titulo</code> ni <code>tipo</code>, los saca de <code>classifyError(mensaje)</code> (línea 44; por ejemplo «Conflicto de Regla de Negocio» para un 409). Es el reemplazo de <code>alert()</code> en todas las pantallas.</li>
+    <li>Todos los formularios clave (<code>LoginPage</code>, <code>RegisterPage</code>, <code>ClassForm</code>, <code>ItemForm</code>, <code>UserForm</code>, <code>CharacterFormPage</code>, <code>ShopFormPage</code>, <code>MissionsPage</code> y <code>SessionsPage</code>) validan con <b>zod en el cliente</b> y muestran el error <b>debajo de cada campo</b>. El servidor vuelve a validar igual.</li>
   </ul>
   <p>Cadena completa: <code>schema</code> (Zod) → <code>validatePayload</code> lanza <code>ValidationError</code> → Express 5 lo reenvía a <code>handleErrors</code>, que responde 400 → <code>api.ts</code> lanza <code>ApiError(status, mensaje en castellano)</code> → <code>classifyError</code> → alerta con el título y color adecuados. Prueba: <code>ErrorRenderer.test.tsx</code>.</p>
 
@@ -1919,7 +2158,7 @@ export interface PartidaPublicaDTO { idPartida: number; nombre: string; estado: 
 <!-- ============================================================ ERRORES -->
 <section class="card" id="errores">
   <h2>Mapa de respuestas HTTP</h2>
-  <p class="meta">Sirve para los diez casos cuando el profesor pregunte «¿y si falla?». Todas estas respuestas las escribe <code>handleErrors</code> con la forma <code>{ message }</code>; las únicas excepciones son los 401 de <code>requireAuth</code> y del login, el 409 de nickname repetido en el registro y el 429, que responden directo desde <code>auth.ts</code> con el mismo formato.</p>
+  <p class="meta">Sirve para los diez casos cuando el profesor pregunte «¿y si falla?». <b>Todas</b> las respuestas de error del backend —incluidos los 401 de <code>createRequireAuth</code> y <code>AuthService.login</code>, el 409 de nickname repetido y el 429 del rate limiter— lanzan <code>HttpError</code> y se escriben desde el único middleware central <code>handleErrors</code> con la forma <code>{ message }</code> (más <code>errors</code> en el middleware <code>validate</code>).</p>
   <div class="tbl"><table>
     <thead><tr><th>Código</th><th>Quién lo genera</th><th>Ejemplo</th></tr></thead>
     <tbody>
@@ -1936,9 +2175,82 @@ export interface PartidaPublicaDTO { idPartida: number; nombre: string; estado: 
 </section>
 
 <footer>
-  Material para la defensa de Desarrollo de Software. El índice de arriba tiene atajos a cada sección (también se pueden compartir, por ejemplo <code>roadmaps.html#franco</code>) y el botón «↑ Índice» vuelve arriba. Las citas <code>archivo:línea</code> corresponden al commit <code>b2ca940</code> de la rama <code>modificaciones-profe</code> (revisión del 3/12/2026); si se modifica el código, conviene revisar las líneas con <code>grep -n</code>.
+  Material para la defensa de Desarrollo de Software. El menú lateral y el índice de arriba tienen atajos a cada sección (también se pueden compartir, por ejemplo <code>roadmaps.html#franco</code>) y el botón «↑ Índice» vuelve arriba. Las citas <code>archivo:línea</code> corresponden al commit <code>c8b8058</code> de la rama <code>main</code> (revisión del 4/12/2026); si se modifica el código, conviene revisar las líneas con <code>grep -n</code>.
 </footer>
 </div>
-<a class="al-indice" href="#indice">↑ Índice</a>
+</main>
+</div>
+<div class="fab-group">
+  <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Cambiar tema"></button>
+  <a class="al-indice" href="#indice">↑ Índice</a>
+</div>
+<script>
+  (function () {
+    var STORAGE_KEY = 'roadmaps-theme';
+    var root = document.documentElement;
+    var btn = document.getElementById('theme-toggle');
+    var SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+    var MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+    function currentTheme() {
+      var explicit = root.getAttribute('data-theme');
+      if (explicit === 'light' || explicit === 'dark') return explicit;
+      return 'light';
+    }
+
+    function renderTheme() {
+      var dark = currentTheme() === 'dark';
+      btn.innerHTML = dark ? SUN_SVG + '<span>Modo claro</span>' : MOON_SVG + '<span>Modo oscuro</span>';
+      btn.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+      btn.setAttribute('title', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+      btn.setAttribute('aria-pressed', String(!dark));
+    }
+
+    btn.addEventListener('click', function () {
+      var next = currentTheme() === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem(STORAGE_KEY, next); } catch (e) {}
+      renderTheme();
+    });
+    renderTheme();
+
+    // Sidebar ergonómica: escritorio colapsable + móvil/tablet (<= 1024px) con overlay y auto-cierre
+    var openBtn = document.getElementById('sidebar-open');
+    var closeBtn = document.getElementById('sidebar-close');
+    var overlay = document.getElementById('sidebar-overlay');
+    var sidebar = document.getElementById('sidebar');
+    var isMobile = function () { return window.innerWidth <= 1024; };
+
+    function openSidebar() {
+      if (isMobile()) {
+        document.body.classList.add('sidebar-mobile-open');
+      } else {
+        document.body.classList.remove('sidebar-collapsed');
+      }
+    }
+
+    function closeSidebar() {
+      if (isMobile()) {
+        document.body.classList.remove('sidebar-mobile-open');
+      } else {
+        document.body.classList.add('sidebar-collapsed');
+      }
+    }
+
+    openBtn.addEventListener('click', openSidebar);
+    closeBtn.addEventListener('click', closeSidebar);
+    overlay.addEventListener('click', closeSidebar);
+    sidebar.querySelectorAll('a').forEach(function (link) {
+      link.addEventListener('click', function () {
+        if (isMobile()) document.body.classList.remove('sidebar-mobile-open');
+      });
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && document.body.classList.contains('sidebar-mobile-open')) {
+        document.body.classList.remove('sidebar-mobile-open');
+      }
+    });
+  })();
+</script>
 </body>
 </html>
