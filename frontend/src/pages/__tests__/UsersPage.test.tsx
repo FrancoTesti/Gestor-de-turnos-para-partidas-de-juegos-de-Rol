@@ -107,4 +107,44 @@ describe('Usuarios conectados a la API', () => {
     await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/usuarios/1', 'DELETE'));
     await waitFor(() => expect(mocks.logout).toHaveBeenCalled());
   });
+
+  it('ordena los usuarios por rol (Anfitrión -> Jugador -> Usuario) y luego por ID, y permite filtrar por rol', async () => {
+    const desordenados = [
+      { idUsuario: 5, nickname: 'usu_5', nombreUsuario: 'Usuario 5', imagen: '' },
+      { idUsuario: 4, nickname: 'jug_4', nombreUsuario: 'Jugador 4', imagen: '' },
+      { idUsuario: 3, nickname: 'anf_3', nombreUsuario: 'Anfitrion 3', imagen: '' },
+      { idUsuario: 1, nickname: 'anf_1', nombreUsuario: 'Anfitrion 1', imagen: '' },
+      { idUsuario: 2, nickname: 'usu_2', nombreUsuario: 'Usuario 2', imagen: '' },
+    ];
+    mocks.api.mockImplementation(async (path: string, method?: string) => {
+      if (method) return {};
+      if (path === '/usuarios') return desordenados;
+      if (path === '/anfitriones') return [{ idUsuario: 3 }, { idUsuario: 1 }];
+      if (path === '/jugadores') return [{ idUsuario: 4 }];
+      return [];
+    });
+
+    render(<UsersPage />);
+    await screen.findByText(/Listado de usuarios \(5\)/i);
+
+    const titulos = screen.getAllByRole('heading', { level: 3 }).map((node) => node.textContent);
+    expect(titulos).toEqual(['anf_1', 'anf_3', 'jug_4', 'usu_2', 'usu_5']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Jugadores' }));
+    expect(screen.getAllByRole('heading', { level: 3 }).map((node) => node.textContent)).toEqual([
+      'jug_4',
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anfitriones' }));
+    expect(screen.getAllByRole('heading', { level: 3 }).map((node) => node.textContent)).toEqual([
+      'anf_1',
+      'anf_3',
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Usuarios' }));
+    expect(screen.getAllByRole('heading', { level: 3 }).map((node) => node.textContent)).toEqual([
+      'usu_2',
+      'usu_5',
+    ]);
+  });
 });

@@ -21,9 +21,24 @@ export class UsuarioRepository {
   constructor(em: EntityManager) {
     this.em = em; // guardamos la conexión a la BD
   }
-  // trae todos los usuarios de la tabla
+  // trae todos los usuarios ordenados por prioridad de rol (Anfitrión -> Jugador -> Usuario) y luego por ID ascendente
   async findAll(): Promise<Usuario[]> {
-    return this.em.find(Usuario, {});
+    const [usuarios, anfitriones, jugadores] = await Promise.all([
+      this.em.find(Usuario, {}, { orderBy: { idUsuario: 'ASC' } }),
+      this.em.find(Anfitrion, {}, { fields: ['usuario'] }),
+      this.em.find(Jugador, {}, { fields: ['usuario'] }),
+    ]);
+
+    const idsAnfitriones = new Set(anfitriones.map((anfitrion) => anfitrion.usuario.idUsuario));
+    const idsJugadores = new Set(jugadores.map((jugador) => jugador.usuario.idUsuario));
+    const prioridadRol = (idUsuario: number): number =>
+      idsAnfitriones.has(idUsuario) ? 1 : idsJugadores.has(idUsuario) ? 2 : 3;
+
+    return [...usuarios].sort((primero, segundo) => {
+      const diffRol = prioridadRol(primero.idUsuario) - prioridadRol(segundo.idUsuario);
+      if (diffRol !== 0) return diffRol;
+      return primero.idUsuario - segundo.idUsuario;
+    });
   }
   // busca un usuario puntual usando su ID
   async findById(id: number): Promise<Usuario | null> {

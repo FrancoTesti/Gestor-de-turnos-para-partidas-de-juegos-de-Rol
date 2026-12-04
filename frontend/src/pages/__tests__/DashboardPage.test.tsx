@@ -80,18 +80,24 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('usuario_1')).toBeInTheDocument();
   });
 
-  it('pagina el directorio de usuarios a un máximo de 20 por página', async () => {
+  it('ordena por prioridad de rol (anfitrion -> jugador -> usuario) y luego por ID, paginando de a 20', async () => {
     render(
       <MemoryRouter>
         <DashboardPage />
       </MemoryRouter>,
     );
 
-    // Debe mostrar los primeros 20 usuarios en la página 1
-    expect(await screen.findByText('usuario_1')).toBeInTheDocument();
-    expect(screen.getByText('usuario_20')).toBeInTheDocument();
-    // El usuario 21 y 25 NO deben estar en la página 1
-    expect(screen.queryByText('usuario_21')).not.toBeInTheDocument();
+    // Orden esperado: usuario_2 (anfitrion), usuario_21 (jugador), luego usuarios 1, 3..19 (18 usuarios) = 20 en pág 1.
+    expect(await screen.findByText('usuario_2')).toBeInTheDocument();
+    const itemsPagina1 = screen.getAllByRole('listitem');
+    expect(itemsPagina1).toHaveLength(20);
+    expect(itemsPagina1[0]).toHaveTextContent('usuario_2');
+    expect(itemsPagina1[1]).toHaveTextContent('usuario_21');
+    expect(itemsPagina1[2]).toHaveTextContent('usuario_1');
+    expect(itemsPagina1[3]).toHaveTextContent('usuario_3');
+
+    // usuario_20 y usuario_25 quedan en la página 2
+    expect(screen.queryByText('usuario_20')).not.toBeInTheDocument();
     expect(screen.queryByText('usuario_25')).not.toBeInTheDocument();
 
     // Controles de paginación
@@ -102,14 +108,36 @@ describe('DashboardPage', () => {
     // Avanzar a la página 2
     fireEvent.click(btnSiguiente);
     expect(screen.getByText(/Pág\. 2 de 2/)).toBeInTheDocument();
-    expect(screen.getByText('usuario_21')).toBeInTheDocument();
+    expect(screen.getByText('usuario_20')).toBeInTheDocument();
     expect(screen.getByText('usuario_25')).toBeInTheDocument();
-    expect(screen.queryByText('usuario_1')).not.toBeInTheDocument();
+    expect(screen.queryByText('usuario_2')).not.toBeInTheDocument();
 
     // Volver a la página 1
     const btnAnterior = screen.getByRole('button', { name: /Anterior/i });
     fireEvent.click(btnAnterior);
     expect(screen.getByText(/Pág\. 1 de 2/)).toBeInTheDocument();
-    expect(screen.getByText('usuario_1')).toBeInTheDocument();
+    expect(screen.getByText('usuario_2')).toBeInTheDocument();
+  });
+
+  it('permite filtrar el directorio por rol de usuario', async () => {
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText('usuario_2');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Anfitriones' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText('usuario_2')).toBeInTheDocument();
+    expect(screen.queryByText('usuario_21')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Jugadores' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText('usuario_21')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(20);
   });
 });

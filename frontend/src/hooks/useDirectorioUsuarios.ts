@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import type { Anfitrion, Jugador, Usuario } from '../interfaces';
 import { api } from '../services/api';
 import { useCarga } from './useCarga';
+import type { RolUsuario } from '../utils/userRoles';
 
-export type RolUsuario = 'jugador' | 'anfitrion' | 'usuario';
+export type { RolUsuario };
 
 interface Directorio {
   usuarios: Usuario[];

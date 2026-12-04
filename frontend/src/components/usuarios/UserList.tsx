@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Usuario } from '../../interfaces';
 import { Loading } from '../ui/Loading';
 import { DonorTitleBadge } from '../donaciones/DonorTitleBadge';
+import { ETIQUETA_ROL, type RolUsuario } from '../../utils/userRoles';
 import './users.css';
 
 export function UserAvatar({ imagen, nickname }: { imagen?: string; nickname: string }) {
@@ -31,6 +32,7 @@ export function UserAvatar({ imagen, nickname }: { imagen?: string; nickname: st
 export interface UserListProps {
   usuarios: Usuario[];
   usuarioSeleccionadoId?: number | null;
+  rolDe?: (idUsuario: number) => RolUsuario;
   onSeleccionar?: (usuario: Usuario) => void;
   onEditar?: (usuario: Usuario) => void;
   onEliminar?: (idUsuario: number) => void;
@@ -40,6 +42,7 @@ export interface UserListProps {
 export function UserList({
   usuarios,
   usuarioSeleccionadoId,
+  rolDe,
   onSeleccionar,
   onEditar,
   onEliminar,
@@ -109,7 +112,14 @@ export function UserList({
                 <h3 title={usuario.nickname}>{usuario.nickname}</h3>
                 <p title={usuario.nombreUsuario}>{usuario.nombreUsuario}</p>
                 <small>Usuario #{usuario.idUsuario}</small>
-                <DonorTitleBadge titulo={usuario.tituloDonador} />
+                <div className="usuario-badges">
+                  {rolDe && (
+                    <span className={`badge badge-${rolDe(usuario.idUsuario)}`}>
+                      {ETIQUETA_ROL[rolDe(usuario.idUsuario)]}
+                    </span>
+                  )}
+                  <DonorTitleBadge titulo={usuario.tituloDonador} />
+                </div>
               </div>
 
               {(onEditar || onEliminar) && (

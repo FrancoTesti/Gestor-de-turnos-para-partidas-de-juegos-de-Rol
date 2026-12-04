@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { Loading } from '../components/ui/Loading';
 import { DonorTitleBadge } from '../components/donaciones/DonorTitleBadge';
 import { useDirectorioUsuarios } from '../hooks/useDirectorioUsuarios';
+import {
+  OPCIONES_FILTRO_ROL,
+  ordenarYFiltrarUsuarios,
+  type FiltroRolUsuario,
+} from '../utils/userRoles';
 import './DashboardPage.inline.css';
 
 export function DashboardPage() {
@@ -12,7 +17,13 @@ export function DashboardPage() {
   const { usuarios, jugadores, anfitriones, rolDe, cargando, error, recargar } =
     useDirectorioUsuarios();
   const [paginaActual, setPaginaActual] = useState(1);
+  const [filtroRol, setFiltroRol] = useState<FiltroRolUsuario>('todos');
   const ITEMS_POR_PAGINA = 20;
+
+  const usuariosOrdenadosYFiltrados = useMemo(
+    () => ordenarYFiltrarUsuarios(usuarios, rolDe, filtroRol),
+    [usuarios, rolDe, filtroRol],
+  );
 
   if (cargandoSesion) {
     return (
@@ -39,10 +50,10 @@ export function DashboardPage() {
     usuarios.some((u) => u.idUsuario === a.idUsuario),
   );
 
-  const totalPaginas = Math.ceil(usuarios.length / ITEMS_POR_PAGINA) || 1;
+  const totalPaginas = Math.ceil(usuariosOrdenadosYFiltrados.length / ITEMS_POR_PAGINA) || 1;
   const paginaValida = Math.min(Math.max(1, paginaActual), totalPaginas);
   const inicio = (paginaValida - 1) * ITEMS_POR_PAGINA;
-  const usuariosPaginados = usuarios.slice(inicio, inicio + ITEMS_POR_PAGINA);
+  const usuariosPaginados = usuariosOrdenadosYFiltrados.slice(inicio, inicio + ITEMS_POR_PAGINA);
 
   return (
     <div className="dashboard-page-s1">
@@ -137,8 +148,29 @@ export function DashboardPage() {
               </span>
             </div>
             <div className="dashboard-page-s31">
+              <div className="dashboard-role-filter" role="group" aria-label="Filtrar por rol">
+                {OPCIONES_FILTRO_ROL.map(({ valor, etiqueta }) => (
+                  <button
+                    key={valor}
+                    type="button"
+                    className={
+                      filtroRol === valor
+                        ? 'btn btn-primary btn-small'
+                        : 'btn btn-secondary btn-small'
+                    }
+                    aria-pressed={filtroRol === valor}
+                    onClick={() => {
+                      setFiltroRol(valor);
+                      setPaginaActual(1);
+                    }}
+                  >
+                    {etiqueta}
+                  </button>
+                ))}
+              </div>
               <span className="tabular-nums dashboard-page-s32">
-                Total: {usuarios.length} {usuarios.length === 1 ? 'usuario' : 'usuarios'}{' '}
+                Total: {usuariosOrdenadosYFiltrados.length}{' '}
+                {usuariosOrdenadosYFiltrados.length === 1 ? 'usuario' : 'usuarios'}{' '}
                 {totalPaginas > 1 ? `(Pág. ${paginaValida} de ${totalPaginas})` : ''}
               </span>
             </div>
@@ -153,9 +185,13 @@ export function DashboardPage() {
             </div>
           ) : cargando ? (
             <Loading message="Cargando usuarios..." />
-          ) : usuarios.length === 0 ? (
+          ) : usuariosOrdenadosYFiltrados.length === 0 ? (
             <div className="empty-state">
-              <p className="dashboard-page-s34">No hay usuarios registrados aún.</p>
+              <p className="dashboard-page-s34">
+                {filtroRol === 'todos'
+                  ? 'No hay usuarios registrados aún.'
+                  : 'No hay usuarios con el rol seleccionado.'}
+              </p>
             </div>
           ) : (
             <div className="dashboard-page-s35">

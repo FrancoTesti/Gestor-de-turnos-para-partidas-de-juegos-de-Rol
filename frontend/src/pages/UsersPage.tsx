@@ -1,27 +1,78 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useUser } from '../context/UserContext';
 import { UserList } from '../components/usuarios/UserList';
 import { UserDetail } from '../components/usuarios/UserDetail';
 import { UserForm, type UserFormData } from '../components/usuarios/UserForm';
 import { Modal, NoticeModal } from '../components/ui';
-import type { Usuario } from '../interfaces';
+import type { Anfitrion, Jugador, Usuario } from '../interfaces';
 import { api } from '../services/api';
 import { useCarga } from '../hooks/useCarga';
 import { enfocarAlMontar } from '../hooks/enfocarAlMontar';
+import {
+  OPCIONES_FILTRO_ROL,
+  ordenarYFiltrarUsuarios,
+  type FiltroRolUsuario,
+  type RolUsuario,
+} from '../utils/userRoles';
 import './UsersPage.css';
 
+interface DirectorioUsuarios {
+  usuarios: Usuario[];
+  jugadores: Jugador[];
+  anfitriones: Anfitrion[];
+}
+
+async function cargarListaSegura<T>(ruta: string): Promise<T[]> {
+  try {
+    const respuesta = await api<T[]>(ruta);
+    return Array.isArray(respuesta) ? respuesta : [];
+  } catch {
+    return [];
+  }
+}
+
 // El listado se pide al entrar a esta pantalla, no se mantiene en memoria global.
-const cargarUsuarios = () => api<Usuario[]>('/usuarios');
+async function cargarUsuarios(): Promise<DirectorioUsuarios> {
+  const usuarios = await api<Usuario[]>('/usuarios');
+  const [jugadores, anfitriones] = await Promise.all([
+    cargarListaSegura<Jugador>('/jugadores'),
+    cargarListaSegura<Anfitrion>('/anfitriones'),
+  ]);
+  return {
+    usuarios: Array.isArray(usuarios) ? usuarios : [],
+    jugadores,
+    anfitriones,
+  };
+}
 
 export function UsersPage() {
   const { usuarioLogueado, esAnfitrion, refrescarSesion, logout } = useUser();
   const { datos, cargando, error: errorCarga, recargar } = useCarga(cargarUsuarios);
-  const usuarios = datos ?? [];
+  const usuarios = useMemo(() => datos?.usuarios ?? [], [datos]);
+  const jugadores = useMemo(() => datos?.jugadores ?? [], [datos]);
+  const anfitriones = useMemo(() => datos?.anfitriones ?? [], [datos]);
+  const [filtroRol, setFiltroRol] = useState<FiltroRolUsuario>('todos');
   const [selected, setSelected] = useState<Usuario>();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [idAEliminar, setIdAEliminar] = useState<number | null>(null);
+
+  const rolDe = useMemo(() => {
+    const idsAnfitriones = new Set(anfitriones.map((anfitrion) => anfitrion.idUsuario));
+    const idsJugadores = new Set(jugadores.map((jugador) => jugador.idUsuario));
+    return (idUsuario: number): RolUsuario =>
+      idsAnfitriones.has(idUsuario)
+        ? 'anfitrion'
+        : idsJugadores.has(idUsuario)
+          ? 'jugador'
+          : 'usuario';
+  }, [anfitriones, jugadores]);
+
+  const usuariosVisibles = useMemo(
+    () => ordenarYFiltrarUsuarios(usuarios, rolDe, filtroRol),
+    [usuarios, rolDe, filtroRol],
+  );
 
   const own = selected?.idUsuario === usuarioLogueado?.idUsuario;
   const save = async (data: UserFormData) => {
@@ -91,23 +142,44 @@ export function UsersPage() {
           </button>
         </p>
       )}
-      {usuarioLogueado && esAnfitrion && !editing && (
-        <button
-          className="btn-primary"
-          onClick={() => {
-            setSelected(undefined);
-            setEditing(true);
-          }}
-        >
-          Nuevo usuario
-        </button>
+      {!editing && (
+        <div className="users-toolbar">
+          {usuarioLogueado && esAnfitrion && (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                setSelected(undefined);
+                setEditing(true);
+              }}
+            >
+              Nuevo usuario
+            </button>
+          )}
+          <div className="role-filter-bar" role="group" aria-label="Filtrar usuarios por rol">
+            {OPCIONES_FILTRO_ROL.map(({ valor, etiqueta }) => (
+              <button
+                key={valor}
+                type="button"
+                className={
+                  filtroRol === valor ? 'btn-primary btn-small' : 'btn-secondary btn-small'
+                }
+                aria-pressed={filtroRol === valor}
+                onClick={() => setFiltroRol(valor)}
+              >
+                {etiqueta}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
       {editing ? (
         <UserForm usuario={selected} onGuardar={save} onCancelar={() => setEditing(false)} />
       ) : (
         <>
           <UserList
-            usuarios={usuarios}
+            usuarios={usuariosVisibles}
+            rolDe={rolDe}
             onSeleccionar={setSelected}
             cargando={busy || cargando}
             usuarioSeleccionadoId={selected?.idUsuario}

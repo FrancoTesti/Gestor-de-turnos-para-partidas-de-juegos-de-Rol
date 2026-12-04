@@ -304,3 +304,10 @@
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+
+.dashboard-role-filter {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
