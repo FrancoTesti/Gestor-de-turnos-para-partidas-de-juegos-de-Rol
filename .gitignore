@@ -33,3 +33,7 @@ npm-debug.log*
 
 # Temporales de MySQL Workbench / SQLTools
 *.session.sql
+
+# Configuración local de Claude Code y skills
+.claude/settings.local.json
+skills-lock.json
