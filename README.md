@@ -6,6 +6,12 @@ Integrantes: Franco Testi, Octavio Gudiño, Renzo Scollo, Alejandro Ciesco y Ema
 
 >  **Aplicación desplegada en producción:** [https://gestor-de-turnos-para-partidas-de-juegos.onrender.com](https://gestor-de-turnos-para-partidas-de-juegos.onrender.com)  
 > **Cuentas de prueba para la cátedra:** `dm_demo` (Anfitrión) y `jugador_demo` (Jugador) con contraseña `PruebaSegura123`.
+> **Datos de tarjeta de prueba para el MercadoPago** : 
+      • Número de tarjeta: 5031 7557 3453 0604 (Mastercard de prueba)
+      • Nombre del titular: APRO (tal cual, eso hace que Mercado Pago apruebe el pago)
+      • Vencimiento: 11/30
+      • Código de seguridad: 123
+      • DNI: 12345678
 
 **Toda la documentación está indexada en [docs/README.md](docs/README.md).**
 
