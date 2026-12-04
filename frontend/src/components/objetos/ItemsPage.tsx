@@ -209,7 +209,7 @@ export function ItemsPage() {
         )}
       </header>
 
-      {mensaje && (
+      {mensaje && !cargando && (
         <p className="mensaje mensaje-exito" role="status">
           {mensaje}
         </p>

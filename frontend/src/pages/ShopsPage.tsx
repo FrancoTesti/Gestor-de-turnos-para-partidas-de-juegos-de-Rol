@@ -206,7 +206,7 @@ export function ShopsPage() {
         )}
       </header>
 
-      {mensaje && (
+      {mensaje && !cargando && (
         <p role="status" className="shops-page-s5">
           {mensaje}
         </p>

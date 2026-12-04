@@ -154,7 +154,7 @@ export function CharactersPage() {
         </div>
       )}
 
-      {mensaje && (
+      {mensaje && !cargando && (
         <p role="status" className="characters-page-s6">
           {stripEmojis(mensaje)}
         </p>

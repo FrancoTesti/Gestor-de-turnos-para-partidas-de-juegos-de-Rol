@@ -108,7 +108,7 @@ export function ClassesPage() {
         )}
       </header>
 
-      {mensaje && (
+      {mensaje && !cargando && (
         <p role="status" className="classes-page-s5">
           {mensaje}
         </p>

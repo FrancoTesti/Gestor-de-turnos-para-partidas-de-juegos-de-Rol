@@ -250,9 +250,10 @@
 @media (max-width: 768px) {
   .top-navbar {
     height: auto;
-    padding: 0.65rem 1.25rem;
+    padding: 0.65rem 1rem;
     flex-wrap: wrap;
     row-gap: 0.6rem;
+    border-radius: var(--radius-lg);
   }
 
   .navbar-brand {
@@ -276,8 +277,9 @@
 
   .nav-horizontal {
     width: 100%;
-    justify-content: space-between;
-    gap: 0.25rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
     height: auto;
   }
 
