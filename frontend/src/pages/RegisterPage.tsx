@@ -1,33 +1,32 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { z } from 'zod';
 import { useUser } from '../context/UserContext';
 import { Alert } from '../components/ui';
 import { EyeClosedIcon, EyeOpenIcon } from '../components/ui/Icons';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import './AuthPages.css';
 
-// Las reglas repiten las del backend (schemas/usuario.schema.ts) para avisar antes
+// Las reglas repiten las del backend (schemas/user.schema.ts) para avisar antes
 // de mandar el formulario. El servidor vuelve a validar: esto no lo reemplaza.
-function validar(
-  nombreUsuario: string,
-  nickname: string,
-  contrasena: string,
-  repetida: string,
-): string {
-  if (nombreUsuario.trim().length < 2) {
-    return 'El nombre y apellido debe tener al menos 2 caracteres.';
-  }
-  if (nickname.trim().length < 3) {
-    return 'El nickname debe tener al menos 3 caracteres.';
-  }
-  if (contrasena.length < 6) {
-    return 'La contraseña debe tener al menos 6 caracteres.';
-  }
-  if (contrasena !== repetida) {
-    return 'Las dos contraseñas no coinciden.';
-  }
-  return '';
-}
+const registroSchema = z
+  .object({
+    nombreUsuario: z
+      .string()
+      .trim()
+      .min(2, 'El nombre y apellido debe tener al menos 2 caracteres.'),
+    nickname: z.string().trim().min(3, 'El nickname debe tener al menos 3 caracteres.'),
+    contrasena: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres.'),
+    repetida: z.string(),
+  })
+  .refine((datos) => datos.contrasena === datos.repetida, {
+    message: 'Las dos contraseñas no coinciden.',
+    path: ['repetida'],
+  });
+
+type ErroresRegistro = Partial<
+  Record<'nombreUsuario' | 'nickname' | 'contrasena' | 'repetida', string>
+>;
 
 export function RegisterPage() {
   const [nombreUsuario, setNombreUsuario] = useState('');
@@ -40,23 +39,40 @@ export function RegisterPage() {
   const { registrarUsuario, mensaje, limpiarMensaje } = useUser();
   const navigate = useNavigate();
   const [error, setError] = useState('');
+  const [erroresCampo, setErroresCampo] = useState<ErroresRegistro>({});
   const [busy, setBusy] = useState(false);
 
   const handleRegister = async (evento?: FormEvent) => {
     evento?.preventDefault();
-    const problema = validar(nombreUsuario, nickname, contrasena, repetida);
-    if (problema) {
-      setError(problema);
+    setError('');
+    setErroresCampo({});
+    const validacion = registroSchema.safeParse({
+      nombreUsuario,
+      nickname,
+      contrasena,
+      repetida,
+    });
+    if (!validacion.success) {
+      const errs: ErroresRegistro = {};
+      for (const issue of validacion.error.issues) {
+        const campo = issue.path[0] as keyof ErroresRegistro;
+        if (campo && !errs[campo]) errs[campo] = issue.message;
+      }
+      setErroresCampo(errs);
       return;
     }
 
     setBusy(true);
-    setError('');
     try {
-      await registrarUsuario(nombreUsuario.trim(), nickname.trim(), contrasena, tipo);
+      await registrarUsuario(
+        validacion.data.nombreUsuario,
+        validacion.data.nickname,
+        validacion.data.contrasena,
+        tipo,
+      );
       navigate('/login');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo registrar');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo registrar');
     } finally {
       setBusy(false);
     }
@@ -86,9 +102,15 @@ export function RegisterPage() {
               autoComplete="name"
               placeholder="Nombre y apellido"
               value={nombreUsuario}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setNombreUsuario(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                setNombreUsuario(e.target.value);
+                setErroresCampo((prev) => ({ ...prev, nombreUsuario: undefined }));
+              }}
               disabled={busy}
             />
+            {erroresCampo.nombreUsuario && (
+              <span className="campo-error">{erroresCampo.nombreUsuario}</span>
+            )}
           </div>
 
           <div className="auth-campo">
@@ -99,9 +121,13 @@ export function RegisterPage() {
               autoComplete="username"
               placeholder="Nickname"
               value={nickname}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setNickname(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                setNickname(e.target.value);
+                setErroresCampo((prev) => ({ ...prev, nickname: undefined }));
+              }}
               disabled={busy}
             />
+            {erroresCampo.nickname && <span className="campo-error">{erroresCampo.nickname}</span>}
             <small className="auth-ayuda">
               Con este nombre vas a iniciar sesión; no puede repetirse.
             </small>
@@ -117,7 +143,10 @@ export function RegisterPage() {
                 autoComplete="new-password"
                 placeholder="Contraseña"
                 value={contrasena}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setContrasena(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                  setContrasena(e.target.value);
+                  setErroresCampo((prev) => ({ ...prev, contrasena: undefined }));
+                }}
                 disabled={busy}
               />
               <button
@@ -131,6 +160,9 @@ export function RegisterPage() {
                 {verContrasena ? <EyeOpenIcon /> : <EyeClosedIcon />}
               </button>
             </div>
+            {erroresCampo.contrasena && (
+              <span className="campo-error">{erroresCampo.contrasena}</span>
+            )}
             <small className="auth-ayuda">Mínimo 6 caracteres.</small>
           </div>
 
@@ -144,7 +176,10 @@ export function RegisterPage() {
                 autoComplete="new-password"
                 placeholder="Repetir contraseña"
                 value={repetida}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setRepetida(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                  setRepetida(e.target.value);
+                  setErroresCampo((prev) => ({ ...prev, repetida: undefined }));
+                }}
                 disabled={busy}
               />
               <button
@@ -158,6 +193,7 @@ export function RegisterPage() {
                 {verRepetida ? <EyeOpenIcon /> : <EyeClosedIcon />}
               </button>
             </div>
+            {erroresCampo.repetida && <span className="campo-error">{erroresCampo.repetida}</span>}
           </div>
 
           <fieldset className="auth-tipo">

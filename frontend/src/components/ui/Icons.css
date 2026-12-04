@@ -1,0 +1,18 @@
+.icon {
+  vertical-align: middle;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.icon--coin {
+  color: #f59e0b;
+}
+
+.icon--flip-vertical {
+  transform: scaleY(-1);
+}
+
+.icon--check {
+  vertical-align: text-bottom;
+  margin-right: 4px;
+}

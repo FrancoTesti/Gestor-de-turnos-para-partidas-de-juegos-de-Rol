@@ -156,3 +156,123 @@
     grid-template-columns: 140px 1fr;
   }
 }
+
+.perfil-nota {
+  margin-bottom: 1rem;
+}
+
+.perfil-subtitulo {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 1.25rem 0 0.5rem;
+  color: var(--text-h);
+}
+
+.perfil-subtitulo--acento {
+  margin-top: 1.75rem;
+}
+
+.accent-option-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.35rem;
+}
+
+.accent-option-title {
+  margin: 0;
+}
+
+.accent-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.accent-dot--violet {
+  background: #9333ea;
+  box-shadow: var(--shadow-dot-violet);
+}
+.accent-dot--amber {
+  background: #f59e0b;
+  box-shadow: var(--shadow-dot-amber);
+}
+.accent-dot--emerald {
+  background: #10b981;
+  box-shadow: var(--shadow-dot-emerald);
+}
+.accent-dot--blue {
+  background: #3b82f6;
+  box-shadow: var(--shadow-dot-blue);
+}
+.accent-dot--crimson {
+  background: #e11d48;
+  box-shadow: var(--shadow-dot-crimson);
+}
+
+.button-preview {
+  margin-top: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: var(--bg-card-secondary);
+  padding: 0.85rem 1.15rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.button-preview-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.button-preview-btn {
+  pointer-events: none;
+}
+
+.account-header {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.account-avatar {
+  width: 76px;
+  height: 76px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.account-badge {
+  font-size: 0.75rem;
+  display: inline-block;
+}
+
+.account-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.perfil-titulo-actual {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.perfil-titulos-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}

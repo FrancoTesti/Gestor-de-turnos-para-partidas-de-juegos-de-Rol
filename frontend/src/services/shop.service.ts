@@ -11,6 +11,10 @@ export async function getShops(params?: { idPartida?: number }): Promise<Tienda[
   return api<Tienda[]>(`${TIENDAS_URL}${query}`);
 }
 
+export async function getShopById(idTienda: number): Promise<Tienda> {
+  return api<Tienda>(`${TIENDAS_URL}/${idTienda}`);
+}
+
 export async function createShop(data: CreateShopData): Promise<Tienda> {
   return api<Tienda>(TIENDAS_URL, 'POST', data);
 }

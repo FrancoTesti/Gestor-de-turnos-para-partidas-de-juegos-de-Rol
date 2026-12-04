@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ClassesPage } from '../ClassesPage';
 import { ShopsPage } from '../ShopsPage';
 import { CharactersPage } from '../CharactersPage';
+import { CharacterFormPage } from '../CharacterFormPage';
 
 const mocks = vi.hoisted(() => ({ api: vi.fn(), jugadores: [{ idUsuario: 1, estado: true }] }));
 vi.mock('../../services/api', () => ({ api: mocks.api }));
@@ -45,15 +46,26 @@ it.each([ClassesPage, ShopsPage, CharactersPage])(
 );
 
 it('permite crear un personaje a una cuenta con ambos perfiles', async () => {
-  render(<CharactersPage />);
+  render(
+    <MemoryRouter initialEntries={['/characters']}>
+      <Routes>
+        <Route path="/characters" element={<CharactersPage />} />
+        <Route path="/characters/new" element={<CharacterFormPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
   fireEvent.click(screen.getByRole('button', { name: /Crear Personaje/ }));
-  expect(screen.getByRole('heading', { name: 'Crear Nuevo Personaje' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Crear Nuevo Personaje' })).toBeInTheDocument();
   await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/personajes'));
 });
 
 it('no ofrece crear personajes a una cuenta que solo es anfitriona', async () => {
   mocks.jugadores = [];
-  render(<CharactersPage />);
+  render(
+    <MemoryRouter initialEntries={['/characters']}>
+      <CharactersPage />
+    </MemoryRouter>,
+  );
   await waitFor(() => expect(mocks.api).toHaveBeenCalledWith('/personajes'));
   expect(screen.queryByRole('button', { name: /Crear Personaje/ })).not.toBeInTheDocument();
 });

@@ -14,13 +14,19 @@ export const createMatchSchema = matchFieldsSchema
   .extend({
     idUsuarioAnfitrion: z.number().int().positive().max(2147483647),
   })
-  .refine((d) => !d.esPrivada || !!d.contrasena, 'Las partidas privadas requieren contraseña')
-  .refine((d) => d.esPrivada || !d.contrasena, 'Una partida pública no debe tener contraseña');
+  .refine(
+    (data) => !data.esPrivada || !!data.contrasena,
+    'Las partidas privadas requieren contraseña',
+  )
+  .refine(
+    (data) => data.esPrivada || !data.contrasena,
+    'Una partida pública no debe tener contraseña',
+  );
 
 export const updateMatchSchema = matchFieldsSchema
   .partial()
   .strict()
-  .refine((d) => Object.keys(d).length > 0, 'Enviá al menos un campo');
+  .refine((data) => Object.keys(data).length > 0, 'Enviá al menos un campo');
 
 export const crearPartidaSchema = createMatchSchema;
 export const actualizarPartidaSchema = updateMatchSchema;

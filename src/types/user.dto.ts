@@ -12,4 +12,5 @@ export interface UsuarioPublicoDTO {
   nombreUsuario: string;
   imagen: string;
   nickname: string;
+  tituloDonador?: string | null;
 }

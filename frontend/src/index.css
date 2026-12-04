@@ -56,10 +56,23 @@
   --shadow-lg: 0 12px 32px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --shadow-glow: 0 0 20px -3px rgba(168, 85, 247, 0.25);
   --shadow-modal: 0 20px 45px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-card: 0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-card-hover: 0 12px 28px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-card-hover: 0 12px 32px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --shadow-success: 0 4px 12px rgba(16, 185, 129, 0.35);
   --shadow-danger: 0 4px 12px rgba(239, 68, 68, 0.3);
+  --shadow-focus: 0 0 0 3px rgba(139, 92, 246, 0.2);
+  --shadow-btn: 0 1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-accent: 0 4px 14px rgba(147, 51, 234, 0.35);
+  --shadow-accent-sm: 0 2px 8px rgba(147, 51, 234, 0.35);
+  --shadow-nav: 0 10px 30px -5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --shadow-dropdown: 0 16px 40px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --shadow-toast: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --shadow-dot-violet: 0 0 8px #9333ea88;
+  --shadow-dot-amber: 0 0 8px #f59e0b88;
+  --shadow-dot-emerald: 0 0 8px #10b98188;
+  --shadow-dot-blue: 0 0 8px #3b82f688;
+  --shadow-dot-crimson: 0 0 8px #e11d4888;
 
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -131,11 +144,19 @@
   --shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
   --shadow-lg: 0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.05);
   --shadow-glow: 0 0 20px -4px rgba(124, 58, 237, 0.2);
-  --shadow-modal: 0 20px 45px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-card: 0 4px 16px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-card-hover: 0 12px 28px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --shadow-modal: 0 20px 45px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 1);
+  --shadow-card-hover: 0 10px 25px rgba(0, 0, 0, 0.08);
   --shadow-success: 0 4px 12px rgba(16, 185, 129, 0.35);
   --shadow-danger: 0 4px 12px rgba(239, 68, 68, 0.3);
+  --shadow-focus: 0 0 0 3px rgba(139, 92, 246, 0.2);
+  --shadow-btn: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  --shadow-accent: 0 4px 14px rgba(147, 51, 234, 0.3);
+  --shadow-accent-sm: 0 2px 8px rgba(147, 51, 234, 0.25);
+  --shadow-nav: 0 10px 30px -5px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-dropdown: 0 16px 40px -8px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-toast: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.5);
 
   color-scheme: light;
 }
@@ -437,7 +458,7 @@ select:focus,
 textarea:focus {
   border-color: var(--border-focus);
   background-color: var(--bg-card);
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+  box-shadow: var(--shadow-focus);
 }
 
 input::placeholder,
@@ -513,9 +534,7 @@ button:disabled,
   color: #ffffff !important;
   font-weight: 700;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: var(--shadow-btn);
 }
 
 .btn-primary:hover:not(:disabled),
@@ -533,15 +552,13 @@ button:disabled,
   color: #ffffff !important;
   font-weight: 700;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: var(--shadow-btn);
 }
 
 .btn-emerald:hover:not(:disabled),
 .btn-inventario:hover:not(:disabled) {
   background-color: #047857;
-  box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.35);
+  box-shadow: var(--shadow-success);
 }
 
 /* Secondary Button */
@@ -573,7 +590,7 @@ button:disabled,
   background-color: var(--error-solid);
   color: #ffffff !important;
   border-color: var(--error-solid);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+  box-shadow: var(--shadow-danger);
 }
 
 /* Small Button */
@@ -599,9 +616,7 @@ button:disabled,
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-lg);
   padding: 1.75rem;
-  box-shadow:
-    0 4px 20px -2px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -611,22 +626,18 @@ button:disabled,
 
 .bento-card:hover {
   border-color: rgba(255, 255, 255, 0.16);
-  box-shadow:
-    0 12px 32px -4px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: var(--shadow-card-hover);
 }
 
 [data-theme='light'] .bento-card {
   background-color: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow:
-    0 2px 12px rgba(0, 0, 0, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+  box-shadow: var(--shadow-card);
 }
 
 [data-theme='light'] .bento-card:hover {
   border-color: rgba(0, 0, 0, 0.15);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .bento-col-12 {
@@ -678,6 +689,23 @@ button:disabled,
    Card & Panel Containers
    ========================================================================== */
 
+.entity-container,
+.clase-container,
+.personaje-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.entity-grid,
+.clase-grid,
+.personaje-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 1.25rem;
+}
+
+.entity-card,
 .card,
 .panel-detalle,
 .panel-formulario,
@@ -695,14 +723,49 @@ button:disabled,
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+.entity-card,
+.clase-card,
+.personaje-card,
+.objeto-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.entity-card:hover,
 .card:hover,
 .objeto-card:hover,
 .partida-card:hover,
 .usuario-card:hover,
 .clase-card:hover,
 .personaje-card:hover {
-  border-color: var(--accent-border);
+  transform: translateY(-3px);
+  border-color: var(--accent);
   box-shadow: var(--shadow-lg);
+}
+
+.entity-card.seleccionado,
+.clase-card.seleccionado,
+.personaje-card.seleccionado,
+.objeto-card.seleccionado,
+.usuario-card.seleccionado {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--accent-glow);
+}
+
+.entity-actions,
+.clase-acciones,
+.personaje-acciones {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
 }
 
 /* ==========================================================================
@@ -820,6 +883,43 @@ button:disabled,
   background: var(--bg-card-secondary);
   color: var(--text);
   border: 1px solid var(--border);
+}
+
+/* Donor Titles Badges (same .badge pill format as Usuario / Anfitrión / Jugador) */
+.badge-donador {
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  border: 1px solid var(--accent-border);
+}
+
+.badge-donador-plebeyo {
+  background: var(--bg-card-secondary);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.badge-donador-mecenas {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border: 1px solid var(--info-border);
+}
+
+.badge-donador-artesano {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.badge-donador-picaro {
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  border: 1px solid var(--accent-border);
+}
+
+.badge-donador-magnate {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
 }
 
 /* Custom Scrollbar */
@@ -1039,4 +1139,16 @@ button:disabled,
 
 .reparto-fila-propia {
   border-color: var(--success-border, #10b981);
+}
+
+.btn-link-reset {
+  text-decoration: none;
+}
+
+.text-success {
+  color: var(--success-text);
+}
+
+.text-error {
+  color: var(--error-text);
 }

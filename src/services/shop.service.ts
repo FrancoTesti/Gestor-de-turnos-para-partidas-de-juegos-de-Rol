@@ -18,7 +18,7 @@ export class TiendaService {
       where.partida = { idPartida: filtros.idPartida };
     }
     const tiendas = await this.em.find(Tienda, where, { populate: ['clase', 'partida'] });
-    return tiendas.map((t) => this.toPublicShop(t));
+    return tiendas.map((tienda) => this.toPublicShop(tienda));
   }
 
   async getById(id: number): Promise<TiendaPublicaDTO | null> {
@@ -87,13 +87,15 @@ export class TiendaService {
     return true;
   }
 
-  private toPublicShop(t: Tienda): TiendaPublicaDTO {
+  private toPublicShop(tienda: Tienda): TiendaPublicaDTO {
     const dto: TiendaPublicaDTO = {
-      idTienda: t.idTienda,
-      nombre: t.nombre,
-      claseTienda: t.claseTienda,
-      idClase: t.clase ? t.clase.idClase : null,
-      ...(t.partida ? { idPartida: t.partida.idPartida, partidaNombre: t.partida.nombre } : {}),
+      idTienda: tienda.idTienda,
+      nombre: tienda.nombre,
+      claseTienda: tienda.claseTienda,
+      idClase: tienda.clase ? tienda.clase.idClase : null,
+      ...(tienda.partida
+        ? { idPartida: tienda.partida.idPartida, partidaNombre: tienda.partida.nombre }
+        : {}),
     };
     return dto;
   }

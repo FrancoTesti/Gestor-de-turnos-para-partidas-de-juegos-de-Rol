@@ -11,7 +11,7 @@ export class ClaseService {
 
   async getAll(): Promise<ClasePublicaDTO[]> {
     const clases = await this.em.find(Clase, {});
-    return clases.map((c) => this.toPublicClass(c));
+    return clases.map((clase) => this.toPublicClass(clase));
   }
 
   async getById(id: number): Promise<ClasePublicaDTO | null> {
@@ -42,11 +42,11 @@ export class ClaseService {
     return true;
   }
 
-  private toPublicClass(c: Clase): ClasePublicaDTO {
+  private toPublicClass(clase: Clase): ClasePublicaDTO {
     return {
-      idClase: c.idClase,
-      nombreClase: c.nombreClase,
-      descripcionClase: c.descripcionClase,
+      idClase: clase.idClase,
+      nombreClase: clase.nombreClase,
+      descripcionClase: clase.descripcionClase,
     };
   }
 }

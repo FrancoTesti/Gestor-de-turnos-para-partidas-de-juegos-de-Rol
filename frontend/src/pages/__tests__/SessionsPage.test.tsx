@@ -5,17 +5,20 @@ import * as sesionService from '../../services/session.service';
 import * as misionService from '../../services/mission.service';
 import * as apiModule from '../../services/api';
 import * as userContextModule from '../../context/UserContext';
+import type { Mision, Sesion } from '../../interfaces';
 
 vi.mock('../../services/session.service');
 vi.mock('../../services/mission.service');
 vi.mock('../../services/api');
 vi.mock('../../context/UserContext', async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<typeof userContextModule>();
   return {
-    ...(actual as any),
+    ...actual,
     useUser: vi.fn(),
   };
 });
+
+type UseUserReturn = ReturnType<typeof userContextModule.useUser>;
 
 const mockHostUser = {
   usuarioLogueado: { idUsuario: 1, nickname: 'Anfitrion' },
@@ -43,14 +46,13 @@ const apiPorRuta =
 describe('SessionsPage - Flujo de estados', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(userContextModule.useUser).mockReturnValue(mockHostUser as any);
-    const mockSesiones = [
+    vi.mocked(userContextModule.useUser).mockReturnValue(mockHostUser as unknown as UseUserReturn);
+    const mockSesiones: Sesion[] = [
       { idPartida: 1, numSesion: 1, estadoSesion: 0, duracionSesion: 60, cantJugadores: 2 },
     ];
-    if (sesionService.getSessions)
-      (sesionService.getSessions as any).mockResolvedValue(mockSesiones);
+    vi.mocked(sesionService.getSessions).mockResolvedValue(mockSesiones);
     vi.mocked(misionService.getMissions).mockResolvedValue([]);
-    (apiModule.api as any).mockImplementation(apiPorRuta());
+    vi.mocked(apiModule.api).mockImplementation(apiPorRuta());
   });
 
   it('renderiza la lista de sesiones y muestra el estado Planificada', async () => {
@@ -82,7 +84,7 @@ describe('SessionsPage - Flujo de estados', () => {
         dineroOtorgadoAJugadores: 999,
         xpOtorgadoJugadores: 999,
       },
-    ] as any);
+    ] as unknown as Mision[]);
     render(<SessionsPage />);
     expect(await screen.findByText('Rescatar al herrero')).toBeInTheDocument();
     expect(screen.getByText(/150 Monedas/)).toBeInTheDocument();
@@ -90,12 +92,14 @@ describe('SessionsPage - Flujo de estados', () => {
   });
 
   it('un jugador solo ve las sesiones de las partidas donde tiene un personaje', async () => {
-    vi.mocked(userContextModule.useUser).mockReturnValue(mockPlayerUser as any);
-    (sesionService.getSessions as any).mockResolvedValue([
+    vi.mocked(userContextModule.useUser).mockReturnValue(
+      mockPlayerUser as unknown as UseUserReturn,
+    );
+    vi.mocked(sesionService.getSessions).mockResolvedValue([
       { idPartida: 1, numSesion: 1, estadoSesion: 0, duracionSesion: 60, cantJugadores: 2 },
       { idPartida: 2, numSesion: 5, estadoSesion: 1, duracionSesion: 60, cantJugadores: 2 },
     ]);
-    (apiModule.api as any).mockImplementation(
+    vi.mocked(apiModule.api).mockImplementation(
       apiPorRuta([
         { idPersonaje: 3, idUsuarioJugador: 7, idPartida: 2 },
         { idPersonaje: 4, idUsuarioJugador: 8, idPartida: 1 },
@@ -108,14 +112,16 @@ describe('SessionsPage - Flujo de estados', () => {
   });
 
   it('un jugador sin personajes no ve sesiones de otras partidas', async () => {
-    vi.mocked(userContextModule.useUser).mockReturnValue(mockPlayerUser as any);
+    vi.mocked(userContextModule.useUser).mockReturnValue(
+      mockPlayerUser as unknown as UseUserReturn,
+    );
     render(<SessionsPage />);
     await waitFor(() => expect(screen.getByText('Gestión de Sesiones')).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /Ver detalle/i })).not.toBeInTheDocument();
   });
 
   it('muestra el error y permite reintentar si falla la carga inicial', async () => {
-    (sesionService.getSessions as any).mockRejectedValueOnce(new Error('Sin conexión'));
+    vi.mocked(sesionService.getSessions).mockRejectedValueOnce(new Error('Sin conexión'));
     const { fireEvent } = await import('@testing-library/react');
     render(<SessionsPage />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión');
@@ -124,11 +130,11 @@ describe('SessionsPage - Flujo de estados', () => {
   });
 
   it('muestra cartel de advertencia en español abajo al crear sesión cuando el número de sesión es demasiado grande', async () => {
-    (apiModule.api as any).mockImplementation((path: string) => {
+    vi.mocked(apiModule.api).mockImplementation(async (path: string) => {
       if (path === '/partidas') {
-        return Promise.resolve([{ idPartida: 1, nombre: 'Campaña test', idUsuarioAnfitrion: 1 }]);
+        return [{ idPartida: 1, nombre: 'Campaña test', idUsuarioAnfitrion: 1 }];
       }
-      return Promise.resolve([]);
+      return [];
     });
 
     const { fireEvent } = await import('@testing-library/react');
@@ -158,17 +164,16 @@ describe('SessionsPage - Flujo de estados', () => {
   });
 
   it('traduce el error del backend y lo muestra en el cartel de advertencia de Crear Sesión', async () => {
-    (apiModule.api as any).mockImplementation((path: string) => {
+    vi.mocked(apiModule.api).mockImplementation(async (path: string) => {
       if (path === '/partidas') {
-        return Promise.resolve([{ idPartida: 1, nombre: 'Campaña test', idUsuarioAnfitrion: 1 }]);
+        return [{ idPartida: 1, nombre: 'Campaña test', idUsuarioAnfitrion: 1 }];
       }
-      return Promise.resolve([]);
+      return [];
     });
     const errRejection = new Error(
       'numSesion: Too big: expected int to be <=9007199254740991; numSesion: Too big: expected number to be <=2147483647',
     );
-    if (sesionService.createSession)
-      (sesionService.createSession as any).mockRejectedValue(errRejection);
+    vi.mocked(sesionService.createSession).mockRejectedValue(errRejection);
 
     const { fireEvent } = await import('@testing-library/react');
     render(<SessionsPage />);

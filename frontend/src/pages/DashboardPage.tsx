@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
 import { Loading } from '../components/ui/Loading';
+import { DonorTitleBadge } from '../components/donaciones/DonorTitleBadge';
 import { useDirectorioUsuarios } from '../hooks/useDirectorioUsuarios';
+import './DashboardPage.inline.css';
 
 export function DashboardPage() {
   const { usuarioLogueado, esJugador, esAnfitrion, cargandoSesion } = useUser();
@@ -14,15 +16,7 @@ export function DashboardPage() {
 
   if (cargandoSesion) {
     return (
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 1040,
-          margin: '1rem auto',
-          padding: '0 0.75rem',
-          boxSizing: 'border-box',
-        }}
-      >
+      <div className="dashboard-page-s1">
         <Loading message="Cargando panel de control..." />
       </div>
     );
@@ -51,308 +45,99 @@ export function DashboardPage() {
   const usuariosPaginados = usuarios.slice(inicio, inicio + ITEMS_POR_PAGINA);
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: 1040,
-        margin: '1rem auto',
-        padding: '0 0.75rem',
-        boxSizing: 'border-box',
-      }}
-    >
-      <header style={{ marginBottom: '1.75rem' }}>
-        <p
-          style={{
-            fontSize: '0.75rem',
-            color: 'var(--accent)',
-            textTransform: 'uppercase',
-            fontWeight: 700,
-            letterSpacing: '0.06em',
-            margin: 0,
-          }}
-        >
-          Centro de Control
-        </p>
-        <h2
-          style={{
-            margin: '0.25rem 0 0',
-            fontSize: '1.85rem',
-            fontWeight: 700,
-            color: 'var(--text-h)',
-          }}
-        >
-          Dashboard
-        </h2>
+    <div className="dashboard-page-s1">
+      <header className="dashboard-page-s2">
+        <p className="dashboard-page-s3">Centro de Control</p>
+        <h2 className="dashboard-page-s4">Dashboard</h2>
       </header>
 
       {/* Bento Grid Principal */}
       <div className="bento-grid">
         {/* Celda 1 (8 cols): Sesión Activa e Identidad */}
-        <div className="bento-card bento-col-8" style={{ justifyContent: 'space-between' }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              flexWrap: 'wrap',
-              gap: '1rem',
-            }}
-          >
+        <div className="bento-card bento-col-8 dashboard-page-s5">
+          <div className="dashboard-page-s6">
             <div>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  color: 'var(--success-text)',
-                  background: 'var(--success-bg)',
-                  padding: '0.2rem 0.6rem',
-                  borderRadius: '9999px',
-                  border: '1px solid var(--success-border)',
-                  marginBottom: '0.6rem',
-                }}
-              >
-                <span
-                  style={{
-                    width: '6px',
-                    height: '6px',
-                    borderRadius: '50%',
-                    background: 'var(--success-solid)',
-                    boxShadow: '0 0 8px var(--success-solid)',
-                  }}
-                ></span>
+              <span className="dashboard-page-s7">
+                <span className="dashboard-page-s8"></span>
                 Conexión activa
               </span>
-              <h3
-                style={{
-                  margin: '0.1rem 0 0.25rem',
-                  fontSize: '1.6rem',
-                  fontWeight: 800,
-                  color: 'var(--text-h)',
-                  letterSpacing: '-0.02em',
-                }}
-              >
-                {usuarioLogueado.nickname}
-              </h3>
-              <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                Panel de control de partidas y personajes
-              </p>
+              <h3 className="dashboard-page-s9">{usuarioLogueado.nickname}</h3>
+              <p className="dashboard-page-s10">Panel de control de partidas y personajes</p>
             </div>
-            <span className={`badge badge-${rol}`}>
-              {rol === 'anfitrion' ? 'Anfitrión' : rol === 'jugador' ? 'Jugador' : 'Usuario'}
-            </span>
+            <div className="dashboard-badges">
+              <span className={`badge badge-${rol}`}>
+                {rol === 'anfitrion' ? 'Anfitrión' : rol === 'jugador' ? 'Jugador' : 'Usuario'}
+              </span>
+              <DonorTitleBadge titulo={usuarioLogueado.tituloDonador} />
+            </div>
           </div>
 
-          <div
-            style={{
-              marginTop: '1.5rem',
-              display: 'flex',
-              gap: '2rem',
-              flexWrap: 'wrap',
-              borderTop: '1px solid var(--border-subtle)',
-              paddingTop: '1rem',
-              alignItems: 'center',
-            }}
-          >
-            <div style={{ fontSize: '1.05rem' }}>
-              <span style={{ color: 'var(--text-muted)' }}>ID Usuario: </span>
-              <strong
-                style={{ color: 'var(--text-h)', fontFamily: 'var(--mono)', fontSize: '1.15rem' }}
-              >
-                #{usuarioLogueado.idUsuario}
-              </strong>
+          <div className="dashboard-page-s11">
+            <div className="dashboard-page-s12">
+              <span className="dashboard-page-s13">ID Usuario: </span>
+              <strong className="dashboard-page-s14">#{usuarioLogueado.idUsuario}</strong>
             </div>
-            <div style={{ fontSize: '1.05rem' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Rol actual: </span>
-              <strong
-                style={{
-                  color: 'var(--accent-text)',
-                  textTransform: 'capitalize',
-                  fontSize: '1.15rem',
-                }}
-              >
-                {rol}
-              </strong>
+            <div className="dashboard-page-s12">
+              <span className="dashboard-page-s13">Rol actual: </span>
+              <strong className="dashboard-page-s15">{rol}</strong>
             </div>
           </div>
         </div>
 
         {/* Celda 2 (4 cols): Accesos Rápidos */}
-        <div className="bento-card bento-col-4" style={{ justifyContent: 'space-between' }}>
+        <div className="bento-card bento-col-4 dashboard-page-s5">
           <div>
-            <span
-              style={{
-                fontSize: '0.8rem',
-                color: 'var(--text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em',
-                fontWeight: 600,
-              }}
-            >
-              Acciones Rápidas
-            </span>
-            <h3
-              style={{ margin: '0.35rem 0 0.75rem', fontSize: '1.15rem', color: 'var(--text-h)' }}
-            >
-              Navegación
-            </h3>
+            <span className="dashboard-page-s16">Acciones Rápidas</span>
+            <h3 className="dashboard-page-s17">Navegación</h3>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <Link
-              to="/games"
-              className="btn btn-secondary"
-              style={{ justifyContent: 'flex-start', fontSize: '0.85rem' }}
-            >
+          <div className="dashboard-page-s18">
+            <Link to="/games" className="btn btn-secondary dashboard-page-shortcut">
               Partidas Activas
             </Link>
-            <Link
-              to="/characters"
-              className="btn btn-secondary"
-              style={{ justifyContent: 'flex-start', fontSize: '0.85rem' }}
-            >
+            <Link to="/characters" className="btn btn-secondary dashboard-page-shortcut">
               Mis Personajes
             </Link>
-            <Link
-              to="/classes"
-              className="btn btn-secondary"
-              style={{ justifyContent: 'flex-start', fontSize: '0.85rem' }}
-            >
+            <Link to="/classes" className="btn btn-secondary dashboard-page-shortcut">
               Catálogo de Clases
+            </Link>
+            <Link to="/donations" className="btn btn-secondary dashboard-page-shortcut">
+              Donaciones
             </Link>
           </div>
         </div>
 
         {/* Celda 3 (4 cols): Métrica Usuarios */}
-        <div
-          className="bento-card bento-col-4"
-          style={{ borderLeft: '4px solid var(--info-solid)' }}
-        >
-          <strong
-            style={{
-              color: 'var(--info-text)',
-              fontSize: '0.8rem',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Usuarios Totales
-          </strong>
-          <p
-            className="tabular-nums"
-            style={{
-              fontSize: '2.4rem',
-              fontWeight: 800,
-              margin: '0.5rem 0 0',
-              color: 'var(--text-h)',
-            }}
-          >
-            {metrica(usuarios.length)}
-          </p>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Cuentas registradas
-          </span>
+        <div className="bento-card bento-col-4 dashboard-page-s19">
+          <strong className="dashboard-page-s20">Usuarios Totales</strong>
+          <p className="tabular-nums dashboard-page-s21">{metrica(usuarios.length)}</p>
+          <span className="dashboard-page-s22">Cuentas registradas</span>
         </div>
 
         {/* Celda 4 (4 cols): Métrica Jugadores */}
-        <div
-          className="bento-card bento-col-4"
-          style={{ borderLeft: '4px solid var(--success-solid)' }}
-        >
-          <strong
-            style={{
-              color: 'var(--success-text)',
-              fontSize: '0.8rem',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Jugadores
-          </strong>
-          <p
-            className="tabular-nums"
-            style={{
-              fontSize: '2.4rem',
-              fontWeight: 800,
-              margin: '0.5rem 0 0',
-              color: 'var(--text-h)',
-            }}
-          >
-            {metrica(jugadoresValidos.length)}
-          </p>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Perfiles de jugador activos
-          </span>
+        <div className="bento-card bento-col-4 dashboard-page-s23">
+          <strong className="dashboard-page-s24">Jugadores</strong>
+          <p className="tabular-nums dashboard-page-s21">{metrica(jugadoresValidos.length)}</p>
+          <span className="dashboard-page-s22">Perfiles de jugador activos</span>
         </div>
 
         {/* Celda 5 (4 cols): Métrica Anfitriones */}
-        <div
-          className="bento-card bento-col-4"
-          style={{ borderLeft: '4px solid var(--warning-solid)' }}
-        >
-          <strong
-            style={{
-              color: 'var(--warning-text)',
-              fontSize: '0.8rem',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-            }}
-          >
-            Anfitriones
-          </strong>
-          <p
-            className="tabular-nums"
-            style={{
-              fontSize: '2.4rem',
-              fontWeight: 800,
-              margin: '0.5rem 0 0',
-              color: 'var(--text-h)',
-            }}
-          >
-            {metrica(anfitrionesValidos.length)}
-          </p>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Masters / Creadores de mesas
-          </span>
+        <div className="bento-card bento-col-4 dashboard-page-s25">
+          <strong className="dashboard-page-s26">Anfitriones</strong>
+          <p className="tabular-nums dashboard-page-s21">{metrica(anfitrionesValidos.length)}</p>
+          <span className="dashboard-page-s22">Masters / Creadores de mesas</span>
         </div>
 
         {/* Celda 6 (12 cols): Directorio de Usuarios */}
-        <div
-          className="bento-card bento-col-12"
-          style={{ minHeight: '440px', display: 'flex', flexDirection: 'column' }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1.25rem',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-            }}
-          >
+        <div className="bento-card bento-col-12 dashboard-page-s27">
+          <div className="dashboard-page-s28">
             <div>
-              <h3
-                style={{
-                  margin: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  fontSize: '1.15rem',
-                }}
-              >
-                Directorio de usuarios registrados
-              </h3>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              <h3 className="dashboard-page-s29">Directorio de usuarios registrados</h3>
+              <span className="dashboard-page-s30">
                 Máximo {ITEMS_POR_PAGINA} usuarios por página
               </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-              <span
-                style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}
-                className="tabular-nums"
-              >
+            <div className="dashboard-page-s31">
+              <span className="tabular-nums dashboard-page-s32">
                 Total: {usuarios.length} {usuarios.length === 1 ? 'usuario' : 'usuarios'}{' '}
                 {totalPaginas > 1 ? `(Pág. ${paginaValida} de ${totalPaginas})` : ''}
               </span>
@@ -361,7 +146,7 @@ export function DashboardPage() {
 
           {error ? (
             <div className="empty-state" role="alert">
-              <p style={{ margin: '0 0 0.75rem' }}>{error}</p>
+              <p className="dashboard-page-s33">{error}</p>
               <button type="button" className="btn btn-secondary" onClick={recargar}>
                 Reintentar
               </button>
@@ -370,106 +155,43 @@ export function DashboardPage() {
             <Loading message="Cargando usuarios..." />
           ) : usuarios.length === 0 ? (
             <div className="empty-state">
-              <p style={{ margin: 0, fontStyle: 'italic' }}>No hay usuarios registrados aún.</p>
+              <p className="dashboard-page-s34">No hay usuarios registrados aún.</p>
             </div>
           ) : (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                flex: 1,
-                justifyContent: 'space-between',
-              }}
-            >
-              <ul
-                style={{
-                  margin: 0,
-                  padding: 0,
-                  listStyle: 'none',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-                  gap: '0.75rem',
-                  minHeight: '320px',
-                  alignContent: 'start',
-                }}
-              >
+            <div className="dashboard-page-s35">
+              <ul className="dashboard-page-s36">
                 {usuariosPaginados.map((u) => (
-                  <li
-                    key={u.idUsuario}
-                    style={{
-                      background: 'var(--bg-card-secondary)',
-                      border: '1px solid var(--border-subtle)',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: 'var(--radius-sm)',
-                      fontSize: '0.9rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '0.5rem',
-                    }}
-                  >
-                    <span
-                      className="truncate"
-                      style={{ fontWeight: 600, color: 'var(--text-h)' }}
-                      title={u.nickname}
-                    >
+                  <li key={u.idUsuario} className="dashboard-page-s37">
+                    <span className="truncate dashboard-page-s38" title={u.nickname}>
                       {u.nickname}
                     </span>
-                    <span
-                      className={`badge badge-${rolDe(u.idUsuario)}`}
-                      style={{ fontSize: '0.7rem' }}
-                    >
-                      {rolDe(u.idUsuario)}
-                    </span>
+                    <div className="dashboard-badges">
+                      <span className={`${`badge badge-${rolDe(u.idUsuario)}`} dashboard-page-s39`}>
+                        {rolDe(u.idUsuario)}
+                      </span>
+                      <DonorTitleBadge titulo={u.tituloDonador} className="dashboard-page-s39" />
+                    </div>
                   </li>
                 ))}
               </ul>
 
               {totalPaginas > 1 && (
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginTop: 'auto',
-                    paddingTop: '1rem',
-                    borderTop: '1px solid var(--border-subtle)',
-                    flexWrap: 'wrap',
-                    gap: '0.75rem',
-                  }}
-                >
+                <div className="dashboard-page-s40">
                   <button
                     type="button"
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.85rem', padding: '0.35rem 0.75rem' }}
+                    className="btn btn-secondary dashboard-page-s41"
                     onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
                     disabled={paginaValida === 1}
                   >
                     ← Anterior
                   </button>
 
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: '0.35rem',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                    }}
-                  >
+                  <div className="dashboard-page-s42">
                     {Array.from({ length: totalPaginas }, (_, i) => i + 1).map((num) => (
                       <button
                         key={num}
                         type="button"
-                        className={num === paginaValida ? 'btn btn-primary' : 'btn btn-secondary'}
-                        style={{
-                          minWidth: '2rem',
-                          height: '2rem',
-                          padding: '0 0.5rem',
-                          fontSize: '0.85rem',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
+                        className={`${num === paginaValida ? 'btn btn-primary' : 'btn btn-secondary'} dashboard-page-s43`}
                         onClick={() => setPaginaActual(num)}
                         aria-current={num === paginaValida ? 'page' : undefined}
                       >
@@ -480,8 +202,7 @@ export function DashboardPage() {
 
                   <button
                     type="button"
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.85rem', padding: '0.35rem 0.75rem' }}
+                    className="btn btn-secondary dashboard-page-s41"
                     onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
                     disabled={paginaValida === totalPaginas}
                   >

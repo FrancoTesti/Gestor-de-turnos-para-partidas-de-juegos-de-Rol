@@ -36,9 +36,7 @@
   background: var(--bg-card);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-lg);
-  box-shadow:
-    0 20px 50px -10px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: var(--shadow-modal);
   backdrop-filter: blur(12px);
   position: relative;
   transition: all 0.25s ease;
@@ -60,9 +58,7 @@
   background: var(--bg-card-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: var(--shadow);
 }
 
 .auth-page h2 {
@@ -110,7 +106,7 @@
 .auth-campo input:focus {
   border-color: var(--border-focus);
   background: var(--bg-card);
-  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2);
+  box-shadow: var(--shadow-focus);
 }
 
 .auth-input-wrapper {
@@ -238,14 +234,12 @@
   background-color: var(--accent-solid);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  box-shadow: var(--shadow-btn);
 }
 
 .auth-primario:hover:not(:disabled) {
   background-color: var(--accent-hover);
-  box-shadow: 0 4px 14px rgba(147, 51, 234, 0.35);
+  box-shadow: var(--shadow-accent);
   transform: translateY(-1px);
 }
 

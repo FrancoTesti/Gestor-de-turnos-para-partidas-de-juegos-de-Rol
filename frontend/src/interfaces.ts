@@ -3,6 +3,7 @@ export interface Usuario {
   nombreUsuario: string;
   imagen: string; // link a la imagen
   nickname: string;
+  tituloDonador?: string | null;
 }
 
 export interface Jugador {
@@ -110,4 +111,101 @@ export interface BaseDetailProps<T = void> {
   onEditar?: (item: T) => void;
   cargando?: boolean;
   error?: string | null;
+}
+
+export const DONATION_TITLES = ['Plebeyo', 'Mecenas', 'Artesano', 'Pícaro', 'Magnate'] as const;
+export type DonationTitle = (typeof DONATION_TITLES)[number];
+
+export interface DonacionPublica {
+  idDonacion: number;
+  idUsuario: number;
+  nickname: string;
+  nombreUsuario: string;
+  imagen: string;
+  esAnfitrion: boolean;
+  esJugador: boolean;
+  tituloDonador: string | null;
+  monto: number;
+  mensaje: string;
+  estado: 'pendiente' | 'aprobada' | 'rechazada';
+  fecha: string;
+}
+
+export interface LeaderboardEntry {
+  idUsuario: number;
+  nickname: string;
+  nombreUsuario: string;
+  esAnfitrion: boolean;
+  esJugador: boolean;
+  tituloDonador: string | null;
+  cantidadDonaciones: number;
+  montoTotal: number;
+}
+
+export interface LeaderboardResponse {
+  porCantidad: LeaderboardEntry[];
+  porMonto: LeaderboardEntry[];
+}
+
+export interface ResumenDonador {
+  totalDonado: number;
+  cantidadDonaciones: number;
+  tituloMaximo: DonationTitle | null;
+  titulosDisponibles: DonationTitle[];
+  tituloActual: string | null;
+}
+
+export interface ExchangeRate {
+  casa: string;
+  nombre: string;
+  compra: number;
+  venta: number;
+  fechaActualizacion: string;
+}
+
+export interface RpgDonationUnit {
+  id: 'vampiro' | 'barbaro' | 'vikingo' | 'elfo' | 'duende';
+  clase: string;
+  valorUsd: number;
+  cantidad: number;
+  etiqueta: string;
+}
+
+export interface RpgTierPreset {
+  id: 'vampiro' | 'barbaro' | 'vikingo' | 'elfo' | 'duende';
+  clase: string;
+  valorUsd: number;
+  valorArsEstimado: number;
+  objeto: string;
+}
+
+export interface FundingProgress {
+  metaUsd: number;
+  metaArs: number;
+  unidadBaseUsd: number;
+  totalRecaudadoArs: number;
+  totalRecaudadoUsd: number;
+  porcentaje: number;
+  metaAlcanzada: boolean;
+  unidadesBaseVampiro: number;
+  desgloseUnidades: RpgDonationUnit[];
+  mensajeAleatorio: string;
+  presetsRoleros: RpgTierPreset[];
+  cotizacionActiva: ExchangeRate;
+  cotizacionesDisponibles: ExchangeRate[];
+  fuenteCotizacion: 'dolarapi' | 'fallback';
+}
+
+export interface DonationsOverview {
+  donadores: DonacionPublica[];
+  miResumen: ResumenDonador;
+  mercadoPagoConfigurado: boolean;
+  progresoMeta: FundingProgress;
+}
+
+export interface DonationPreferenceResponse {
+  idDonacion: number;
+  preferenceId: string;
+  initPoint: string;
+  modoSimulacion: boolean;
 }

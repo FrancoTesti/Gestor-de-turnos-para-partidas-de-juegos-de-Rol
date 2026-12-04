@@ -1,0 +1,312 @@
+/* Estilos extraídos de ShopsPage.tsx (antes inline). */
+
+.shops-page-s1 {
+  padding: 0.5rem 0;
+}
+
+.shops-page-s2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.shops-page-s3 {
+  font-size: 0.8rem;
+  color: var(--accent);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin: 0;
+}
+
+.shops-page-s4 {
+  margin: 0.25rem 0 0;
+}
+
+.shops-page-s5 {
+  color: var(--success-text);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+.shops-page-s6 {
+  color: var(--error-text);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.shops-page-s7 {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 1.75rem;
+  border-radius: var(--radius-md);
+  max-width: 560px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.shops-page-s8 {
+  margin-top: 0;
+}
+
+.shops-page-s9 {
+  color: var(--error-text);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+}
+
+.shops-page-s10 {
+  display: grid;
+  gap: 1rem;
+}
+
+.shops-page-s11 {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+}
+
+.shops-page-s12 {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.shops-page-s13 {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.shops-page-s14 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.shops-page-s15 {
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-card-secondary);
+  color: var(--text-h);
+  width: 180px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.shops-page-s16 {
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-card-secondary);
+  color: var(--text-h);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.shops-page-s17 {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.shops-page-s18 {
+  color: var(--text-muted);
+  font-style: italic;
+  padding: 1rem;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border);
+}
+
+.shops-page-s19 {
+  color: var(--text-muted);
+}
+
+.shops-page-s20 {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.shops-page-s21 {
+  color: var(--text);
+}
+
+.shops-page-s22 {
+  margin-right: 0.5rem;
+}
+
+.shops-page-s23 {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+
+.shops-page-s24 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.shops-page-s25 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.shops-page-s26 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.shops-page-s27 {
+  margin: 0;
+  color: var(--text);
+}
+
+.shops-page-s28 {
+  border-color: var(--border-subtle);
+  margin: 1.25rem 0;
+}
+
+.shops-page-s29 {
+  margin: 0 0 0.5rem 0;
+  color: var(--text-h);
+}
+
+.shops-page-s30 {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0 0 1rem 0;
+}
+
+.shops-page-s31 {
+  font-style: italic;
+  color: var(--text-muted);
+  margin: 1rem 0;
+}
+
+.shops-page-s32 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0.75rem;
+}
+
+.shops-page-s33 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card-secondary);
+  border: 1px solid var(--border);
+}
+
+.shops-page-s34 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.shops-page-s35 {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.shops-page-s36 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.shops-page-s37 {
+  font-size: 1rem;
+  color: var(--text-h);
+}
+
+.shops-page-s38 {
+  font-weight: 700;
+  color: var(--accent-text);
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.shops-page-s39 {
+  margin: 0.1rem 0 0.25rem 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.shops-page-s40 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+.shops-page-s41 {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(168, 85, 247, 0.2);
+  color: var(--accent, #a855f7);
+  font-weight: 700;
+}
+
+.shops-page-s42 {
+  color: var(--success-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.shops-page-row {
+  cursor: pointer;
+}
+
+.shops-page-row--selected {
+  background: var(--accent-bg);
+}

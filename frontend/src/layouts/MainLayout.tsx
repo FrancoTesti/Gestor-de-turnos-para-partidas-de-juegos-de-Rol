@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
 import { Outlet, useNavigate, useLocation, Navigate, Link } from 'react-router-dom';
 import { useUser } from '../context/UserContext';
-import { Alert } from '../components/ui';
+import { Alert, HeartIcon } from '../components/ui';
 import { Modal } from '../components/ui/Modal';
 import { NoticeModal } from '../components/ui/NoticeModal';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import './MainLayout.css';
+import './MainLayout.inline.css';
 
 export function MainLayout() {
   const { usuarioLogueado, logout, mensaje, limpiarMensaje, cargandoSesion } = useUser();
@@ -81,7 +82,7 @@ export function MainLayout() {
   return (
     <div className="main-layout">
       {mensaje && (
-        <div style={{ position: 'fixed', top: '1rem', right: '1rem', zIndex: 9999 }}>
+        <div className="main-layout-s1">
           <Alert type="success" message={mensaje} onClose={limpiarMensaje} />
         </div>
       )}
@@ -105,15 +106,7 @@ export function MainLayout() {
 
       <header className="top-navbar">
         <div className="navbar-brand">
-          <Link
-            to="/dashboard"
-            style={{
-              textDecoration: 'none',
-              color: 'inherit',
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
+          <Link to="/dashboard" className="navbar-brand-link">
             <h1>Gestor de Rol</h1>
           </Link>
         </div>
@@ -229,6 +222,12 @@ export function MainLayout() {
                   Configuración
                 </Link>
               </div>
+            </li>
+
+            <li className={`nav-direct-item ${isActive(['/donations', '/donaciones'])}`}>
+              <Link to="/donations" className="nav-item nav-item-donations" onClick={closeDropdown}>
+                <HeartIcon size={15} /> Donaciones
+              </Link>
             </li>
           </ul>
         </nav>

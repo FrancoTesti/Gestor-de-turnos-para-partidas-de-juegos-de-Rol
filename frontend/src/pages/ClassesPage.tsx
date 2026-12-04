@@ -1,80 +1,63 @@
 /**
  * ClassesPage — Módulo Alejandro Ciesco
- * Gestión completa de Clases de Personaje con CRUD integrado a la API real.
- *
- * Reglas de acceso:
- *  - Todos los usuarios logueados pueden ver las clases.
- *  - Solo anfitriones pueden crear, editar o eliminar.
- *
- * La eliminación falla si hay personajes o tiendas vinculadas (error 409 del
- * backend). El mensaje se muestra al usuario sin recargar la página.
+ * Listado y detalle de Clases de Personaje (/classes).
+ * El formulario de alta y edición vive en su propia ruta/componente (ClassFormPage).
  */
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { Clase } from '../interfaces';
 import { useUser } from '../context/UserContext';
 import { useToast } from '../context/ToastContext';
+import { enfocarAlMontar } from '../hooks/enfocarAlMontar';
 import { ClassDetail } from '../components/clases/ClassDetail';
-import { ClassForm } from '../components/clases/ClassForm';
 import { ClassList } from '../components/clases/ClassList';
-import { Loading } from '../components/ui/Loading';
-import {
-  updateClass,
-  createClass,
-  deleteClass,
-  getClasses,
-  type UpdateClassData,
-  type CreateClassData,
-} from '../services/class.service';
+import { deleteClass, getClasses } from '../services/class.service';
 import './UsersPage.css';
+import './ClassesPage.inline.css';
 
-function getErrorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : 'Error inesperado';
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Error inesperado';
 }
 
-export interface ClassesPageProps {
-  /** Lo fija la ruta: sin modo = listado (/classes), 'nueva' = /classes/new, 'editar' = /classes/:id/edit. */
-  modo?: 'nueva' | 'editar';
+interface ClassesLocationState {
+  mensaje?: string;
 }
 
-export function ClassesPage({ modo }: ClassesPageProps) {
+export function ClassesPage() {
   const navigate = useNavigate();
-  const { id } = useParams<{ id?: string }>();
+  const location = useLocation();
   const { usuarioLogueado, rolDe } = useUser();
+  const { showToast } = useToast();
   const esAnfitrion = usuarioLogueado ? rolDe(usuarioLogueado.idUsuario) === 'anfitrion' : false;
 
+  const estadoRuta = location.state as ClassesLocationState | null;
   const [clases, setClases] = useState<Clase[]>([]);
   const [seleccionada, setSeleccionada] = useState<Clase | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [mensaje, setMensaje] = useState<string | null>(null);
-  const [guardando, setGuardando] = useState(false);
+  const [mensaje, setMensaje] = useState<string | null>(estadoRuta?.mensaje ?? null);
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     let activo = true;
-    getClasses()
-      .then((data) => {
+    const cargarClases = async () => {
+      try {
+        const data = await getClasses();
         if (activo) {
           setClases(data);
         }
-      })
-      .catch((e) => {
-        if (activo) setError(getErrorMessage(e));
-      })
-      .finally(() => {
+      } catch (err) {
+        if (activo) setError(getErrorMessage(err));
+      } finally {
         if (activo) setCargando(false);
-      });
+      }
+    };
+    void cargarClases();
     return () => {
       activo = false;
     };
   }, [revision]);
-
-  // La vista y la clase en edición se derivan de la ruta, no se guardan en estado.
-  const enFormulario = modo !== undefined;
-  const enEdicion =
-    modo === 'editar' ? (clases.find((c) => c.idClase === Number(id)) ?? null) : null;
 
   function reload() {
     setCargando(true);
@@ -82,47 +65,17 @@ export function ClassesPage({ modo }: ClassesPageProps) {
     setRevision((value) => value + 1);
   }
 
-  const { showToast } = useToast();
-
-  async function handleSave(data: CreateClassData | UpdateClassData): Promise<void> {
-    setGuardando(true);
-    setError(null);
-    setMensaje(null);
-    try {
-      if (enEdicion) {
-        const actualizada = await updateClass(enEdicion.idClase, data as UpdateClassData);
-        setClases((prev) => prev.map((c) => (c.idClase === actualizada.idClase ? actualizada : c)));
-        setSeleccionada(actualizada);
-        setMensaje('Clase actualizada correctamente.');
-        showToast('Clase actualizada correctamente', 'success');
-      } else {
-        const nueva = await createClass(data as CreateClassData);
-        setClases((prev) => [...prev, nueva]);
-        setSeleccionada(nueva);
-        setMensaje('Clase creada correctamente.');
-        showToast('Clase creada correctamente', 'success');
-      }
-      navigate('/classes');
-    } catch (e) {
-      const msg = getErrorMessage(e);
-      setError(msg);
-      showToast(msg, 'error');
-    } finally {
-      setGuardando(false);
-    }
-  }
-
   async function handleDelete(idClase: number): Promise<void> {
     setError(null);
     setMensaje(null);
     try {
       await deleteClass(idClase);
-      setClases((prev) => prev.filter((c) => c.idClase !== idClase));
+      setClases((prev) => prev.filter((clase) => clase.idClase !== idClase));
       if (seleccionada?.idClase === idClase) setSeleccionada(null);
       setMensaje('Clase eliminada correctamente.');
       showToast('Clase eliminada correctamente', 'info');
-    } catch (e) {
-      const msg = getErrorMessage(e);
+    } catch (err) {
+      const msg = getErrorMessage(err);
       setError(msg);
       showToast(msg, 'error');
     }
@@ -130,45 +83,25 @@ export function ClassesPage({ modo }: ClassesPageProps) {
 
   const clasesFiltradas = busqueda.trim()
     ? clases.filter(
-        (c) =>
-          c.nombreClase.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()) ||
-          c.descripcionClase.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()),
+        (clase) =>
+          clase.nombreClase.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()) ||
+          clase.descripcionClase.toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()),
       )
     : clases;
 
   const claseSeleccionada =
-    seleccionada && clasesFiltradas.some((c) => c.idClase === seleccionada.idClase)
+    seleccionada && clasesFiltradas.some((clase) => clase.idClase === seleccionada.idClase)
       ? seleccionada
       : null;
 
   return (
-    <section style={{ padding: '0.5rem 0' }}>
-      <header
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '1.25rem',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
+    <section className="classes-page-s1">
+      <header className="classes-page-s2">
         <div>
-          <p
-            style={{
-              fontSize: '0.8rem',
-              color: 'var(--accent)',
-              textTransform: 'uppercase',
-              fontWeight: 700,
-              letterSpacing: '0.05em',
-              margin: 0,
-            }}
-          >
-            Catálogo del sistema
-          </p>
-          <h1 style={{ margin: '0.25rem 0 0' }}>Clases de Personaje</h1>
+          <p className="classes-page-s3">Catálogo del sistema</p>
+          <h1 className="classes-page-s4">Clases de Personaje</h1>
         </div>
-        {!enFormulario && esAnfitrion && (
+        {esAnfitrion && (
           <button type="button" className="btn-primary" onClick={() => navigate('/classes/new')}>
             + Nueva Clase
           </button>
@@ -176,176 +109,90 @@ export function ClassesPage({ modo }: ClassesPageProps) {
       </header>
 
       {mensaje && (
-        <p
-          role="status"
-          style={{
-            color: 'var(--success-text)',
-            background: 'var(--success-bg)',
-            border: '1px solid var(--success-border)',
-            padding: '0.85rem 1rem',
-            borderRadius: 'var(--radius-sm)',
-            marginBottom: '1rem',
-            fontWeight: 500,
-          }}
-        >
+        <p role="status" className="classes-page-s5">
           {mensaje}
         </p>
       )}
       {error && (
-        <div
-          role="alert"
-          style={{
-            color: 'var(--error-text)',
-            background: 'var(--error-bg)',
-            border: '1px solid var(--error-border)',
-            padding: '0.85rem 1rem',
-            borderRadius: 'var(--radius-sm)',
-            marginBottom: '1rem',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '0.5rem',
-          }}
-        >
+        <div role="alert" className="classes-page-s6">
           <span>{error}</span>
-          {!enFormulario && (
-            <button
-              type="button"
-              onClick={reload}
-              className="btn-secondary"
-              style={{ marginLeft: '1rem' }}
-            >
-              Reintentar
-            </button>
-          )}
+          <button type="button" onClick={reload} className="btn-secondary classes-page-s7">
+            Reintentar
+          </button>
         </div>
       )}
 
-      {modo === 'editar' && !enEdicion ? (
-        // Entrada directa a /classes/:id/edit: se espera la carga antes de mostrar el formulario.
-        cargando ? (
-          <Loading message="Cargando clase..." />
-        ) : (
-          <div>
-            {!error && <p role="alert">No se encontró la clase a editar.</p>}
-            <button type="button" className="btn-secondary" onClick={() => navigate('/classes')}>
-              Volver al listado
+      <div className="classes-page-s10">
+        <label htmlFor="buscarClase" className="classes-page-s11">
+          <span>Buscar:</span>
+          <input
+            id="buscarClase"
+            type="search"
+            placeholder="Nombre o descripción"
+            value={busqueda}
+            onChange={(event) => setBusqueda(event.target.value)}
+            className="classes-page-s12"
+          />
+        </label>
+        {busqueda && (
+          <button type="button" className="btn-secondary" onClick={() => setBusqueda('')}>
+            Quitar filtro
+          </button>
+        )}
+      </div>
+
+      {!cargando && !error && clasesFiltradas.length === 0 && (
+        <p className="classes-page-s13">
+          {busqueda
+            ? 'No hay clases que coincidan con la búsqueda.'
+            : 'No hay clases registradas en el sistema.'}
+        </p>
+      )}
+
+      <ClassList
+        clases={clasesFiltradas}
+        claseSeleccionadaId={claseSeleccionada?.idClase}
+        cargando={cargando}
+        onSeleccionar={(clase) => setSeleccionada(clase)}
+        onEditar={esAnfitrion ? (clase) => navigate(`/classes/${clase.idClase}/edit`) : undefined}
+        onEliminar={esAnfitrion ? (id) => void handleDelete(id) : undefined}
+      />
+
+      {claseSeleccionada && (
+        <div
+          ref={enfocarAlMontar}
+          tabIndex={-1}
+          className="usuario-modal-overlay"
+          onClick={() => setSeleccionada(null)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setSeleccionada(null);
+          }}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="usuario-modal-content" onClick={(event) => event.stopPropagation()}>
+            <ClassDetail
+              clase={claseSeleccionada}
+              onVolver={() => setSeleccionada(null)}
+              onCerrar={() => setSeleccionada(null)}
+              onEditar={
+                esAnfitrion
+                  ? (clase) => {
+                      setSeleccionada(null);
+                      navigate(`/classes/${clase.idClase}/edit`);
+                    }
+                  : undefined
+              }
+            />
+            <button
+              type="button"
+              className="btn-secondary classes-page-s14"
+              onClick={() => setSeleccionada(null)}
+            >
+              Cerrar detalle
             </button>
           </div>
-        )
-      ) : enFormulario ? (
-        <div style={{ maxWidth: '640px' }}>
-          <ClassForm
-            key={enEdicion?.idClase ?? 'nueva'}
-            claseInicial={enEdicion}
-            onGuardar={handleSave}
-            onCancelar={() => navigate('/classes')}
-          />
-          {guardando && (
-            <p role="status" style={{ marginTop: '0.75rem', color: 'var(--text-muted)' }}>
-              Guardando…
-            </p>
-          )}
         </div>
-      ) : (
-        <>
-          <div
-            style={{
-              marginBottom: '1.25rem',
-              display: 'flex',
-              gap: '0.75rem',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-            }}
-          >
-            <label
-              htmlFor="buscarClase"
-              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
-            >
-              <span>Buscar:</span>
-              <input
-                id="buscarClase"
-                type="search"
-                placeholder="Nombre o descripción"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-                style={{
-                  padding: '0.55rem 0.85rem',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-card-secondary)',
-                  color: 'var(--text-h)',
-                  width: '260px',
-                }}
-              />
-            </label>
-            {busqueda && (
-              <button type="button" className="btn-secondary" onClick={() => setBusqueda('')}>
-                Quitar filtro
-              </button>
-            )}
-          </div>
-
-          {!cargando && !error && clasesFiltradas.length === 0 && (
-            <p
-              style={{
-                color: 'var(--text-muted)',
-                fontStyle: 'italic',
-                padding: '1rem',
-                background: 'var(--bg-card)',
-                borderRadius: 'var(--radius-md)',
-                border: '1px dashed var(--border)',
-              }}
-            >
-              {busqueda
-                ? 'No hay clases que coincidan con la búsqueda.'
-                : 'No hay clases registradas en el sistema.'}
-            </p>
-          )}
-
-          <ClassList
-            clases={clasesFiltradas}
-            claseSeleccionadaId={claseSeleccionada?.idClase}
-            cargando={cargando}
-            onSeleccionar={(c) => setSeleccionada(c)}
-            onEditar={esAnfitrion ? (c) => navigate(`/classes/${c.idClase}/edit`) : undefined}
-            onEliminar={esAnfitrion ? (id) => void handleDelete(id) : undefined}
-          />
-
-          {claseSeleccionada && (
-            <div
-              className="usuario-modal-overlay"
-              onClick={() => setSeleccionada(null)}
-              role="dialog"
-              aria-modal="true"
-            >
-              <div className="usuario-modal-content" onClick={(e) => e.stopPropagation()}>
-                <ClassDetail
-                  clase={claseSeleccionada}
-                  onVolver={() => setSeleccionada(null)}
-                  onCerrar={() => setSeleccionada(null)}
-                  onEditar={
-                    esAnfitrion
-                      ? (c) => {
-                          setSeleccionada(null);
-                          navigate(`/classes/${c.idClase}/edit`);
-                        }
-                      : undefined
-                  }
-                />
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  style={{ marginTop: '1rem', width: '100%' }}
-                  onClick={() => setSeleccionada(null)}
-                >
-                  Cerrar detalle
-                </button>
-              </div>
-            </div>
-          )}
-        </>
       )}
     </section>
   );

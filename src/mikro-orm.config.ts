@@ -13,6 +13,7 @@ import { Personaje } from './entities/Character.entity';
 import { Inventario } from './entities/Inventory.entity';
 import { PersonajeSesion } from './entities/CharacterSession.entity';
 import { Objeto } from './entities/Item.entity';
+import { Donacion } from './entities/Donation.entity';
 
 /**
  * Supabase exige TLS y su pooler presenta un certificado propio, por eso no se valida la cadena.
@@ -57,6 +58,7 @@ export default defineConfig({
     Inventario,
     PersonajeSesion,
     Objeto,
+    Donacion,
   ],
   // PostgreSQL (Supabase). La URL del Session pooler trae usuario, clave, host, puerto y base.
   clientUrl: process.env.SUPABASE_DB_URL,

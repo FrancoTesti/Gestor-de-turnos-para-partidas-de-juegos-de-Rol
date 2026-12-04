@@ -131,7 +131,3 @@ export function renderAppError(error: unknown, onClose?: () => void): ReactNode 
       return renderServerError(info.message, onClose);
   }
 }
-
-export function ErrorBanner({ error, onClose }: { error: unknown; onClose?: () => void }) {
-  return <>{renderAppError(error, onClose)}</>;
-}

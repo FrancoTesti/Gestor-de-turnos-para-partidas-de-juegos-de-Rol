@@ -14,7 +14,10 @@ export const updatePlayerSchema: z.ZodType<ActualizarJugadorDTO> = z
   .object({
     estado: z.boolean({ message: 'El campo estado debe ser true o false' }).optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, 'Debe enviar al menos un campo para actualizar');
+  .refine(
+    (values) => Object.keys(values).length > 0,
+    'Debe enviar al menos un campo para actualizar',
+  );
 
 export const crearJugadorSchema = createPlayerSchema;
 export const actualizarJugadorSchema = updatePlayerSchema;

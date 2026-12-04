@@ -1,4 +1,5 @@
 import type { SVGProps } from 'react';
+import './Icons.css';
 
 export interface IconProps extends SVGProps<SVGSVGElement> {
   size?: number | string;
@@ -6,7 +7,7 @@ export interface IconProps extends SVGProps<SVGSVGElement> {
 }
 
 const defaultProps = (props: IconProps): SVGProps<SVGSVGElement> => {
-  const { size, style, ...rest } = props;
+  const { size, className, ...rest } = props;
   return {
     width: size ?? 16,
     height: size ?? 16,
@@ -17,7 +18,7 @@ const defaultProps = (props: IconProps): SVGProps<SVGSVGElement> => {
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
     'aria-hidden': true,
-    style: { verticalAlign: 'middle', display: 'inline-block', flexShrink: 0, ...style },
+    className: className ? `icon ${className}` : 'icon',
     ...rest,
   };
 };
@@ -201,6 +202,48 @@ export function EyeOpenIcon(props: IconProps) {
     <svg {...defaultProps(props)}>
       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
       <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+// Sol (tema claro)
+export function SunIcon(props: IconProps) {
+  return (
+    <svg {...defaultProps(props)}>
+      <circle cx="12" cy="12" r="5" />
+      <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+    </svg>
+  );
+}
+
+// Luna (tema oscuro)
+export function MoonIcon(props: IconProps) {
+  return (
+    <svg {...defaultProps(props)}>
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  );
+}
+
+// Corazón para Donaciones
+export function HeartIcon(props: IconProps) {
+  return (
+    <svg {...defaultProps(props)}>
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+    </svg>
+  );
+}
+
+// Trofeo para Leaderboard de donadores
+export function TrophyIcon(props: IconProps) {
+  return (
+    <svg {...defaultProps(props)}>
+      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+      <path d="M4 22h16" />
+      <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+      <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+      <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
     </svg>
   );
 }

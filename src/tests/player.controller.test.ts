@@ -4,6 +4,8 @@ import { PlayerService } from '../services/player.service';
 import type { Request, Response } from 'express';
 import { handleErrors } from '../shared/error-handler';
 
+import type { JugadorPublicoDTO } from '../types/player.dto';
+
 describe('PlayerController', () => {
   let mockService: Partial<PlayerService>;
   let controller: PlayerController;
@@ -38,19 +40,14 @@ describe('PlayerController', () => {
 
   describe('getAll', () => {
     it('debe responder 200 con la lista de jugadores', async () => {
-      const mockJugadores = [
+      const mockJugadores: JugadorPublicoDTO[] = [
         {
-          idJugador: 1,
           idUsuario: 1,
-          idClase: 1,
-          nivel: 1,
-          experiencia: 0,
-          oro: 100,
-          usuario: { nombreUsuario: 'Juan' },
-          clase: { nombre: 'Guerrero' },
-          atributos: { fuerza: 10, destreza: 10, inteligencia: 10, constitucion: 10 },
-          personajes: [],
-        } as any,
+          estado: true,
+          nombreUsuario: 'Juan',
+          nickname: 'juan_rol',
+          imagen: '',
+        },
       ];
       vi.mocked(mockService.getAll!).mockResolvedValue(mockJugadores);
 

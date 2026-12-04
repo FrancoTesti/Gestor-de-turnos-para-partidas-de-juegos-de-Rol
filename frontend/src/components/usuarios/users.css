@@ -24,11 +24,8 @@
   align-items: center;
   justify-content: flex-start;
   padding: 1.5rem 1rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   box-shadow: var(--shadow-card);
   min-height: 230px;
@@ -39,15 +36,7 @@
 }
 
 .usuario-card:hover {
-  transform: translateY(-3px);
   box-shadow: var(--shadow-card-hover);
-  border-color: var(--accent);
-}
-
-.usuario-card.seleccionado {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .usuario-datos {
@@ -189,7 +178,7 @@
 .form-group textarea:focus {
   border-color: var(--border-focus);
   background: var(--bg-card);
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+  box-shadow: var(--shadow-focus);
 }
 
 .required {
@@ -234,7 +223,7 @@
   border-radius: 50%;
   overflow: hidden;
   border: 4px solid var(--social-bg);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow);
   background: var(--code-bg);
   display: flex;
   align-items: center;
@@ -398,7 +387,7 @@
   max-width: 90vw;
   max-height: 90vh;
   border-radius: 8px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-lg);
   object-fit: contain;
   animation: scaleUp 0.2s ease-out forwards;
 }
@@ -443,5 +432,5 @@
 }
 .detalle-avatar-wrapper:hover {
   transform: scale(1.02);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-lg);
 }

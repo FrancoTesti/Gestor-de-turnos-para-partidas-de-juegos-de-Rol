@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { AlertTriangleIcon, CloseIcon } from './Icons';
 import { classifyError } from './ErrorRenderer';
 import './Modal.css';
+import './NoticeModal.inline.css';
 
 export interface NoticeModalProps {
   isOpen?: boolean;
@@ -50,82 +51,40 @@ export function NoticeModal({
       : clasificado.alertType === 'info'
         ? 'info'
         : 'advertencia');
-  const colorIcono =
-    tipoFinal === 'error' ? 'var(--error-text, #ef4444)' : 'var(--warning-text, #f59e0b)';
 
   return (
     <div
-      className="modal-overlay"
+      className="modal-overlay notice-modal-s1"
       role="dialog"
       aria-modal="true"
       aria-labelledby="aviso-modal-titulo"
       onClick={cerrar}
-      style={{ zIndex: 1100 }}
     >
-      <div
-        className="modal-content"
-        onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: '440px', textAlign: 'center', padding: '1.75rem' }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '-0.5rem' }}>
+      <div className="modal-content notice-modal-s2" onClick={(e) => e.stopPropagation()}>
+        <div className="notice-modal-s3">
           <button
             type="button"
-            className="modal-close"
+            className="modal-close notice-modal-s4"
             onClick={cerrar}
             aria-label="Cerrar aviso"
-            style={{
-              cursor: 'pointer',
-              background: 'none',
-              border: 'none',
-              color: 'var(--text-muted)',
-            }}
           >
             <CloseIcon size={18} />
           </button>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
-          <div
-            style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '50%',
-              background: 'rgba(245, 158, 11, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: colorIcono,
-            }}
-          >
+        <div className="notice-modal-s5">
+          <div className={`notice-modal-icon notice-modal-icon--${tipoFinal}`}>
             <AlertTriangleIcon size={26} />
           </div>
         </div>
 
-        <h3
-          id="aviso-modal-titulo"
-          style={{ margin: '0 0 0.75rem 0', fontSize: '1.25rem', color: 'var(--text-h)' }}
-        >
+        <h3 id="aviso-modal-titulo" className="notice-modal-s6">
           {tituloFinal}
         </h3>
 
-        <p
-          style={{
-            margin: '0 0 1.5rem 0',
-            color: 'var(--text)',
-            fontSize: '0.95rem',
-            lineHeight: 1.5,
-          }}
-        >
-          {mensaje}
-        </p>
+        <p className="notice-modal-s7">{mensaje}</p>
 
-        <button
-          type="button"
-          className="btn-primary"
-          onClick={cerrar}
-          autoFocus
-          style={{ width: '100%', padding: '0.65rem 1.25rem', fontSize: '0.95rem' }}
-        >
+        <button type="button" className="btn-primary notice-modal-s8" onClick={cerrar} autoFocus>
           Entendido
         </button>
       </div>

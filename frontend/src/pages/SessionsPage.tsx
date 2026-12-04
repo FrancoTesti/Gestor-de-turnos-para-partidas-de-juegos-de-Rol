@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { z } from 'zod';
 import { useUser } from '../context/UserContext';
 import { api } from '../services/api';
 import type { Sesion, Partida, Personaje } from '../interfaces';
@@ -16,6 +17,7 @@ import type { Mision } from '../interfaces';
 import { Alert } from '../components/ui/Alert';
 import { Loading } from '../components/ui/Loading';
 import { NoticeModal, CoinIcon, ZapIcon, CloseIcon } from '../components/ui';
+import './SessionsPage.inline.css';
 
 function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'No se pudo completar la operación';
@@ -41,6 +43,36 @@ function formatSessionError(mensaje: string): string {
   return mensaje;
 }
 
+const MAX_INT = 2147483647;
+const crearSesionSchema = z.object({
+  idPartida: z.string().min(1, 'Debes seleccionar una partida para la sesión.'),
+  numSesion: z.coerce
+    .number({ error: 'El número de sesión debe ser un número entero mayor a 0.' })
+    .min(1, 'El número de sesión debe ser un número entero mayor a 0.')
+    .max(
+      MAX_INT,
+      'El número de sesión es demasiado grande. Debe ser un número entero entre 1 y 2.147.483.647.',
+    )
+    .int('El número de sesión debe ser un número entero mayor a 0.'),
+  duracionSesion: z.coerce
+    .number({
+      error:
+        'La duración de la sesión debe ser un número entero válido (máximo 2.147.483.647 minutos).',
+    })
+    .min(
+      0,
+      'La duración de la sesión debe ser un número entero válido (máximo 2.147.483.647 minutos).',
+    )
+    .max(
+      MAX_INT,
+      'La duración de la sesión debe ser un número entero válido (máximo 2.147.483.647 minutos).',
+    )
+    .int(
+      'La duración de la sesión debe ser un número entero válido (máximo 2.147.483.647 minutos).',
+    ),
+});
+type ErroresSesion = Partial<Record<keyof z.infer<typeof crearSesionSchema>, string>>;
+
 export function SessionsPage() {
   const { usuarioLogueado, esAnfitrion: host, esJugador } = useUser();
 
@@ -62,6 +94,7 @@ export function SessionsPage() {
     duracionSesion: 60,
   });
   const [errorCrear, setErrorCrear] = useState('');
+  const [erroresCampo, setErroresCampo] = useState<ErroresSesion>({});
   const [participantesIds, setParticipantesIds] = useState<number[]>([]);
   const [valorKarma, setValorKarma] = useState<1 | -1>(1);
 
@@ -122,61 +155,40 @@ export function SessionsPage() {
   const handleCrear = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorCrear('');
+    setErroresCampo({});
     setAviso('');
 
-    if (!nuevaSesion.idPartida) {
-      const msg = 'Debes seleccionar una partida para la sesión.';
-      setErrorCrear(msg);
-      setErrorAvisoModal(msg);
-      return;
-    }
+    const validacion = crearSesionSchema.safeParse({
+      idPartida: nuevaSesion.idPartida,
+      numSesion: nuevaSesion.numSesion === '' ? NaN : Number(nuevaSesion.numSesion),
+      duracionSesion: Number(nuevaSesion.duracionSesion),
+    });
 
-    const numSesionNum = Number(nuevaSesion.numSesion);
-    if (
-      !nuevaSesion.numSesion ||
-      isNaN(numSesionNum) ||
-      !Number.isInteger(numSesionNum) ||
-      numSesionNum <= 0
-    ) {
-      const msg = 'El número de sesión debe ser un número entero mayor a 0.';
-      setErrorCrear(msg);
-      setErrorAvisoModal(msg);
-      return;
-    }
-
-    if (numSesionNum > 2147483647) {
-      const msg =
-        'El número de sesión es demasiado grande. Debe ser un número entero entre 1 y 2.147.483.647.';
-      setErrorCrear(msg);
-      setErrorAvisoModal(msg);
-      return;
-    }
-
-    const duracionNum = Number(nuevaSesion.duracionSesion);
-    if (
-      isNaN(duracionNum) ||
-      !Number.isInteger(duracionNum) ||
-      duracionNum < 0 ||
-      duracionNum > 2147483647
-    ) {
-      const msg =
-        'La duración de la sesión debe ser un número entero válido (máximo 2.147.483.647 minutos).';
-      setErrorCrear(msg);
-      setErrorAvisoModal(msg);
+    if (!validacion.success) {
+      const errs: ErroresSesion = {};
+      for (const issue of validacion.error.issues) {
+        const campo = issue.path[0] as keyof ErroresSesion;
+        if (campo && !errs[campo]) errs[campo] = issue.message;
+      }
+      setErroresCampo(errs);
+      const primerMensaje =
+        validacion.error.issues[0]?.message ?? 'Revisá los campos del formulario.';
+      setErrorCrear(primerMensaje);
+      setErrorAvisoModal(primerMensaje);
       return;
     }
 
     try {
       await createSession({
-        idPartida: Number(nuevaSesion.idPartida),
-        numSesion: numSesionNum,
-        duracionSesion: duracionNum,
+        idPartida: Number(validacion.data.idPartida),
+        numSesion: validacion.data.numSesion,
+        duracionSesion: validacion.data.duracionSesion,
       });
       recargar();
       setAviso('Sesión creada correctamente.');
       setNuevaSesion({ idPartida: '', numSesion: '', duracionSesion: 60 });
-    } catch (e: unknown) {
-      const msg = formatSessionError(getErrorMessage(e));
+    } catch (err: unknown) {
+      const msg = formatSessionError(getErrorMessage(err));
       setErrorCrear(msg);
       setErrorAvisoModal(msg);
     }
@@ -250,7 +262,7 @@ export function SessionsPage() {
 
   return (
     <div className="module-page">
-      <div style={{ marginBottom: '1.25rem' }}>
+      <div className="sessions-page-s1">
         <p className="app-eyebrow">Gestión de Turnos y Partidas</p>
         <h1>Gestión de Sesiones</h1>
       </div>
@@ -269,7 +281,7 @@ export function SessionsPage() {
         </p>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
+      <div className="sessions-page-s2">
         <div className="tabla-scroll">
           <table className="app-table">
             <thead>
@@ -302,14 +314,14 @@ export function SessionsPage() {
 
                 return (
                   <tr key={`${s.idPartida}-${s.numSesion}`}>
-                    <td style={{ fontWeight: 600, color: 'var(--text-h)' }}>
+                    <td className="sessions-page-s3">
                       {partidas.find((p) => p.idPartida === s.idPartida)?.nombre ?? s.idPartida}
                     </td>
                     <td>#{s.numSesion}</td>
                     <td>{s.duracionSesion} min</td>
                     <td>
                       {misionRealizada ? (
-                        <span style={{ fontWeight: 500 }} title={misionRealizada.descripcion}>
+                        <span className="sessions-page-s4" title={misionRealizada.descripcion}>
                           {misionRealizada.descripcion
                             ? misionRealizada.descripcion.length > 20
                               ? `${misionRealizada.descripcion.slice(0, 20)}…`
@@ -317,34 +329,16 @@ export function SessionsPage() {
                             : `Misión #${misionRealizada.numMision}`}
                         </span>
                       ) : (
-                        <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                          Sin misión
-                        </span>
+                        <span className="sessions-page-s5">Sin misión</span>
                       )}
                     </td>
                     <td>
-                      <span
-                        style={{
-                          color: 'var(--success-text)',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.3rem',
-                        }}
-                      >
+                      <span className="sessions-page-s6">
                         <CoinIcon size={14} /> {oroTotal} Monedas
                       </span>
                     </td>
                     <td>
-                      <span
-                        style={{
-                          color: 'var(--accent-text)',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.3rem',
-                        }}
-                      >
+                      <span className="sessions-page-s7">
                         <ZapIcon size={14} /> {xpTotal} XP
                       </span>
                     </td>
@@ -374,18 +368,9 @@ export function SessionsPage() {
         </div>
 
         {host && (
-          <div
-            style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '1.5rem',
-              marginTop: '1.5rem',
-              boxShadow: 'var(--shadow)',
-            }}
-          >
+          <div className="sessions-page-s8">
             <form onSubmit={(e) => void handleCrear(e)} className="app-form">
-              <h3 style={{ marginTop: 0 }}>Crear Sesión</h3>
+              <h3 className="sessions-page-s9">Crear Sesión</h3>
               <label>
                 Partida:
                 <select
@@ -393,6 +378,7 @@ export function SessionsPage() {
                   value={nuevaSesion.idPartida}
                   onChange={(e) => {
                     setNuevaSesion({ ...nuevaSesion, idPartida: e.target.value });
+                    setErroresCampo((prev) => ({ ...prev, idPartida: undefined }));
                     setErrorCrear('');
                   }}
                 >
@@ -405,6 +391,9 @@ export function SessionsPage() {
                       </option>
                     ))}
                 </select>
+                {erroresCampo.idPartida && (
+                  <span className="campo-error">{erroresCampo.idPartida}</span>
+                )}
               </label>
               <label>
                 Número Sesión:
@@ -416,9 +405,13 @@ export function SessionsPage() {
                   value={nuevaSesion.numSesion}
                   onChange={(e) => {
                     setNuevaSesion({ ...nuevaSesion, numSesion: e.target.value });
+                    setErroresCampo((prev) => ({ ...prev, numSesion: undefined }));
                     setErrorCrear('');
                   }}
                 />
+                {erroresCampo.numSesion && (
+                  <span className="campo-error">{erroresCampo.numSesion}</span>
+                )}
               </label>
               <label>
                 Duración (min):
@@ -430,15 +423,19 @@ export function SessionsPage() {
                   value={nuevaSesion.duracionSesion}
                   onChange={(e) => {
                     setNuevaSesion({ ...nuevaSesion, duracionSesion: Number(e.target.value) });
+                    setErroresCampo((prev) => ({ ...prev, duracionSesion: undefined }));
                     setErrorCrear('');
                   }}
                 />
+                {erroresCampo.duracionSesion && (
+                  <span className="campo-error">{erroresCampo.duracionSesion}</span>
+                )}
               </label>
-              <button type="submit" className="btn-primary" style={{ marginTop: '0.5rem' }}>
+              <button type="submit" className="btn-primary sessions-page-s10">
                 Crear Sesión
               </button>
               {errorCrear && (
-                <div style={{ marginTop: '1rem' }}>
+                <div className="sessions-page-s11">
                   <Alert type="warning" message={errorCrear} onClose={() => setErrorCrear('')} />
                 </div>
               )}
@@ -449,102 +446,36 @@ export function SessionsPage() {
 
       {selected && (
         <div
-          className="usuario-modal-overlay"
+          tabIndex={-1}
+          className="usuario-modal-overlay sessions-page-s12"
           onClick={() => setSelected(null)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setSelected(null);
+          }}
           role="dialog"
           aria-modal="true"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.75)',
-            backdropFilter: 'blur(6px)',
-            WebkitBackdropFilter: 'blur(6px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '1.25rem',
-            boxSizing: 'border-box',
-          }}
         >
           <div
-            className="usuario-modal-content"
+            className="usuario-modal-content sessions-page-s13"
             onClick={(e) => e.stopPropagation()}
-            style={{
-              maxWidth: '560px',
-              width: '100%',
-              padding: '1.75rem',
-              borderRadius: 'var(--radius-lg)',
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              boxShadow: '0 20px 45px rgba(0, 0, 0, 0.6)',
-              boxSizing: 'border-box',
-            }}
           >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '1.25rem',
-                borderBottom: '1px solid var(--border-subtle)',
-                paddingBottom: '0.75rem',
-              }}
-            >
+            <div className="sessions-page-s14">
               <div>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: '0.8rem',
-                    color: 'var(--accent)',
-                    textTransform: 'uppercase',
-                    fontWeight: 700,
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  Ficha de Sesión
-                </p>
-                <h2 style={{ margin: '0.2rem 0 0', fontSize: '1.4rem' }}>
-                  Sesión #{selected.numSesion}
-                </h2>
+                <p className="sessions-page-s15">Ficha de Sesión</p>
+                <h2 className="sessions-page-s16">Sesión #{selected.numSesion}</h2>
               </div>
               <button
                 type="button"
-                className="btn-secondary"
+                className="btn-secondary sessions-page-s17"
                 onClick={() => setSelected(null)}
                 aria-label="Cerrar"
-                style={{
-                  padding: '0.4rem 0.5rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  borderRadius: '50%',
-                }}
               >
                 <CloseIcon size={16} />
               </button>
             </div>
 
-            <div
-              style={{
-                background: 'var(--bg-card-secondary)',
-                padding: '0.85rem 1rem',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border)',
-                marginBottom: '1.25rem',
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: '0.5rem',
-                }}
-              >
+            <div className="sessions-page-s18">
+              <div className="sessions-page-s19">
                 <span>
                   <strong>Partida:</strong>{' '}
                   {partidas.find((p) => p.idPartida === selected.idPartida)?.nombre ??
@@ -571,43 +502,17 @@ export function SessionsPage() {
                 (m) => m.idPartida === selected.idPartida && m.numSesion === selected.numSesion,
               );
               return misSes.length > 0 ? (
-                <div
-                  style={{
-                    marginBottom: '1.25rem',
-                    background: 'var(--bg-card-secondary)',
-                    padding: '0.85rem 1rem',
-                    borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--border)',
-                  }}
-                >
-                  <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.95rem' }}>
-                    Misiones y Recompensas
-                  </h4>
+                <div className="sessions-page-s20">
+                  <h4 className="sessions-page-s21">Misiones y Recompensas</h4>
                   {misSes.map((m) => (
-                    <div
-                      key={m.numMision}
-                      style={{
-                        marginBottom: '0.5rem',
-                        paddingBottom: '0.5rem',
-                        borderBottom: '1px solid var(--border-subtle)',
-                      }}
-                    >
+                    <div key={m.numMision} className="sessions-page-s22">
                       <div>
                         <strong>Misión #{m.numMision}:</strong> {m.descripcion || 'Sin descripción'}
                       </div>
-                      <div
-                        style={{
-                          fontSize: '0.85rem',
-                          color: 'var(--text-muted)',
-                          marginTop: '0.25rem',
-                          display: 'flex',
-                          gap: '1rem',
-                          flexWrap: 'wrap',
-                        }}
-                      >
+                      <div className="sessions-page-s23">
                         <span>
                           Estado:{' '}
-                          <strong style={{ color: m.estado ? 'var(--success-text)' : 'inherit' }}>
+                          <strong className={m.estado ? 'text-success' : undefined}>
                             {m.estado ? 'Completada' : 'Pendiente'}
                           </strong>
                         </span>
@@ -626,40 +531,14 @@ export function SessionsPage() {
 
             {/* ESTADO 0: planificada */}
             {selected.estadoSesion === 0 && esHostDeSeleccionada && (
-              <div style={{ marginTop: '0.5rem' }}>
-                <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.4rem 0' }}>Iniciar Sesión</h3>
-                <p
-                  style={{
-                    color: 'var(--text-muted)',
-                    fontSize: '0.875rem',
-                    marginBottom: '0.65rem',
-                  }}
-                >
-                  Seleccioná los personajes que van a participar:
-                </p>
-                <div
-                  style={{
-                    background: 'var(--bg-card-secondary)',
-                    padding: '0.85rem 1rem',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-sm)',
-                    maxHeight: '180px',
-                    overflowY: 'auto',
-                  }}
-                >
+              <div className="sessions-page-s10">
+                <h3 className="sessions-page-s24">Iniciar Sesión</h3>
+                <p className="sessions-page-s25">Seleccioná los personajes que van a participar:</p>
+                <div className="sessions-page-s26">
                   {personajes
                     .filter((p) => p.idPartida === selected.idPartida)
                     .map((p) => (
-                      <label
-                        key={p.idPersonaje}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.6rem',
-                          margin: '0.4rem 0',
-                          cursor: 'pointer',
-                        }}
-                      >
+                      <label key={p.idPersonaje} className="sessions-page-s27">
                         <input
                           type="checkbox"
                           checked={participantesIds.includes(p.idPersonaje)}
@@ -674,23 +553,18 @@ export function SessionsPage() {
                         />
                         <span>
                           {p.nombreFicticio}{' '}
-                          <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-                            (Nivel {p.nivel})
-                          </span>
+                          <span className="sessions-page-s28">(Nivel {p.nivel})</span>
                         </span>
                       </label>
                     ))}
                   {personajes.filter((p) => p.idPartida === selected.idPartida).length === 0 && (
-                    <p style={{ color: 'var(--error-text)', margin: 0, fontSize: '0.9rem' }}>
-                      No hay personajes anotados en esta partida.
-                    </p>
+                    <p className="sessions-page-s29">No hay personajes anotados en esta partida.</p>
                   )}
                 </div>
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="btn-primary sessions-page-s30"
                   onClick={() => void handleIniciar()}
-                  style={{ marginTop: '1rem', width: '100%' }}
                 >
                   Comenzar Sesión
                 </button>
@@ -699,38 +573,23 @@ export function SessionsPage() {
 
             {/* ESTADO 1: EN CURSO */}
             {selected.estadoSesion === 1 && (
-              <div style={{ marginTop: '0.5rem' }}>
-                <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.5rem 0' }}>
-                  Participantes en juego
-                </h3>
-                <ul style={{ paddingLeft: '1.25rem', margin: '0.5rem 0' }}>
+              <div className="sessions-page-s10">
+                <h3 className="sessions-page-s31">Participantes en juego</h3>
+                <ul className="sessions-page-s32">
                   {selected.participantes?.map((p) => (
-                    <li key={p.idPersonaje} style={{ margin: '0.25rem 0' }}>
+                    <li key={p.idPersonaje} className="sessions-page-s33">
                       {p.nombre}
                     </li>
                   ))}
                 </ul>
                 {esHostDeSeleccionada && (
-                  <div
-                    style={{
-                      marginTop: '1.25rem',
-                      paddingTop: '1rem',
-                      borderTop: '1px solid var(--border)',
-                    }}
-                  >
-                    <p
-                      style={{
-                        color: 'var(--warning-text)',
-                        fontSize: '0.85rem',
-                        marginBottom: '0.75rem',
-                      }}
-                    >
+                  <div className="sessions-page-s34">
+                    <p className="sessions-page-s35">
                       No podrás finalizar la sesión si aún tiene misiones pendientes.
                     </p>
                     <button
                       type="button"
-                      className="btn-danger"
-                      style={{ width: '100%' }}
+                      className="btn-danger sessions-page-s36"
                       onClick={() => void handleFinalizar()}
                     >
                       Finalizar Sesión
@@ -742,38 +601,12 @@ export function SessionsPage() {
 
             {/* ESTADO 2: FINALIZADA */}
             {selected.estadoSesion === 2 && (
-              <div style={{ marginTop: '0.5rem' }}>
-                <h3 style={{ fontSize: '1.1rem', margin: '0 0 0.5rem 0' }}>
-                  Resumen de Recompensas
-                </h3>
-                <div
-                  style={{
-                    background: 'var(--bg-card-secondary)',
-                    padding: '0.85rem 1rem',
-                    borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--border-subtle)',
-                    marginBottom: '1rem',
-                  }}
-                >
-                  <p
-                    style={{
-                      margin: 0,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                      flexWrap: 'wrap',
-                    }}
-                  >
+              <div className="sessions-page-s10">
+                <h3 className="sessions-page-s31">Resumen de Recompensas</h3>
+                <div className="sessions-page-s37">
+                  <p className="sessions-page-s38">
                     <strong>Cada participante recibió:</strong>{' '}
-                    <span
-                      style={{
-                        color: 'var(--success-text)',
-                        fontWeight: 700,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.25rem',
-                      }}
-                    >
+                    <span className="sessions-page-s39">
                       <CoinIcon size={14} />
                       {misiones
                         .filter(
@@ -786,15 +619,7 @@ export function SessionsPage() {
                       Monedas
                     </span>{' '}
                     y{' '}
-                    <span
-                      style={{
-                        color: 'var(--accent-text)',
-                        fontWeight: 700,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.25rem',
-                      }}
-                    >
+                    <span className="sessions-page-s40">
                       <ZapIcon size={14} />
                       {misiones
                         .filter(
@@ -809,12 +634,10 @@ export function SessionsPage() {
                   </p>
                 </div>
 
-                <h3 style={{ fontSize: '1.1rem', marginTop: '1rem', marginBottom: '0.5rem' }}>
-                  Participantes del historial
-                </h3>
-                <ul style={{ paddingLeft: '1.25rem', margin: '0.5rem 0' }}>
+                <h3 className="sessions-page-s41">Participantes del historial</h3>
+                <ul className="sessions-page-s32">
                   {selected.participantes?.map((p) => (
-                    <li key={p.idPersonaje} style={{ margin: '0.25rem 0' }}>
+                    <li key={p.idPersonaje} className="sessions-page-s33">
                       {p.nombre} {p.dioKarma ? '(Karma otorgado)' : ''}
                     </li>
                   ))}
@@ -826,15 +649,8 @@ export function SessionsPage() {
                     const miPj = personajes.find((pj) => pj.idPersonaje === p.idPersonaje);
                     return miPj?.idUsuarioJugador === usuarioLogueado?.idUsuario && !p.dioKarma;
                   }) && (
-                    <div
-                      className="app-form"
-                      style={{
-                        marginTop: '1.25rem',
-                        paddingTop: '1rem',
-                        borderTop: '1px solid var(--border)',
-                      }}
-                    >
-                      <h3 style={{ fontSize: '1.1rem', marginTop: 0 }}>Calificar Anfitrión</h3>
+                    <div className="app-form sessions-page-s34">
+                      <h3 className="sessions-page-s42">Calificar Anfitrión</h3>
                       <label>
                         Experiencia con el anfitrión:
                         <select
@@ -847,9 +663,8 @@ export function SessionsPage() {
                       </label>
                       <button
                         type="button"
-                        className="btn-primary"
+                        className="btn-primary sessions-page-s43"
                         onClick={() => void handleCalificar()}
-                        style={{ marginTop: '0.5rem', width: '100%' }}
                       >
                         Enviar Calificación
                       </button>
@@ -858,11 +673,10 @@ export function SessionsPage() {
               </div>
             )}
 
-            <div style={{ marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end' }}>
+            <div className="sessions-page-s44">
               <button
                 type="button"
-                className="btn-secondary"
-                style={{ minWidth: '110px' }}
+                className="btn-secondary sessions-page-s45"
                 onClick={() => setSelected(null)}
               >
                 Cerrar detalle

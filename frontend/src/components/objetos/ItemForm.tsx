@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Tienda } from '../../interfaces';
 import type { CreateItemData, ItemPublic, ObjetoPublico } from '../../services/item.service';
 import './items.css';
+import './ItemForm.inline.css';
 
 export interface ItemFormProps {
   objeto?: ItemPublic | ObjetoPublico;
@@ -142,10 +143,7 @@ function ItemFormBody({ objeto, tiendas, onGuardar, onCancelar }: ItemFormProps)
         />
       </FormField>
 
-      <div
-        className="form-group"
-        style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.5rem 0' }}
-      >
+      <div className="form-group item-form-s1">
         <input
           id="esUnicoCheck"
           type="checkbox"
@@ -153,7 +151,7 @@ function ItemFormBody({ objeto, tiendas, onGuardar, onCancelar }: ItemFormProps)
           onChange={(e) => setEsUnico(e.target.checked)}
           disabled={guardando}
         />
-        <label htmlFor="esUnicoCheck" style={{ fontWeight: 600, cursor: 'pointer' }}>
+        <label htmlFor="esUnicoCheck" className="item-form-s2">
           Objeto Único (solo puede existir una vez por personaje / partida)
         </label>
       </div>
@@ -190,23 +188,12 @@ function ItemFormBody({ objeto, tiendas, onGuardar, onCancelar }: ItemFormProps)
           />
         </FormField>
       </div>
-      <div
-        style={{
-          margin: '0.25rem 0 0.75rem 0',
-          fontSize: '0.8rem',
-          color: 'var(--text-muted)',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          flexWrap: 'wrap',
-        }}
-      >
+      <div className="item-form-s3">
         <span>💡 Progresión RPG: +25% de valor por nivel superior.</span>
         {Number(form.nivelObjeto) > (objeto?.nivelObjeto ?? 1) && (
           <button
             type="button"
-            className="btn-secondary"
-            style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem' }}
+            className="btn-secondary item-form-s4"
             onClick={() => {
               const nivelActual = Number(form.nivelObjeto) || 1;
               const nivelBase = objeto?.nivelObjeto ?? 1;

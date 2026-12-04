@@ -21,6 +21,10 @@ export async function getCharacters(idClase?: number): Promise<Personaje[]> {
   return api<Personaje[]>(path);
 }
 
+export async function getCharacterById(idPersonaje: number): Promise<Personaje> {
+  return api<Personaje>(`${PERSONAJES_URL}/${idPersonaje}`);
+}
+
 export async function createCharacter(data: CreateCharacterData): Promise<Personaje> {
   return api<Personaje>(PERSONAJES_URL, 'POST', data);
 }

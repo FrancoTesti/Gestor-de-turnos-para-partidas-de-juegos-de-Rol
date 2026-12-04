@@ -1,17 +1,4 @@
-.clase-container {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.clase-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1.25rem;
-}
-
-/* Estilos de tarjetas base unificados */
-.clase-card,
+/* Estilos específicos de Clases (base compartida en index.css: .entity-container/grid/card/actions) */
 .clase-form,
 .clase-detalle-card {
   background-color: var(--bg-card);
@@ -22,27 +9,7 @@
 .clase-card {
   border-radius: var(--radius-lg);
   padding: 1.5rem;
-  box-shadow: var(--shadow);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  cursor: pointer;
   position: relative;
-}
-
-.clase-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-lg);
-  border-color: var(--accent);
-}
-
-.clase-card.seleccionado {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--accent-glow);
 }
 
 .clase-icon-badge {
@@ -78,15 +45,6 @@
   color: var(--text);
   line-height: 1.5;
   margin-bottom: 1.25rem;
-}
-
-.clase-acciones {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: auto;
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--border-subtle);
-  flex-wrap: wrap;
 }
 
 .clase-form {
@@ -125,7 +83,7 @@
   outline: none;
   border-color: var(--border-focus);
   background: var(--bg-card);
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+  box-shadow: var(--shadow-focus);
 }
 
 /* Mensajes y alertas unificados */

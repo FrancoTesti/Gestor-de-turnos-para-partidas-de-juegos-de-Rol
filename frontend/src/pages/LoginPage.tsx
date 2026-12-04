@@ -1,16 +1,25 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { z } from 'zod';
 import { useUser } from '../context/UserContext';
 import { Alert } from '../components/ui';
 import { EyeClosedIcon, EyeOpenIcon } from '../components/ui/Icons';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import './AuthPages.css';
 
+const loginSchema = z.object({
+  nickname: z.string().trim().min(1, 'El nickname es obligatorio.'),
+  contrasena: z.string().min(1, 'La contraseña es obligatoria.'),
+});
+
+type ErroresLogin = Partial<Record<keyof z.infer<typeof loginSchema>, string>>;
+
 export function LoginPage() {
   const [nickname, setNickname] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [verContrasena, setVerContrasena] = useState(false);
   const [errorLogin, setErrorLogin] = useState('');
+  const [erroresCampo, setErroresCampo] = useState<ErroresLogin>({});
   const { usuarioLogueado, loguearse, mensaje, limpiarMensaje } = useUser();
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
@@ -24,18 +33,26 @@ export function LoginPage() {
 
   const handleLogin = async (evento?: FormEvent) => {
     evento?.preventDefault();
-    if (!nickname || !contrasena) {
+    setErrorLogin('');
+    setErroresCampo({});
+    const validacion = loginSchema.safeParse({ nickname, contrasena });
+    if (!validacion.success) {
+      const errs: ErroresLogin = {};
+      for (const issue of validacion.error.issues) {
+        const campo = issue.path[0] as keyof ErroresLogin;
+        if (campo && !errs[campo]) errs[campo] = issue.message;
+      }
+      setErroresCampo(errs);
       setErrorLogin('Completa todos los campos');
       return;
     }
 
     setBusy(true);
-    setErrorLogin('');
     try {
-      await loguearse(nickname, contrasena);
+      await loguearse(validacion.data.nickname, validacion.data.contrasena);
       navigate('/dashboard');
-    } catch (e) {
-      setErrorLogin(e instanceof Error ? e.message : 'No se pudo iniciar sesión');
+    } catch (err) {
+      setErrorLogin(err instanceof Error ? err.message : 'No se pudo iniciar sesión');
     } finally {
       setBusy(false);
     }
@@ -67,9 +84,13 @@ export function LoginPage() {
               autoComplete="username"
               placeholder="Nickname"
               value={nickname}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setNickname(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                setNickname(e.target.value);
+                setErroresCampo((prev) => ({ ...prev, nickname: undefined }));
+              }}
               disabled={busy}
             />
+            {erroresCampo.nickname && <span className="campo-error">{erroresCampo.nickname}</span>}
           </div>
 
           <div className="auth-campo">
@@ -82,7 +103,10 @@ export function LoginPage() {
                 autoComplete="current-password"
                 placeholder="Contraseña"
                 value={contrasena}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setContrasena(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                  setContrasena(e.target.value);
+                  setErroresCampo((prev) => ({ ...prev, contrasena: undefined }));
+                }}
                 disabled={busy}
               />
               <button
@@ -96,6 +120,9 @@ export function LoginPage() {
                 {verContrasena ? <EyeOpenIcon /> : <EyeClosedIcon />}
               </button>
             </div>
+            {erroresCampo.contrasena && (
+              <span className="campo-error">{erroresCampo.contrasena}</span>
+            )}
           </div>
 
           <button type="submit" className="auth-primario" disabled={busy} aria-busy={busy}>

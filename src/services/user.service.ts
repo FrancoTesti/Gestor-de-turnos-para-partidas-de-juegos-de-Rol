@@ -114,6 +114,7 @@ export class UsuarioService {
       nombreUsuario: usuario.nombreUsuario,
       imagen: usuario.imagen,
       nickname: usuario.nickname,
+      ...(usuario.tituloDonador ? { tituloDonador: usuario.tituloDonador } : {}),
     };
   }
 }

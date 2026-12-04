@@ -17,6 +17,7 @@ import {
 import { enfocarAlMontar } from '../hooks/enfocarAlMontar';
 import './ModulePage.css';
 import './UsersPage.css';
+import './ModulePage.inline.css';
 
 type Row = Record<string, unknown>;
 type Resource = 'partidas' | 'inventarios';
@@ -79,7 +80,20 @@ function generarPrecioReventa(valorBase: number): number {
   return Math.max(minVenta, Math.min(maxVenta, Math.round(valorBase * factor)));
 }
 
+type Alineacion = 'left' | 'center' | 'right' | undefined;
+
+const alignClass = (alineacion: Alineacion) =>
+  alineacion === 'left'
+    ? 'module-page-align-left'
+    : alineacion === 'center'
+      ? 'module-page-align-center'
+      : alineacion === 'right'
+        ? 'module-page-align-right'
+        : undefined;
+
 export function ModulePage({ resource }: { resource: Resource }) {
+  const accionesAlign: Alineacion =
+    resource === 'inventarios' ? 'right' : resource === 'partidas' ? 'center' : undefined;
   const config = configs[resource];
   const { usuarioLogueado, rolDe } = useUser();
   const userId = usuarioLogueado!.idUsuario;
@@ -139,26 +153,29 @@ export function ModulePage({ resource }: { resource: Resource }) {
   const url = (r: Row) => `/${resource}/${config.keys.map((k) => r[k]).join('/')}`;
   useEffect(() => {
     let active = true;
-    Promise.all([
-      api<Row[]>(`/${resource}`),
-      ...['clases', 'partidas', 'personajes', 'tiendas'].map((r) => api<Row[]>(`/${r}`)),
-    ])
-      .then(([list, classes, games, characters, stores]) => {
+    const cargarModulo = async () => {
+      try {
+        const [list, classes, games, characters, stores] = await Promise.all([
+          api<Row[]>(`/${resource}`),
+          ...['clases', 'partidas', 'personajes', 'tiendas'].map((recurso) =>
+            api<Row[]>(`/${recurso}`),
+          ),
+        ]);
         if (active) {
           setRows(list);
           setRefs({ clases: classes, partidas: games, personajes: characters, tiendas: stores });
         }
-      })
-      .catch((e) => {
+      } catch (err) {
         if (active) {
-          const msg = e.message;
+          const msg = err instanceof Error ? err.message : 'Error al cargar datos';
           setError(msg);
           setErrorAvisoModal(msg);
         }
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+    void cargarModulo();
     return () => {
       active = false;
     };
@@ -452,35 +469,8 @@ export function ModulePage({ resource }: { resource: Resource }) {
             </form>
           ) : (
             <>
-              <div
-                style={{
-                  marginTop: '1.5rem',
-                  marginBottom: '1.5rem',
-                  display: 'flex',
-                  gap: '1.25rem',
-                  alignItems: 'center',
-                  background: 'var(--bg-card)',
-                  padding: '1rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border)',
-                  flexWrap: 'wrap',
-                }}
-              >
-                <label
-                  htmlFor="modulo-buscar"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    margin: 0,
-                    fontWeight: 500,
-                    fontSize: '0.95rem',
-                    color: 'var(--text-h)',
-                    flex: '1 1 auto',
-                    flexWrap: 'wrap',
-                    maxWidth: '100%',
-                  }}
-                >
+              <div className="module-page-s1">
+                <label htmlFor="modulo-buscar" className="module-page-s2">
                   {resource === 'partidas' ? 'Buscar por Id de Partida:' : 'Buscar:'}
                   <input
                     id="modulo-buscar"
@@ -491,42 +481,17 @@ export function ModulePage({ resource }: { resource: Resource }) {
                         : 'Filtrar por cualquier campo...'
                     }
                     onChange={(e) => setSearch(e.target.value)}
-                    style={{
-                      padding: '0.6rem 0.85rem',
-                      borderRadius: 'var(--radius-sm)',
-                      border: '1px solid var(--border)',
-                      fontSize: '0.95rem',
-                      outline: 'none',
-                      width: '100%',
-                      maxWidth: '24rem',
-                      boxSizing: 'border-box',
-                    }}
+                    className="module-page-s3"
                   />
                 </label>
                 {resource === 'partidas' && (
                   <>
-                    <label
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        margin: 0,
-                        fontWeight: 500,
-                        fontSize: '0.95rem',
-                        color: 'var(--text-h)',
-                      }}
-                    >
+                    <label className="module-page-s4">
                       Ordenar por:
                       <select
                         value={sortField}
                         onChange={(e) => setSortField(e.target.value)}
-                        style={{
-                          padding: '0.5rem 0.75rem',
-                          borderRadius: 'var(--radius-sm)',
-                          border: '1px solid var(--border)',
-                          fontSize: '0.95rem',
-                          outline: 'none',
-                        }}
+                        className="module-page-s5"
                       >
                         <option value="idPartida">Id de Partida</option>
                         <option value="inscripto">Partidas en las que estoy inscripto</option>
@@ -537,61 +502,37 @@ export function ModulePage({ resource }: { resource: Resource }) {
                     </label>
                     <button
                       type="button"
-                      className="btn-secondary"
-                      style={{ fontSize: '0.85rem', padding: '0.4rem 0.75rem' }}
+                      className="btn-secondary module-page-s6"
                       onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
                       title="Alternar dirección de orden"
                     >
-                      <span
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
-                      >
+                      <span className="module-page-s7">
                         <TrendingUpIcon
                           size={14}
-                          style={{ transform: sortDir === 'desc' ? 'scaleY(-1)' : undefined }}
+                          className={sortDir === 'desc' ? 'icon--flip-vertical' : undefined}
                         />
                         {sortDir === 'asc' ? 'Asc' : 'Desc'}
                       </span>
                     </button>
-                    <div
-                      style={{
-                        display: 'inline-flex',
-                        gap: '0.4rem',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                      }}
-                    >
+                    <div className="module-page-s8">
                       <button
                         type="button"
-                        className={!soloMisPartidas ? 'btn-primary' : 'btn-secondary'}
-                        style={{ fontSize: '0.85rem', padding: '0.4rem 0.75rem' }}
+                        className={`${!soloMisPartidas ? 'btn-primary' : 'btn-secondary'} module-page-s6`}
                         onClick={() => setSoloMisPartidas(false)}
                       >
                         Ver todas las partidas
                       </button>
                       <button
                         type="button"
-                        className={soloMisPartidas ? 'btn-primary' : 'btn-secondary'}
-                        style={{
-                          fontSize: '0.85rem',
-                          padding: '0.4rem 0.75rem',
-                          ...(soloMisPartidas
-                            ? {}
-                            : { borderColor: 'var(--accent)', color: 'var(--accent-text)' }),
-                        }}
+                        className={`${
+                          soloMisPartidas ? 'btn-primary' : 'btn-secondary module-page-filter-off'
+                        } module-page-s6`}
                         onClick={() => setSoloMisPartidas(true)}
                       >
                         Mis partidas (inscripto/dirigiendo)
                       </button>
                     </div>
-                    <label
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        margin: 0,
-                        cursor: 'pointer',
-                      }}
-                    >
+                    <label className="module-page-s9">
                       <input
                         type="checkbox"
                         checked={activeOnly}
@@ -604,8 +545,7 @@ export function ModulePage({ resource }: { resource: Resource }) {
                 {(search || activeOnly || soloMisPartidas) && (
                   <button
                     type="button"
-                    className="btn-secondary"
-                    style={{ fontSize: '0.85rem', padding: '0.35rem 0.7rem' }}
+                    className="btn-secondary module-page-s10"
                     onClick={() => {
                       setSearch('');
                       setActiveOnly(false);
@@ -628,22 +568,12 @@ export function ModulePage({ resource }: { resource: Resource }) {
                           thAlign = 'center';
                         }
                         return (
-                          <th key={k} style={thAlign ? { textAlign: thAlign } : undefined}>
+                          <th key={k} className={alignClass(thAlign)}>
                             {columnLabel(k)}
                           </th>
                         );
                       })}
-                      <th
-                        style={
-                          resource === 'inventarios'
-                            ? { textAlign: 'right' }
-                            : resource === 'partidas'
-                              ? { textAlign: 'center' }
-                              : undefined
-                        }
-                      >
-                        Acciones
-                      </th>
+                      <th className={alignClass(accionesAlign)}>Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -660,30 +590,22 @@ export function ModulePage({ resource }: { resource: Resource }) {
 
                           let cellContent: ReactNode = val;
                           if (resource === 'inventarios' && k === 'personajeNombre') {
-                            cellContent = (
-                              <strong style={{ fontWeight: 700, color: 'var(--text-h)' }}>
-                                {val}
-                              </strong>
-                            );
+                            cellContent = <strong className="module-page-s11">{val}</strong>;
                           } else if (resource === 'partidas' && k === 'nombre') {
-                            cellContent = (
-                              <strong style={{ fontWeight: 700, color: 'var(--text-h)' }}>
-                                {val}
-                              </strong>
-                            );
+                            cellContent = <strong className="module-page-s11">{val}</strong>;
                           } else if (resource === 'partidas' && k === 'estado') {
                             const valLower = String(val).toLowerCase();
                             const esActiva =
                               valLower.includes('activa') || valLower.includes('activo');
                             const esFinalizada =
                               valLower.includes('finalizada') || valLower.includes('finalizado');
-                            const colorEstado = esActiva
-                              ? 'var(--success-text, #10b981)'
+                            const claseEstado = esActiva
+                              ? 'module-page-estado--activa'
                               : esFinalizada
-                                ? 'var(--danger-text, #ef4444)'
-                                : 'inherit';
+                                ? 'module-page-estado--finalizada'
+                                : '';
                             cellContent = (
-                              <strong style={{ fontWeight: 700, color: colorEstado }}>{val}</strong>
+                              <strong className={`module-page-estado ${claseEstado}`}>{val}</strong>
                             );
                           }
 
@@ -691,61 +613,26 @@ export function ModulePage({ resource }: { resource: Resource }) {
                             <td
                               key={k}
                               title={val.length > 25 ? val : undefined}
-                              style={align ? { textAlign: align } : undefined}
+                              className={alignClass(align)}
                             >
                               <div
-                                className="table-cell-content truncate"
-                                style={{
-                                  maxWidth: 220,
-                                  textAlign: align,
-                                  margin: align === 'center' ? '0 auto' : undefined,
-                                }}
+                                className={`table-cell-content truncate module-page-cell-content ${alignClass(align)}`}
                               >
                                 {cellContent}
                               </div>
                             </td>
                           );
                         })}
-                        <td
-                          style={
-                            resource === 'inventarios'
-                              ? { textAlign: 'right' }
-                              : resource === 'partidas'
-                                ? { textAlign: 'center' }
-                                : undefined
-                          }
-                        >
+                        <td className={alignClass(accionesAlign)}>
                           <div
-                            style={
-                              resource === 'inventarios'
-                                ? {
-                                    display: 'flex',
-                                    justifyContent: 'flex-end',
-                                    gap: '0.5rem',
-                                    alignItems: 'center',
-                                    flexWrap: 'wrap',
-                                  }
-                                : resource === 'partidas'
-                                  ? {
-                                      display: 'flex',
-                                      justifyContent: 'center',
-                                      gap: '0.5rem',
-                                      alignItems: 'center',
-                                      flexWrap: 'wrap',
-                                    }
-                                  : undefined
+                            className={
+                              accionesAlign
+                                ? `module-page-actions module-page-actions--${accionesAlign}`
+                                : undefined
                             }
                           >
                             <button
-                              className="btn-secondary"
-                              style={{
-                                fontSize: '0.85rem',
-                                padding: '0.4rem 0.75rem',
-                                marginRight:
-                                  resource === 'inventarios' || resource === 'partidas'
-                                    ? undefined
-                                    : '0.5rem',
-                              }}
+                              className={`btn-secondary module-page-s6 ${accionesAlign ? '' : 'module-page-btn-spaced'}`}
                               onClick={() => void detail(r)}
                               aria-label={`Ver detalle de ${label(r) || 'registro'}`}
                             >
@@ -754,23 +641,14 @@ export function ModulePage({ resource }: { resource: Resource }) {
                             {allowed(r) && (
                               <>
                                 <button
-                                  className="btn-primary"
-                                  style={{
-                                    fontSize: '0.85rem',
-                                    padding: '0.4rem 0.75rem',
-                                    marginRight:
-                                      resource === 'inventarios' || resource === 'partidas'
-                                        ? undefined
-                                        : '0.5rem',
-                                  }}
+                                  className={`btn-primary module-page-s6 ${accionesAlign ? '' : 'module-page-btn-spaced'}`}
                                   onClick={() => startEdit(r)}
                                   aria-label={`Editar ${label(r) || 'registro'}`}
                                 >
                                   Editar
                                 </button>
                                 <button
-                                  className="btn-danger"
-                                  style={{ fontSize: '0.85rem', padding: '0.4rem 0.75rem' }}
+                                  className="btn-danger module-page-s6"
                                   disabled={busy}
                                   onClick={() => setAEliminar(r)}
                                   aria-label={`Eliminar ${label(r) || 'registro'}`}
@@ -789,7 +667,7 @@ export function ModulePage({ resource }: { resource: Resource }) {
               {!loading && !filtered.length && <p>No hay registros para mostrar.</p>}
               {selected && resource === 'partidas' && (
                 <div
-                  className="usuario-modal-overlay"
+                  className="usuario-modal-overlay module-page-s12"
                   onClick={() => setSelected(null)}
                   role="dialog"
                   aria-modal="true"
@@ -798,147 +676,52 @@ export function ModulePage({ resource }: { resource: Resource }) {
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') setSelected(null);
                   }}
-                  style={{
-                    outline: 'none',
-                    position: 'fixed',
-                    inset: 0,
-                    backgroundColor: 'rgba(0, 0, 0, 0.75)',
-                    backdropFilter: 'blur(6px)',
-                    WebkitBackdropFilter: 'blur(6px)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 9999,
-                    padding: '1.25rem',
-                    boxSizing: 'border-box',
-                  }}
                 >
                   <div
-                    className="usuario-modal-content"
+                    className="usuario-modal-content module-page-s13"
                     onClick={(e) => e.stopPropagation()}
-                    style={{
-                      maxWidth: '580px',
-                      width: '100%',
-                      padding: '1.75rem',
-                      borderRadius: 'var(--radius-lg)',
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--border)',
-                      maxHeight: '90vh',
-                      overflowY: 'auto',
-                      boxShadow: '0 20px 45px rgba(0, 0, 0, 0.6)',
-                      boxSizing: 'border-box',
-                    }}
                   >
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginBottom: '1.25rem',
-                        borderBottom: '1px solid var(--border-subtle)',
-                        paddingBottom: '0.75rem',
-                      }}
-                    >
+                    <div className="module-page-s14">
                       <div>
-                        <p
-                          style={{
-                            margin: 0,
-                            fontSize: '0.8rem',
-                            color: 'var(--accent)',
-                            textTransform: 'uppercase',
-                            fontWeight: 700,
-                            letterSpacing: '0.05em',
-                          }}
-                        >
-                          Ficha de Partida
-                        </p>
-                        <h2 style={{ margin: '0.2rem 0 0', fontSize: '1.4rem' }}>
+                        <p className="module-page-s15">Ficha de Partida</p>
+                        <h2 className="module-page-s16">
                           {String(selected.nombre ?? 'Partida')} (#{String(selected.idPartida)})
                         </h2>
                       </div>
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="btn-secondary module-page-s17"
                         onClick={() => setSelected(null)}
                         aria-label="Cerrar"
-                        style={{
-                          padding: '0.4rem 0.5rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          borderRadius: '50%',
-                        }}
                       >
                         <CloseIcon size={16} />
                       </button>
                     </div>
 
-                    <div
-                      style={{
-                        background: 'var(--bg-card-secondary)',
-                        padding: '1rem',
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid var(--border)',
-                        marginBottom: '1.25rem',
-                      }}
-                    >
-                      <div
-                        style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}
-                      >
+                    <div className="module-page-s18">
+                      <div className="module-page-s19">
                         <div>
-                          <span
-                            style={{
-                              fontSize: '0.85rem',
-                              color: 'var(--text-muted)',
-                              display: 'block',
-                            }}
-                          >
-                            Estado
-                          </span>
+                          <span className="module-page-s20">Estado</span>
                           <strong
-                            style={{
-                              color: String(selected.estado).toLowerCase().includes('activa')
-                                ? 'var(--success-text)'
-                                : 'inherit',
-                            }}
+                            className={
+                              String(selected.estado).toLowerCase().includes('activa')
+                                ? 'text-success'
+                                : undefined
+                            }
                           >
                             {String(selected.estado).toUpperCase()}
                           </strong>
                         </div>
                         <div>
-                          <span
-                            style={{
-                              fontSize: '0.85rem',
-                              color: 'var(--text-muted)',
-                              display: 'block',
-                            }}
-                          >
-                            Límite de Jugadores
-                          </span>
+                          <span className="module-page-s20">Límite de Jugadores</span>
                           <strong>{String(selected.limiteJugadores ?? '—')}</strong>
                         </div>
                         <div>
-                          <span
-                            style={{
-                              fontSize: '0.85rem',
-                              color: 'var(--text-muted)',
-                              display: 'block',
-                            }}
-                          >
-                            Tipo
-                          </span>
+                          <span className="module-page-s20">Tipo</span>
                           <strong>{selected.esPrivada ? '🔒 Privada' : '🔓 Pública'}</strong>
                         </div>
                         <div>
-                          <span
-                            style={{
-                              fontSize: '0.85rem',
-                              color: 'var(--text-muted)',
-                              display: 'block',
-                            }}
-                          >
-                            Anfitrión
-                          </span>
+                          <span className="module-page-s20">Anfitrión</span>
                           <strong>
                             {String(
                               selected.nicknameAnfitrion ??
@@ -952,25 +735,16 @@ export function ModulePage({ resource }: { resource: Resource }) {
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        display: 'flex',
-                        gap: '0.75rem',
-                        margin: '1rem 0',
-                        flexWrap: 'wrap',
-                      }}
-                    >
+                    <div className="module-page-s21">
                       <Link
                         to={`/missions?partida=${String(selected.idPartida)}`}
-                        className="btn btn-primary"
-                        style={{ textDecoration: 'none', flex: 1, justifyContent: 'center' }}
+                        className="btn btn-primary module-page-link-action"
                       >
                         <SwordsIcon size={16} /> Ver misiones de esta partida
                       </Link>
                       <Link
                         to={`/stores?partida=${String(selected.idPartida)}`}
-                        className="btn btn-emerald"
-                        style={{ textDecoration: 'none', flex: 1, justifyContent: 'center' }}
+                        className="btn btn-emerald module-page-link-action"
                       >
                         <PackageIcon size={16} /> Ver tiendas de esta partida
                       </Link>
@@ -986,12 +760,9 @@ export function ModulePage({ resource }: { resource: Resource }) {
                       onNotifyError={(msg) => setErrorAvisoModal(msg)}
                     />
 
-                    <div
-                      style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.25rem' }}
-                    >
+                    <div className="module-page-s22">
                       <button
-                        className="btn-secondary"
-                        style={{ minWidth: '100px' }}
+                        className="btn-secondary module-page-s23"
                         onClick={() => setSelected(null)}
                       >
                         Cerrar detalle
@@ -1025,30 +796,13 @@ export function ModulePage({ resource }: { resource: Resource }) {
                         <>
                           <div className="inventario-info-card">
                             <dt className="inventario-info-label">Dinero del personaje</dt>
-                            <dd
-                              className="inventario-info-value"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.25rem',
-                                color: 'var(--success-text, #10b981)',
-                                fontWeight: 700,
-                              }}
-                            >
+                            <dd className="inventario-info-value module-page-s24">
                               <CoinIcon size={14} /> ${String(personaje?.dinero ?? 0)}
                             </dd>
                           </div>
                           <div className="inventario-info-card">
                             <dt className="inventario-info-label">Clase del personaje</dt>
-                            <dd
-                              className="inventario-info-value"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.25rem',
-                                fontWeight: 600,
-                              }}
-                            >
+                            <dd className="inventario-info-value module-page-s25">
                               <ShieldIcon size={14} /> {nombreClase}
                             </dd>
                           </div>
@@ -1130,16 +884,20 @@ function Workflow({
 
   useEffect(() => {
     let active = true;
-    if (resource === 'inventarios' && row.idPersonaje) {
-      api<Row[]>('/objetos')
-        .then((list) => {
-          if (active)
-            setCharacterObjects(
-              list.filter((o) => Number(o.idPersonaje) === Number(row.idPersonaje)),
-            );
-        })
-        .catch(() => {});
-    }
+    const cargarObjetosPersonaje = async () => {
+      if (resource !== 'inventarios' || !row.idPersonaje) return;
+      try {
+        const list = await api<Row[]>('/objetos');
+        if (active) {
+          setCharacterObjects(
+            list.filter((obj) => Number(obj.idPersonaje) === Number(row.idPersonaje)),
+          );
+        }
+      } catch {
+        // Silencioso si no hay objetos disponibles para el personaje
+      }
+    };
+    void cargarObjetosPersonaje();
     return () => {
       active = false;
     };
@@ -1190,126 +948,57 @@ function Workflow({
       );
 
     return (
-      <div className="inventario-modulo" style={{ marginTop: '1rem' }}>
+      <div className="inventario-modulo module-page-s26">
         <h3>Mochila / Inventario #{String(row.numInventario)}</h3>
         {mensajeVenta && (
-          <p className="mensaje mensaje-exito" role="status" style={{ margin: '0.75rem 0' }}>
+          <p className="mensaje mensaje-exito module-page-s27" role="status">
             {mensajeVenta}
           </p>
         )}
         {error && <p role="alert">{error}</p>}
-        <p style={{ fontSize: '0.9rem', color: 'var(--text)', marginBottom: '0.35rem' }}>
+        <p className="module-page-s28">
           Capacidad:{' '}
           <strong>
             {objects.length} / {totalCapacity} espacios ocupados
           </strong>{' '}
           ({freePositions.length} libres)
         </p>
-        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem 0' }}>
+        <p className="module-page-s29">
           💡 Hacé clic en cualquier objeto de la mochila para ver sus características y venderlo a
           una tienda.
         </p>
 
-        <div
-          className="grid-posiciones"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(135px, 1fr))',
-            gap: '0.65rem',
-            marginBottom: '1.25rem',
-          }}
-        >
+        <div className="grid-posiciones module-page-s30">
           {Array.from({ length: totalCapacity }, (_, idx) => {
             const item = objects.find((o) => Number(o.posicion) === idx);
             return (
               <div
                 key={idx}
-                className={item ? 'casillero-ocupado' : undefined}
                 onClick={() => {
                   if (item) {
                     abrirVentaObjeto(item);
                   }
                 }}
-                style={{
-                  border: item ? '1px solid var(--border)' : '1px dashed var(--border)',
-                  background: item ? 'var(--bg-card)' : 'var(--bg-card-secondary)',
-                  padding: '0.65rem',
-                  borderRadius: '6px',
-                  fontSize: '0.85rem',
-                  cursor: item ? 'pointer' : 'default',
-                  transition: 'all 0.15s ease',
-                  ...(item ? { boxShadow: '0 2px 8px rgba(0,0,0,0.12)' } : {}),
-                }}
+                className={`module-page-slot ${item ? 'casillero-ocupado module-page-slot--filled' : ''}`}
                 title={
                   item ? `Clic para ver detalle y vender ${label(item)}` : `Casillero #${idx} libre`
                 }
               >
-                <div style={{ fontWeight: 600, color: 'var(--text-h)', fontSize: '0.75rem' }}>
+                <div className="module-page-s31">
                   <span>Casillero #{idx}</span>
                 </div>
                 {item ? (
-                  <div
-                    style={{
-                      marginTop: '0.25rem',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.2rem',
-                    }}
-                  >
-                    <strong
-                      style={{ display: 'block', color: 'var(--text-h)', fontSize: '0.9rem' }}
-                    >
-                      {label(item)}
-                    </strong>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginTop: '0.35rem',
-                      }}
-                    >
-                      <div
-                        style={{
-                          color: 'var(--accent-text)',
-                          fontSize: '0.8rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.2rem',
-                        }}
-                      >
+                  <div className="module-page-s32">
+                    <strong className="module-page-s33">{label(item)}</strong>
+                    <div className="module-page-s34">
+                      <div className="module-page-s35">
                         <CoinIcon size={12} /> ${String(item.valor)} {item.esUnico ? '(Único)' : ''}
                       </div>
-                      <span
-                        style={{
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          color: 'var(--accent-text)',
-                          background: 'var(--accent-bg)',
-                          border: '1px solid var(--accent)',
-                          padding: '0.15rem 0.45rem',
-                          borderRadius: '4px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.15rem',
-                          boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
-                        }}
-                      >
-                        Vender ↗
-                      </span>
+                      <span className="module-page-s36">Vender ↗</span>
                     </div>
                   </div>
                 ) : (
-                  <span
-                    style={{
-                      color: 'var(--text-muted)',
-                      fontStyle: 'italic',
-                      display: 'inline-block',
-                      marginTop: '0.25rem',
-                    }}
-                  >
-                    [ Libre ]
-                  </span>
+                  <span className="module-page-s37">[ Libre ]</span>
                 )}
               </div>
             );
@@ -1339,21 +1028,13 @@ function Workflow({
               setObject('');
             });
           }}
-          style={{
-            background: 'var(--social-bg)',
-            padding: '1rem',
-            borderRadius: '8px',
-            marginBottom: '1rem',
-            border: '1px solid var(--border)',
-          }}
+          className="module-page-s38"
         >
-          <h4 style={{ marginTop: 0 }}>Mover objeto en este inventario</h4>
+          <h4 className="module-page-s39">Mover objeto en este inventario</h4>
           {isFull && (
-            <p style={{ color: '#c53030', fontSize: '0.85rem' }}>
-              Capacidad insuficiente: Este inventario está lleno.
-            </p>
+            <p className="module-page-s40">Capacidad insuficiente: Este inventario está lleno.</p>
           )}
-          <label htmlFor="select-objeto-mover" style={{ display: 'block', marginBottom: '0.5rem' }}>
+          <label htmlFor="select-objeto-mover" className="module-page-s41">
             Objeto del personaje
           </label>
           <select
@@ -1361,13 +1042,7 @@ function Workflow({
             required
             value={object}
             onChange={(e) => setObject(e.target.value)}
-            style={{
-              display: 'block',
-              width: '100%',
-              padding: '0.4rem',
-              marginTop: '0.2rem',
-              marginBottom: '0.5rem',
-            }}
+            className="module-page-s42"
           >
             <option value="">Seleccionar objeto...</option>
             {moveOptions.map((o) => (
@@ -1377,13 +1052,13 @@ function Workflow({
               </option>
             ))}
           </select>
-          <label style={{ display: 'block', marginBottom: '0.5rem' }}>
+          <label className="module-page-s41">
             Posición destino (0 a {totalCapacity - 1})
             <select
               required
               value={position}
               onChange={(e) => setPosition(e.target.value)}
-              style={{ display: 'block', width: '100%', padding: '0.4rem', marginTop: '0.2rem' }}
+              className="module-page-s43"
             >
               <option value="">Seleccionar posición disponible</option>
               {freePositions.map((p) => (
@@ -1422,114 +1097,44 @@ function Workflow({
             }}
           >
             <div
-              className="usuario-modal-content"
+              className="usuario-modal-content module-page-s44"
               onClick={(e) => e.stopPropagation()}
-              style={{ maxWidth: '480px', padding: '1.5rem' }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '1rem',
-                }}
-              >
-                <h3 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-h)' }}>
-                  Detalle y Venta de Objeto
-                </h3>
+              <div className="module-page-s45">
+                <h3 className="module-page-s46">Detalle y Venta de Objeto</h3>
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="btn-secondary module-page-s47"
                   onClick={() => setObjetoVenta(null)}
-                  style={{ padding: '0.25rem 0.6rem', fontSize: '0.85rem' }}
                 >
                   ✕
                 </button>
               </div>
 
               {/* Tarjeta con formato de catalogo > tienda */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.4rem',
-                  padding: '1rem 1.15rem',
-                  borderRadius: 'var(--radius-sm)',
-                  background: 'var(--bg-card-secondary)',
-                  border: '1px solid var(--border)',
-                }}
-              >
+              <div className="module-page-s48">
                 {/* Arriba de todo: Tipo de item */}
-                <div
-                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-                >
-                  <span
-                    style={{
-                      fontSize: '0.75rem',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
-                      color: 'var(--accent)',
-                      fontWeight: 700,
-                    }}
-                  >
+                <div className="module-page-s49">
+                  <span className="module-page-s50">
                     {String(objetoVenta.tipoObjeto ?? 'Objeto')}
                   </span>
                 </div>
 
                 {/* Mismo nivel: Nombre a la izquierda y Precio original a la derecha */}
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                  }}
-                >
-                  <strong style={{ fontSize: '1.1rem', color: 'var(--text-h)' }}>
-                    {label(objetoVenta)}
-                  </strong>
-                  <span
-                    style={{
-                      fontWeight: 600,
-                      color: 'var(--text-muted)',
-                      fontSize: '0.95rem',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.25rem',
-                      flexShrink: 0,
-                      textDecoration: 'line-through',
-                    }}
-                    title="Valor de compra original"
-                  >
+                <div className="module-page-s51">
+                  <strong className="module-page-s52">{label(objetoVenta)}</strong>
+                  <span className="module-page-s53" title="Valor de compra original">
                     <CoinIcon size={14} /> ${String(objetoVenta.valor)}
                   </span>
                 </div>
 
                 {/* Descripción si existe */}
                 {objetoVenta.descripcion ? (
-                  <p
-                    style={{
-                      margin: '0.15rem 0 0.35rem 0',
-                      fontSize: '0.85rem',
-                      color: 'var(--text-muted)',
-                    }}
-                  >
-                    {String(objetoVenta.descripcion)}
-                  </p>
+                  <p className="module-page-s54">{String(objetoVenta.descripcion)}</p>
                 ) : null}
 
                 {/* Abajo: ID, Nivel, Posición, Único */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    marginTop: '0.25rem',
-                    fontSize: '0.8rem',
-                    color: 'var(--text-muted)',
-                    flexWrap: 'wrap',
-                  }}
-                >
+                <div className="module-page-s55">
                   <span>#{String(objetoVenta.idObjeto)}</span>
                   <span>•</span>
                   <span>Nivel {String(objetoVenta.nivelObjeto ?? 1)}</span>
@@ -1538,90 +1143,34 @@ function Workflow({
                   {objetoVenta.esUnico && (
                     <>
                       <span>•</span>
-                      <span
-                        style={{
-                          fontSize: '0.75rem',
-                          padding: '0.1rem 0.4rem',
-                          borderRadius: '4px',
-                          background: 'rgba(168, 85, 247, 0.2)',
-                          color: 'var(--accent, #a855f7)',
-                          fontWeight: 700,
-                        }}
-                      >
-                        Único
-                      </span>
+                      <span className="module-page-s56">Único</span>
                     </>
                   )}
                 </div>
               </div>
 
               {/* Valor de Reventa */}
-              <div
-                style={{
-                  background: 'rgba(34, 197, 94, 0.12)',
-                  border: '1px solid rgba(34, 197, 94, 0.35)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: '0.85rem 1rem',
-                  margin: '1rem 0',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '0.5rem',
-                  }}
-                >
-                  <span style={{ fontWeight: 600, color: 'var(--text-h)', fontSize: '0.95rem' }}>
-                    Valor de reventa:
-                  </span>
-                  <span
-                    style={{
-                      fontSize: '1.25rem',
-                      fontWeight: 800,
-                      color: 'var(--success-text, #10b981)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.3rem',
-                    }}
-                  >
+              <div className="module-page-s57">
+                <div className="module-page-s58">
+                  <span className="module-page-s59">Valor de reventa:</span>
+                  <span className="module-page-s60">
                     <CoinIcon size={16} /> ${precioReventa}
                   </span>
                 </div>
-                <p
-                  style={{
-                    margin: '0.35rem 0 0 0',
-                    fontSize: '0.8rem',
-                    color: 'var(--text-muted)',
-                  }}
-                >
+                <p className="module-page-s61">
                   Calculado aleatoriamente entre 70% y 80% de su valor original (
                   {Math.round((precioReventa / (Number(objetoVenta.valor) || 1)) * 100)}%).
                 </p>
               </div>
 
               {/* Selector de Tienda Receptora */}
-              <label
-                style={{
-                  display: 'block',
-                  marginBottom: '1.25rem',
-                  fontWeight: 600,
-                  color: 'var(--text-h)',
-                }}
-              >
+              <label className="module-page-s62">
                 Tienda receptora
                 <select
                   required
                   value={tiendaVenta}
                   onChange={(e) => setTiendaVenta(e.target.value)}
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    padding: '0.55rem',
-                    marginTop: '0.35rem',
-                  }}
+                  className="module-page-s63"
                 >
                   <option value="">Seleccionar tienda...</option>
                   {refs.tiendas?.map((t) => (
@@ -1633,10 +1182,10 @@ function Workflow({
               </label>
 
               {/* Botón de Vender y Cancelar */}
-              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div className="module-page-s64">
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="btn-primary module-page-s65"
                   disabled={busy || !tiendaVenta}
                   onClick={() => {
                     if (!tiendaVenta) {
@@ -1668,23 +1217,13 @@ function Workflow({
                       setObjetoVenta(null);
                     });
                   }}
-                  style={{
-                    flex: 1,
-                    padding: '0.65rem 1rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.4rem',
-                    fontSize: '0.95rem',
-                  }}
                 >
                   <CoinIcon size={14} /> Vender por ${precioReventa}
                 </button>
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="btn-secondary module-page-s66"
                   onClick={() => setObjetoVenta(null)}
-                  style={{ padding: '0.65rem 1rem' }}
                 >
                   Cancelar
                 </button>

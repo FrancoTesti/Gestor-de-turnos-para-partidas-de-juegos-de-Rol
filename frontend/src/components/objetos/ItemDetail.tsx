@@ -3,6 +3,7 @@ import type { BaseDetailProps } from '../../interfaces';
 import { Loading } from '../ui/Loading';
 import { CoinIcon, StarIcon } from '../ui';
 import './items.css';
+import './ItemDetail.inline.css';
 
 export interface ItemDetailProps extends BaseDetailProps<never> {
   objeto: ItemPublic | ObjetoPublico | null;
@@ -33,14 +34,13 @@ export function ItemDetail({
 
   return (
     <div className="objeto-detalle">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="item-detail-s1">
         <span className="objeto-tipo">{objeto.tipoObjeto}</span>
         {onCerrar && (
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary item-detail-s2"
             onClick={onCerrar}
-            style={{ padding: '0.15rem 0.5rem', fontSize: '0.8rem' }}
             title="Cerrar detalle"
             aria-label="Cerrar detalle"
           >
@@ -56,13 +56,13 @@ export function ItemDetail({
           <dd>{objeto.nivelObjeto}</dd>
         </div>
         <div>
-          <dt style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+          <dt className="item-detail-s3">
             Valor <CoinIcon size={14} />
           </dt>
           <dd>${objeto.valor}</dd>
         </div>
         <div>
-          <dt style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+          <dt className="item-detail-s3">
             Único <StarIcon size={14} />
           </dt>
           <dd>{objeto.esUnico ? 'Sí' : 'No'}</dd>

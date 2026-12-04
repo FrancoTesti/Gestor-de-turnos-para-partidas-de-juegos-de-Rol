@@ -1,85 +1,20 @@
-import { useCallback, useState, type CSSProperties } from 'react';
+import { useCallback, useState } from 'react';
 import { useUser } from '../context/UserContext';
 import { useTheme, type Theme, type AccentColor } from '../context/ThemeContext';
 import { UserForm, type UserFormData } from '../components/usuarios/UserForm';
 import { UserAvatar } from '../components/usuarios/UserList';
 import { Loading } from '../components/ui/Loading';
 import { CheckIcon, Modal, NoticeModal } from '../components/ui';
+import { DonorTitleBadge } from '../components/donaciones/DonorTitleBadge';
 import { updateUser } from '../services/user.service';
 import { updatePlayer, createPlayer, deletePlayer } from '../services/player.service';
 import { createHost, deleteHost } from '../services/host.service';
+import { getMyDonationSummary, selectDonationTitle } from '../services/donation.service';
 import { api } from '../services/api';
 import { useCarga } from '../hooks/useCarga';
-import type { Anfitrion, Jugador } from '../interfaces';
+import type { Anfitrion, DonationTitle, Jugador, ResumenDonador } from '../interfaces';
 import '../components/usuarios/users.css';
 import './ProfilesPage.css';
-
-// Estilos extraídos fuera del componente para mejorar la legibilidad del JSX
-const perfilNotaStyle: CSSProperties = { marginBottom: '1rem' };
-const modeSubheadingStyle: CSSProperties = {
-  fontSize: '1rem',
-  fontWeight: 700,
-  margin: '1.25rem 0 0.5rem',
-  color: 'var(--text-h)',
-};
-const accentSubheadingStyle: CSSProperties = {
-  fontSize: '1rem',
-  fontWeight: 700,
-  margin: '1.75rem 0 0.5rem',
-  color: 'var(--text-h)',
-};
-const checkIconStyle: CSSProperties = {
-  display: 'inline-block',
-  verticalAlign: 'text-bottom',
-  marginRight: 4,
-};
-const accentHeaderStyle: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '0.65rem',
-  marginBottom: '0.35rem',
-};
-const themeOptionTitleResetStyle: CSSProperties = { margin: 0 };
-const buttonPreviewWrapperStyle: CSSProperties = {
-  marginTop: '1.25rem',
-  display: 'flex',
-  alignItems: 'center',
-  gap: '1rem',
-  flexWrap: 'wrap',
-  background: 'var(--bg-card-secondary)',
-  padding: '0.85rem 1.15rem',
-  borderRadius: 'var(--radius-md)',
-  border: '1px solid var(--border-subtle)',
-};
-const previewLabelStyle: CSSProperties = { fontSize: '0.85rem', color: 'var(--text-muted)' };
-const previewButtonStyle: CSSProperties = { pointerEvents: 'none' };
-const accountHeaderStyle: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: '1.25rem',
-  marginBottom: '1.5rem',
-  flexWrap: 'wrap',
-};
-const avatarWrapperStyle: CSSProperties = {
-  width: '76px',
-  height: '76px',
-  flexShrink: 0,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-};
-const avatarBadgeStyle: CSSProperties = { fontSize: '0.75rem', display: 'inline-block' };
-
-function getColorDotStyle(hex: string): CSSProperties {
-  return {
-    display: 'inline-block',
-    width: 14,
-    height: 14,
-    borderRadius: '50%',
-    background: hex,
-    boxShadow: `0 0 8px ${hex}88`,
-  };
-}
 
 // Pantalla de cuenta propia: datos del usuario y los dos perfiles que puede tener.
 // El servidor solo autoriza operar sobre la cuenta de la sesión, así que acá no se
@@ -102,6 +37,8 @@ export function ProfilesPage() {
   const [aviso, setAviso] = useState('');
   const [busy, setBusy] = useState(false);
   const [editando, setEditando] = useState(false);
+  const [resumenDonador, setResumenDonador] = useState<ResumenDonador | null>(null);
+  const [cargandoTitulos, setCargandoTitulos] = useState(false);
   // Baja pendiente de confirmación (se confirma en un Modal, no con window.confirm).
   const [bajaPendiente, setBajaPendiente] = useState<{
     texto: string;
@@ -156,6 +93,39 @@ export function ProfilesPage() {
     setAviso('Datos de la cuenta actualizados.');
   };
 
+  const cargarTitulosDonador = async () => {
+    setCargandoTitulos(true);
+    setError('');
+    try {
+      const resumen = await getMyDonationSummary();
+      setResumenDonador(resumen);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudieron consultar tus títulos de donador.');
+    } finally {
+      setCargandoTitulos(false);
+    }
+  };
+
+  const aplicarTituloDonador = async (titulo: DonationTitle | null) => {
+    setBusy(true);
+    setError('');
+    setAviso('');
+    try {
+      const resumenActualizado = await selectDonationTitle(titulo);
+      setResumenDonador(resumenActualizado);
+      await refrescarSesion();
+      setAviso(
+        titulo
+          ? `Título "${titulo}" actualizado en tu perfil.`
+          : 'Se quitó tu título de donador visible.',
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo actualizar tu título de donador.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <section className="profiles-page">
       <div className="profiles-header">
@@ -195,12 +165,12 @@ export function ProfilesPage() {
       {/* Configuración de Apariencia / Tema */}
       <article className="perfil-card">
         <h2>Apariencia y Tema</h2>
-        <p className="perfil-nota" style={perfilNotaStyle}>
+        <p className="perfil-nota">
           Personalizá el aspecto visual de la aplicación. Los cambios se guardan automáticamente en
           tu dispositivo.
         </p>
 
-        <h3 style={modeSubheadingStyle}>Modo de Iluminación</h3>
+        <h3 className="perfil-subtitulo">Modo de Iluminación</h3>
         <div className="theme-options-grid">
           {(
             [
@@ -219,7 +189,7 @@ export function ProfilesPage() {
               <div className="theme-option-desc">{desc}</div>
               {theme === t && (
                 <span className="theme-option-check">
-                  <CheckIcon size={14} style={checkIconStyle} />
+                  <CheckIcon size={14} className="icon--check" />
                   Activo
                 </span>
               )}
@@ -227,47 +197,35 @@ export function ProfilesPage() {
           ))}
         </div>
 
-        <h3 style={accentSubheadingStyle}>Color de Botones y Acentos</h3>
-        <p className="perfil-nota" style={perfilNotaStyle}>
+        <h3 className="perfil-subtitulo perfil-subtitulo--acento">Color de Botones y Acentos</h3>
+        <p className="perfil-nota">
           Elegí el tono característico para botones principales, badges activos y resaltados de
           combate.
         </p>
         <div className="accent-options-grid">
           {(
             [
-              [
-                'violet',
-                'Violeta Arcano (Por defecto)',
-                '#9333ea',
-                'El clásico tono místico rolero',
-              ],
-              ['amber', 'Ámbar Forja', '#f59e0b', 'Dorado forja y pergamino antiguo'],
-              [
-                'emerald',
-                'Esmeralda Épica',
-                '#10b981',
-                'Verde runa para aventureros de la naturaleza',
-              ],
-              ['blue', 'Azul Hechicero', '#3b82f6', 'Zafiro de maná y control arcano'],
-              ['crimson', 'Carmesí Dragón', '#e11d48', 'Rojo furia de combate y dragones'],
-            ] as [AccentColor, string, string, string][]
-          ).map(([c, label, hex, desc]) => (
+              ['violet', 'Violeta Arcano (Por defecto)', 'El clásico tono místico rolero'],
+              ['amber', 'Ámbar Forja', 'Dorado forja y pergamino antiguo'],
+              ['emerald', 'Esmeralda Épica', 'Verde runa para aventureros de la naturaleza'],
+              ['blue', 'Azul Hechicero', 'Zafiro de maná y control arcano'],
+              ['crimson', 'Carmesí Dragón', 'Rojo furia de combate y dragones'],
+            ] as [AccentColor, string, string][]
+          ).map(([c, label, desc]) => (
             <button
               key={c}
               type="button"
               className={`accent-option-card ${accentColor === c ? 'active' : ''}`}
               onClick={() => setAccentColor(c)}
             >
-              <div style={accentHeaderStyle}>
-                <span style={getColorDotStyle(hex)} />
-                <span className="theme-option-title" style={themeOptionTitleResetStyle}>
-                  {label}
-                </span>
+              <div className="accent-option-header">
+                <span className={`accent-dot accent-dot--${c}`} />
+                <span className="theme-option-title accent-option-title">{label}</span>
               </div>
               <div className="theme-option-desc">{desc}</div>
               {accentColor === c && (
                 <span className="theme-option-check">
-                  <CheckIcon size={14} style={checkIconStyle} />
+                  <CheckIcon size={14} className="icon--check" />
                   Activo
                 </span>
               )}
@@ -275,9 +233,9 @@ export function ProfilesPage() {
           ))}
         </div>
 
-        <div style={buttonPreviewWrapperStyle}>
-          <span style={previewLabelStyle}>Vista previa del botón:</span>
-          <button type="button" className="btn-primary" style={previewButtonStyle}>
+        <div className="button-preview">
+          <span className="button-preview-label">Vista previa del botón:</span>
+          <button type="button" className="btn-primary button-preview-btn">
             Botón de Acción (
             {accentColor === 'violet'
               ? 'Violeta'
@@ -303,14 +261,16 @@ export function ProfilesPage() {
           />
         ) : (
           <>
-            <div style={accountHeaderStyle}>
-              <div style={avatarWrapperStyle}>
+            <div className="account-header">
+              <div className="account-avatar">
                 <UserAvatar imagen={usuarioLogueado.imagen} nickname={usuarioLogueado.nickname} />
               </div>
-              <div>
-                <span className="badge badge-primary" style={avatarBadgeStyle}>
-                  Avatar de usuario
-                </span>
+              <div className="account-badges">
+                <span className="badge badge-primary account-badge">Avatar de usuario</span>
+                {esAnfitrion && <span className="badge badge-anfitrion">Anfitrión</span>}
+                {esJugador && <span className="badge badge-jugador">Jugador</span>}
+                {!esAnfitrion && !esJugador && <span className="badge badge-usuario">Usuario</span>}
+                <DonorTitleBadge titulo={usuarioLogueado.tituloDonador} />
               </div>
             </div>
 
@@ -340,6 +300,72 @@ export function ProfilesPage() {
               Editar mis datos
             </button>
           </>
+        )}
+      </article>
+
+      <article className="perfil-card">
+        <h2>Títulos de Donador</h2>
+        <p className="perfil-nota">
+          Quienes hayan donado al proyecto pueden elegir una etiqueta adicional para presumir junto
+          a su rol de Usuario o Anfitrión en el Dashboard y en su perfil.
+        </p>
+
+        <div className="perfil-titulo-actual">
+          <span>Etiqueta activa:</span>
+          {usuarioLogueado.tituloDonador ? (
+            <DonorTitleBadge titulo={usuarioLogueado.tituloDonador} />
+          ) : (
+            <span className="badge badge-usuario">Sin título de donador</span>
+          )}
+        </div>
+
+        {resumenDonador === null ? (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={cargandoTitulos || busy}
+            onClick={() => void cargarTitulosDonador()}
+          >
+            {cargandoTitulos ? 'Consultando títulos...' : 'Elegir / cambiar título de donador'}
+          </button>
+        ) : resumenDonador.titulosDisponibles.length === 0 ? (
+          <p className="perfil-nota">
+            Todavía no registrás donaciones aprobadas. Realizá tu primera donación desde la sección
+            Donaciones para desbloquear títulos (Plebeyo, Mecenas, Artesano, Pícaro y Magnate).
+          </p>
+        ) : (
+          <div className="perfil-titulos-selector">
+            <p className="perfil-nota">
+              Donaciones aprobadas: <strong>{resumenDonador.cantidadDonaciones}</strong> · Total
+              donado: <strong>${resumenDonador.totalDonado.toLocaleString('es-AR')}</strong>
+            </p>
+            <div className="perfil-acciones">
+              {resumenDonador.titulosDisponibles.map((titulo) => {
+                const activo = usuarioLogueado.tituloDonador === titulo;
+                return (
+                  <button
+                    key={titulo}
+                    type="button"
+                    className={activo ? 'btn-primary btn-small' : 'btn-secondary btn-small'}
+                    disabled={busy || activo}
+                    onClick={() => void aplicarTituloDonador(titulo)}
+                  >
+                    {activo ? `✓ ${titulo}` : titulo}
+                  </button>
+                );
+              })}
+              {usuarioLogueado.tituloDonador && (
+                <button
+                  type="button"
+                  className="btn-secondary btn-small"
+                  disabled={busy}
+                  onClick={() => void aplicarTituloDonador(null)}
+                >
+                  Quitar título
+                </button>
+              )}
+            </div>
+          </div>
         )}
       </article>
 

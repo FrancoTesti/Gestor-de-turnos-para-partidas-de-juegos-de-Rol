@@ -69,29 +69,8 @@
 }
 
 .objeto-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   overflow: hidden;
-  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  box-shadow: var(--shadow);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.objeto-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent);
-  box-shadow: var(--shadow-lg);
-}
-
-.objeto-card.seleccionado {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  box-shadow:
-    0 0 0 2px var(--accent),
-    var(--accent-glow);
 }
 
 .objeto-card-contenido {

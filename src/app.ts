@@ -16,6 +16,7 @@ import { createCharacterRouter } from './routes/character.routes';
 import { createAuth } from './routes/auth.routes';
 import { HttpError } from './security/authorization';
 import { createGameRouter } from './routes/game.routes';
+import { createDonationRouter, createDonationWebhookRouter } from './routes/donation.routes';
 
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -97,6 +98,7 @@ export function createApp(orm: MikroORM) {
         '/api/anfitriones',
         '/api/partidas',
         '/api/personajes',
+        '/api/donaciones',
       ],
     });
   });
@@ -104,6 +106,8 @@ export function createApp(orm: MikroORM) {
   // Rutas de la API
   const auth = createAuth(orm.em);
   app.use('/api/auth', auth.router);
+  app.use('/api/donaciones/webhook', createDonationWebhookRouter(orm.em));
+  app.use('/api/donaciones', auth.requireAuth, createDonationRouter(orm.em));
   app.use('/api', auth.requireAuth, createGameRouter(orm.em));
   app.use('/api/usuarios', auth.requireAuth, createUserRouter(orm.em));
   app.use('/api/clases', auth.requireAuth, createClassRouter(orm.em));

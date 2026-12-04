@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   classifyError,
-  ErrorBanner,
   renderAppError,
   renderAuthError,
   renderConflictError,
@@ -10,6 +9,7 @@ import {
   renderServerError,
   renderValidationError,
 } from '../ErrorRenderer';
+import { ErrorBanner } from '../ErrorBanner';
 
 describe('ErrorRenderer', () => {
   it('clasifica errores de validación, conflicto, no encontrado, permisos y red', () => {

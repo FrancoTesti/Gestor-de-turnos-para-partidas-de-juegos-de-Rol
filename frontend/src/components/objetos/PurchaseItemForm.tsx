@@ -1,8 +1,16 @@
 import { useState } from 'react';
+import { z } from 'zod';
 import type { Personaje, Inventario } from '../../interfaces';
 import type { BuyItemData, PublicItem } from '../../services/item.service';
 import { NoticeModal, CoinIcon } from '../ui';
 import './items.css';
+
+const compraSchema = z.object({
+  idPersonaje: z.number().int().positive('Seleccioná un personaje.'),
+  numInventario: z.number().int().min(1, 'El número de inventario debe ser mayor o igual a 1.'),
+  posicion: z.number().int().min(0, 'La posición debe ser mayor o igual a 0.'),
+});
+type ErroresCompra = Partial<Record<keyof z.infer<typeof compraSchema>, string>>;
 
 export interface PurchaseItemFormProps {
   objeto: PublicItem;
@@ -24,6 +32,7 @@ export function PurchaseItemForm({
   const [posicion, setPosicion] = useState(0);
   const [comprando, setComprando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [erroresCampo, setErroresCampo] = useState<ErroresCompra>({});
   const [errorAvisoModal, setErrorAvisoModal] = useState<string | null>(null);
 
   const personajeSeleccionado = personajes.find((p) => p.idPersonaje === idPersonaje);
@@ -40,12 +49,23 @@ export function PurchaseItemForm({
   async function handleSubmit(evento: React.FormEvent): Promise<void> {
     evento.preventDefault();
     setError(null);
-    if (!idPersonaje || numInventario < 1 || posicion < 0 || saldoInsuficiente || nivelInsuficiente)
+    setErroresCampo({});
+    if (saldoInsuficiente || nivelInsuficiente) return;
+
+    const validacion = compraSchema.safeParse({ idPersonaje, numInventario, posicion });
+    if (!validacion.success) {
+      const errs: ErroresCompra = {};
+      for (const issue of validacion.error.issues) {
+        const campo = issue.path[0] as keyof ErroresCompra;
+        if (campo && !errs[campo]) errs[campo] = issue.message;
+      }
+      setErroresCampo(errs);
       return;
+    }
 
     setComprando(true);
     try {
-      await onComprar({ idPersonaje, numInventario, posicion });
+      await onComprar(validacion.data);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Error al realizar la compra';
       setError(msg);
@@ -155,6 +175,9 @@ export function PurchaseItemForm({
                 disabled={comprando}
               />
             )}
+            {erroresCampo.numInventario && (
+              <span className="campo-error">{erroresCampo.numInventario}</span>
+            )}
           </label>
           <label>
             Posición en el inventario
@@ -164,9 +187,13 @@ export function PurchaseItemForm({
               max={elegido ? elegido.cantidadEspacio - 1 : undefined}
               step="1"
               value={posicion}
-              onChange={(e) => setPosicion(Number(e.target.value))}
+              onChange={(e) => {
+                setPosicion(Number(e.target.value));
+                setErroresCampo((prev) => ({ ...prev, posicion: undefined }));
+              }}
               disabled={comprando}
             />
+            {erroresCampo.posicion && <span className="campo-error">{erroresCampo.posicion}</span>}
           </label>
         </>
       )}

@@ -21,6 +21,7 @@ export const publicUser = (usuario: Usuario) => ({
   nombreUsuario: usuario.nombreUsuario,
   nickname: usuario.nickname,
   imagen: usuario.imagen,
+  ...(usuario.tituloDonador ? { tituloDonador: usuario.tituloDonador } : {}),
 });
 
 // Cuenta + roles en una sola consulta. Usuario no tiene el lado inverso de Anfitrion/Jugador

@@ -5,17 +5,21 @@ import * as misionService from '../../services/mission.service';
 import * as apiModule from '../../services/api';
 import * as sessionService from '../../services/session.service';
 import * as userContextModule from '../../context/UserContext';
+import type { Mision } from '../../interfaces';
+import type { SessionDetailDTO } from '../../services/session.service';
 
 vi.mock('../../services/mission.service');
 vi.mock('../../services/api');
 vi.mock('../../services/session.service');
 vi.mock('../../context/UserContext', async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<typeof userContextModule>();
   return {
-    ...(actual as any),
+    ...actual,
     useUser: vi.fn(),
   };
 });
+
+type UseUserReturn = ReturnType<typeof userContextModule.useUser>;
 
 const mockHostUser = {
   usuarioLogueado: { idUsuario: 1, nickname: 'Anfitrion' },
@@ -28,13 +32,23 @@ const mockHostUser = {
 describe('MissionsPage - Interfaz y Validaciones', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(userContextModule.useUser).mockReturnValue(mockHostUser as any);
-    const mockMisionesData = [
-      { idPartida: 1, numSesion: 1, numMision: 1, dineroTotal: 100, xpTotal: 50, estado: false },
+    vi.mocked(userContextModule.useUser).mockReturnValue(mockHostUser as unknown as UseUserReturn);
+    const mockMisionesData: Mision[] = [
+      {
+        idPartida: 1,
+        numSesion: 1,
+        numMision: 1,
+        descripcion: 'Misión de prueba',
+        dineroTotal: 100,
+        xpTotal: 50,
+        dineroOtorgadoAJugadores: 0,
+        xpOtorgadoJugadores: 0,
+        asistenciaGrupoGrande: 0,
+        estado: false,
+      },
     ];
-    if (misionService.getMissions)
-      (misionService.getMissions as any).mockResolvedValue(mockMisionesData);
-    (apiModule.api as any).mockResolvedValue([]);
+    vi.mocked(misionService.getMissions).mockResolvedValue(mockMisionesData);
+    vi.mocked(apiModule.api).mockResolvedValue([]);
   });
 
   it('renderiza la misión pendiente y muestra los totales', async () => {
@@ -51,8 +65,8 @@ describe('MissionsPage - Interfaz y Validaciones', () => {
         { idPersonaje: 2, nombre: 'Gimli', dioKarma: false },
         { idPersonaje: 3, nombre: 'Frodo', dioKarma: false },
       ],
-    } as any);
-    vi.mocked(misionService.completeMission).mockResolvedValue({} as any);
+    } as unknown as SessionDetailDTO);
+    vi.mocked(misionService.completeMission).mockResolvedValue({} as unknown as Mision);
     render(<MissionsPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Completar' }));
 
@@ -65,7 +79,9 @@ describe('MissionsPage - Interfaz y Validaciones', () => {
   });
 
   it('advierte y no llama al backend si la sesión no tiene participantes', async () => {
-    vi.mocked(sessionService.getSession).mockResolvedValue({ participantes: [] } as any);
+    vi.mocked(sessionService.getSession).mockResolvedValue({
+      participantes: [],
+    } as unknown as SessionDetailDTO);
     render(<MissionsPage />);
     fireEvent.click(await screen.findByRole('button', { name: 'Completar' }));
 
@@ -100,22 +116,21 @@ describe('MissionsPage - Interfaz y Validaciones', () => {
   });
 
   it('traduce el error de Too small del backend y lo muestra en el cartel de advertencia de Crear Misión', async () => {
-    (apiModule.api as any).mockImplementation((path: string) => {
+    vi.mocked(apiModule.api).mockImplementation(async (path: string) => {
       if (path === '/sesiones') {
-        return Promise.resolve([
+        return [
           { idPartida: 1, numSesion: 1, estadoSesion: 1, duracionSesion: 60, cantJugadores: 2 },
-        ]);
+        ];
       }
       if (path === '/partidas') {
-        return Promise.resolve([{ idPartida: 1, nombre: 'Partida Alfa', idUsuarioAnfitrion: 1 }]);
+        return [{ idPartida: 1, nombre: 'Partida Alfa', idUsuarioAnfitrion: 1 }];
       }
-      return Promise.resolve([]);
+      return [];
     });
     const errRejection = new Error(
       'idPartida: Too small: expected number to be >0; numSesion: Too small: expected number to be >0',
     );
-    if (misionService.createMission)
-      (misionService.createMission as any).mockRejectedValue(errRejection);
+    vi.mocked(misionService.createMission).mockRejectedValue(errRejection);
 
     const { fireEvent } = await import('@testing-library/react');
     render(<MissionsPage />);

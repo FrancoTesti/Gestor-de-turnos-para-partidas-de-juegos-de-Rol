@@ -1,0 +1,15 @@
+/* Estilos extraídos de MainLayout.tsx (antes inline). */
+
+.main-layout-s1 {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 9999;
+}
+
+.navbar-brand-link {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  align-items: center;
+}

@@ -1,6 +1,8 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ShopsPage } from '../ShopsPage';
+import { ShopFormPage } from '../ShopFormPage';
 import type { Tienda, Clase } from '../../interfaces';
 
 const mocks = vi.hoisted(() => {
@@ -53,6 +55,10 @@ vi.mock('../../services/api', () => ({
 
 vi.mock('../../services/shop.service', () => ({
   getShops: vi.fn().mockImplementation(() => Promise.resolve(mocks.mockTiendas)),
+  getShopById: vi.fn().mockImplementation((id: number) => {
+    const found = mocks.mockTiendas.find((t) => t.idTienda === id);
+    return found ? Promise.resolve(found) : Promise.reject(new Error('Tienda no encontrada'));
+  }),
   createShop: vi.fn().mockImplementation((data) => Promise.resolve({ idTienda: 3, ...data })),
   updateShop: vi.fn().mockImplementation((id, data) => Promise.resolve({ idTienda: id, ...data })),
   deleteShop: vi.fn().mockResolvedValue(undefined),
@@ -111,6 +117,18 @@ vi.mock('../../services/item.service', () => {
   };
 });
 
+function renderEn(ruta = '/stores') {
+  return render(
+    <MemoryRouter initialEntries={[ruta]}>
+      <Routes>
+        <Route path="/stores" element={<ShopsPage />} />
+        <Route path="/stores/new" element={<ShopFormPage />} />
+        <Route path="/stores/:id/edit" element={<ShopFormPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 describe('ShopsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -118,7 +136,7 @@ describe('ShopsPage', () => {
   });
 
   it('muestra el listado de tiendas al cargar', async () => {
-    render(<ShopsPage />);
+    renderEn();
     expect(screen.getByText(/Cargando tiendas/i)).toBeInTheDocument();
 
     await waitFor(() => {
@@ -128,7 +146,7 @@ describe('ShopsPage', () => {
   });
 
   it('permite filtrar tiendas por búsqueda de texto y tipo', async () => {
-    render(<ShopsPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText(/Armería Real/i)).toBeInTheDocument());
 
     const inputSearch = screen.getByPlaceholderText('Nombre o tipo');
@@ -139,11 +157,11 @@ describe('ShopsPage', () => {
   });
 
   it('permite a un anfitrión abrir y crear una nueva tienda', async () => {
-    render(<ShopsPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText(/Armería Real/i)).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: /\+ Nueva Tienda/i }));
-    expect(screen.getByRole('heading', { name: 'Nueva Tienda' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Nueva Tienda' })).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText('Ej: Forja de Hierro Negro'), {
       target: { value: 'Forja Mística' },
@@ -157,7 +175,7 @@ describe('ShopsPage', () => {
   });
 
   it('abre el catálogo de una tienda, muestra la plantilla con el nuevo diseño y no muestra instancias compradas', async () => {
-    render(<ShopsPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText(/Armería Real/i)).toBeInTheDocument());
 
     const verCatalogoBtns = screen.getAllByRole('button', { name: /Ver catálogo/i });
@@ -165,6 +183,7 @@ describe('ShopsPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Catálogo de Objetos/i)).toBeInTheDocument();
+      expect(screen.getByText(/Arco Compuesto/i)).toBeInTheDocument();
     });
 
     const aside = screen.getByRole('complementary');
@@ -187,7 +206,7 @@ describe('ShopsPage', () => {
   it('no permite comprar objetos en la tienda ya que la compra es exclusiva de Catálogo > Objetos', async () => {
     // Probar tanto para anfitrión como para jugador
     mocks.setRole('jugador');
-    render(<ShopsPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText(/Armería Real/i)).toBeInTheDocument());
 
     const verCatalogoBtns = screen.getAllByRole('button', { name: /Ver catálogo/i });

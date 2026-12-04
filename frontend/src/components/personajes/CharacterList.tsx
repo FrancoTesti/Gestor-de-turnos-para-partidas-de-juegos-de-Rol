@@ -4,6 +4,7 @@ import { Loading } from '../ui/Loading';
 import { Modal } from '../ui/Modal';
 import { CoinIcon, UserIcon, SwordsIcon, PlusIcon } from '../ui/Icons';
 import './characters.css';
+import './CharacterList.inline.css';
 
 export interface CharacterListProps {
   personajes: Personaje[];
@@ -81,7 +82,7 @@ export function CharacterList({
           <h2>Personajes de Juego ({personajesFiltrados.length})</h2>
         </div>
 
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+        <div className="character-list-s1">
           <div className="personaje-filtros">
             <label htmlFor="filtroClase">Filtrar por Clase:</label>
             <select
@@ -102,8 +103,7 @@ export function CharacterList({
             {filtroClase !== 'todas' && (
               <button
                 type="button"
-                className="btn-secondary"
-                style={{ padding: '0.3rem 0.6rem', fontSize: '0.85rem' }}
+                className="btn-secondary character-list-s2"
                 onClick={() => setFiltroClase('todas')}
               >
                 Limpiar filtro
@@ -112,12 +112,7 @@ export function CharacterList({
           </div>
 
           {onNuevo && (
-            <button
-              type="button"
-              className="btn-purple"
-              onClick={onNuevo}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-            >
+            <button type="button" className="btn-purple character-list-s3" onClick={onNuevo}>
               <PlusIcon size={15} /> Crear Personaje
             </button>
           )}
@@ -166,43 +161,25 @@ export function CharacterList({
                       <span className="stat-lbl">XP</span>
                     </div>
                     <div className="stat-item">
-                      <span
-                        className="stat-val"
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '0.25rem',
-                        }}
-                      >
-                        <CoinIcon size={16} style={{ color: '#f59e0b', flexShrink: 0 }} />{' '}
-                        {p.dinero}
+                      <span className="stat-val character-list-s4">
+                        <CoinIcon size={16} className="icon--coin" /> {p.dinero}
                       </span>
                       <span className="stat-lbl">Dinero</span>
                     </div>
                   </div>
 
                   <div className="personaje-meta">
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                        marginBottom: '0.25rem',
-                      }}
-                    >
+                    <div className="character-list-s5">
                       <UserIcon size={14} />{' '}
                       <span>
                         <strong>Jugador:</strong> {jugadorNombre}
                       </span>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <div className="character-list-s6">
                       <SwordsIcon size={14} />{' '}
                       <span>
                         <strong>Partida:</strong> {nombrePartida}{' '}
-                        <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                          (#{p.idPartida})
-                        </span>
+                        <span className="character-list-s7">(#{p.idPartida})</span>
                       </span>
                     </div>
                   </div>

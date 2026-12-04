@@ -1,0 +1,43 @@
+/* Estilos extraídos de CharacterList.tsx (antes inline). */
+
+.character-list-s1 {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.character-list-s2 {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.character-list-s3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.character-list-s4 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.character-list-s5 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.25rem;
+}
+
+.character-list-s6 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.character-list-s7 {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}

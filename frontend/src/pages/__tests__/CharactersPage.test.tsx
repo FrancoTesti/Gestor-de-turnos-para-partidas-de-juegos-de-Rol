@@ -1,6 +1,8 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CharactersPage } from '../CharactersPage';
+import { CharacterFormPage } from '../CharacterFormPage';
 import type { Personaje, Clase } from '../../interfaces';
 
 const mocks = vi.hoisted(() => {
@@ -75,6 +77,10 @@ vi.mock('../../services/class.service', () => ({
 
 vi.mock('../../services/character.service', () => ({
   getCharacters: vi.fn().mockImplementation(() => Promise.resolve(mocks.mockPersonajes)),
+  getCharacterById: vi.fn().mockImplementation((id: number) => {
+    const found = mocks.mockPersonajes.find((p) => p.idPersonaje === id);
+    return found ? Promise.resolve(found) : Promise.reject(new Error('Personaje no encontrado'));
+  }),
   createCharacter: vi
     .fn()
     .mockImplementation((data) =>
@@ -86,13 +92,25 @@ vi.mock('../../services/character.service', () => ({
   deleteCharacter: vi.fn().mockResolvedValue(undefined),
 }));
 
+function renderEn(ruta = '/characters') {
+  return render(
+    <MemoryRouter initialEntries={[ruta]}>
+      <Routes>
+        <Route path="/characters" element={<CharactersPage />} />
+        <Route path="/characters/new" element={<CharacterFormPage />} />
+        <Route path="/characters/:id/edit" element={<CharacterFormPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 describe('CharactersPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it('muestra el listado de personajes y sus datos al cargar', async () => {
-    render(<CharactersPage />);
+    renderEn();
 
     await waitFor(() => {
       expect(screen.getByText('Thorin')).toBeInTheDocument();
@@ -103,7 +121,7 @@ describe('CharactersPage', () => {
   });
 
   it('permite filtrar personajes por clase y limpiar el filtro', async () => {
-    render(<CharactersPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText('Thorin')).toBeInTheDocument());
 
     const selectFiltro = screen.getByLabelText(/Filtrar por Clase:/i);
@@ -119,11 +137,13 @@ describe('CharactersPage', () => {
   });
 
   it('solicita contraseña solo cuando se selecciona una partida privada', async () => {
-    render(<CharactersPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText('Thorin')).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: /\+ Crear Personaje/i }));
-    expect(screen.getByRole('heading', { name: 'Crear Nuevo Personaje' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Crear Nuevo Personaje' }),
+    ).toBeInTheDocument();
 
     // Partida 1 es pública
     const selectPartida = screen.getByLabelText(/^Partida \*/i);
@@ -137,10 +157,11 @@ describe('CharactersPage', () => {
   });
 
   it('permite a un jugador crear un personaje y muestra feedback', async () => {
-    render(<CharactersPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText('Thorin')).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole('button', { name: /\+ Crear Personaje/i }));
+    await screen.findByRole('heading', { name: 'Crear Nuevo Personaje' });
 
     fireEvent.change(screen.getByLabelText(/Nombre ficticio \*/i), {
       target: { value: 'Aragorn' },
@@ -163,7 +184,7 @@ describe('CharactersPage', () => {
   });
 
   it('deselecciona y cierra la ficha de personaje al filtrar por una clase diferente', async () => {
-    render(<CharactersPage />);
+    renderEn();
     await waitFor(() => expect(screen.getByText('Thorin')).toBeInTheDocument());
 
     // Seleccionamos Thorin (Guerrero, idClase: 1)

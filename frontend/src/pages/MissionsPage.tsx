@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { z } from 'zod';
 import { useUser } from '../context/UserContext';
 import { api } from '../services/api';
 import type { Mision, Sesion, Partida, Personaje } from '../interfaces';
@@ -15,6 +16,7 @@ import { Alert } from '../components/ui/Alert';
 import { Loading } from '../components/ui/Loading';
 import { Modal } from '../components/ui/Modal';
 import { NoticeModal, CoinIcon, ZapIcon, CloseIcon } from '../components/ui';
+import './MissionsPage.inline.css';
 
 function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'No se pudo completar la operación';
@@ -49,6 +51,25 @@ function formatMissionError(mensaje: string): string {
   return mensaje;
 }
 
+const MAX_INT = 2147483647;
+const misionSchema = z.object({
+  sesion: z.string().min(1, 'Debes seleccionar una sesión en curso para crear la misión.'),
+  descripcion: z.string().trim().min(1, 'Debes ingresar una descripción para la misión.'),
+  dineroTotal: z.coerce
+    .number({
+      error: 'El dinero total debe ser un valor entero positivo (máximo 2.147.483.647).',
+    })
+    .int('El dinero total debe ser un valor entero positivo (máximo 2.147.483.647).')
+    .min(0, 'El dinero total debe ser un valor entero positivo (máximo 2.147.483.647).')
+    .max(MAX_INT, 'El dinero total debe ser un valor entero positivo (máximo 2.147.483.647).'),
+  xpTotal: z.coerce
+    .number({ error: 'El XP total debe ser un valor entero positivo (máximo 2.147.483.647).' })
+    .int('El XP total debe ser un valor entero positivo (máximo 2.147.483.647).')
+    .min(0, 'El XP total debe ser un valor entero positivo (máximo 2.147.483.647).')
+    .max(MAX_INT, 'El XP total debe ser un valor entero positivo (máximo 2.147.483.647).'),
+});
+type ErroresMision = Partial<Record<keyof z.infer<typeof misionSchema>, string>>;
+
 export function MissionsPage() {
   const { usuarioLogueado, rolDe } = useUser();
   const userId = usuarioLogueado?.idUsuario ?? 0;
@@ -80,6 +101,7 @@ export function MissionsPage() {
   };
   const [nuevaMision, setNuevaMision] = useState(estadoInicialMision);
   const [errorFormulario, setErrorFormulario] = useState('');
+  const [erroresCampo, setErroresCampo] = useState<ErroresMision>({});
   const [editando, setEditando] = useState(false);
   const [misionAEliminar, setMisionAEliminar] = useState<Mision | null>(null);
 
@@ -90,26 +112,34 @@ export function MissionsPage() {
 
   useEffect(() => {
     let activo = true;
-    Promise.all([
-      getMissions(),
-      api<Sesion[]>('/sesiones').catch(() => []),
-      api<Partida[]>('/partidas').catch(() => []),
-      api<Personaje[]>('/personajes').catch(() => []),
-    ])
-      .then(([mis, ses, pts, pjs]) => {
+    const cargarMisiones = async () => {
+      const obtenerOpcional = async <T,>(ruta: string): Promise<T[]> => {
+        try {
+          return await api<T[]>(ruta);
+        } catch {
+          return [];
+        }
+      };
+      try {
+        const [mis, ses, pts, pjs] = await Promise.all([
+          getMissions(),
+          obtenerOpcional<Sesion>('/sesiones'),
+          obtenerOpcional<Partida>('/partidas'),
+          obtenerOpcional<Personaje>('/personajes'),
+        ]);
         if (activo) {
           setMisiones(mis);
           setSesiones(ses);
           setPartidas(pts);
           setPersonajes(pjs);
         }
-      })
-      .catch((e: unknown) => {
-        if (activo) setErrorAvisoModal(getErrorMessage(e));
-      })
-      .finally(() => {
+      } catch (err: unknown) {
+        if (activo) setErrorAvisoModal(getErrorMessage(err));
+      } finally {
         if (activo) setLoading(false);
-      });
+      }
+    };
+    void cargarMisiones();
     return () => {
       activo = false;
     };
@@ -125,22 +155,34 @@ export function MissionsPage() {
   const handleCrearOActualizar = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorFormulario('');
+    setErroresCampo({});
     setAviso('');
 
     const idPartidaNum = Number(nuevaMision.idPartida);
     const numSesionNum = Number(nuevaMision.numSesion);
+    const sesionValida =
+      nuevaMision.idPartida && nuevaMision.numSesion && idPartidaNum > 0 && numSesionNum > 0
+        ? `${idPartidaNum}-${numSesionNum}`
+        : '';
 
-    if (
-      !nuevaMision.idPartida ||
-      !nuevaMision.numSesion ||
-      !idPartidaNum ||
-      !numSesionNum ||
-      idPartidaNum <= 0 ||
-      numSesionNum <= 0
-    ) {
-      const msg = 'Debes seleccionar una sesión en curso para crear la misión.';
-      setErrorFormulario(msg);
-      setErrorAvisoModal(msg);
+    const validacion = misionSchema.safeParse({
+      sesion: sesionValida,
+      descripcion: nuevaMision.descripcion,
+      dineroTotal: Number(nuevaMision.dineroTotal),
+      xpTotal: Number(nuevaMision.xpTotal),
+    });
+
+    if (!validacion.success) {
+      const errs: ErroresMision = {};
+      for (const issue of validacion.error.issues) {
+        const campo = issue.path[0] as keyof ErroresMision;
+        if (campo && !errs[campo]) errs[campo] = issue.message;
+      }
+      setErroresCampo(errs);
+      const primerMensaje =
+        validacion.error.issues[0]?.message ?? 'Revisá los campos del formulario.';
+      setErrorFormulario(primerMensaje);
+      setErrorAvisoModal(primerMensaje);
       return;
     }
 
@@ -158,49 +200,21 @@ export function MissionsPage() {
       return;
     }
 
-    if (!nuevaMision.descripcion.trim()) {
-      const msg = 'Debes ingresar una descripción para la misión.';
-      setErrorFormulario(msg);
-      setErrorAvisoModal(msg);
-      return;
-    }
-
-    const dineroNum = Number(nuevaMision.dineroTotal);
-    if (
-      isNaN(dineroNum) ||
-      !Number.isInteger(dineroNum) ||
-      dineroNum < 0 ||
-      dineroNum > 2147483647
-    ) {
-      const msg = 'El dinero total debe ser un valor entero positivo (máximo 2.147.483.647).';
-      setErrorFormulario(msg);
-      setErrorAvisoModal(msg);
-      return;
-    }
-
-    const xpNum = Number(nuevaMision.xpTotal);
-    if (isNaN(xpNum) || !Number.isInteger(xpNum) || xpNum < 0 || xpNum > 2147483647) {
-      const msg = 'El XP total debe ser un valor entero positivo (máximo 2.147.483.647).';
-      setErrorFormulario(msg);
-      setErrorAvisoModal(msg);
-      return;
-    }
-
     try {
       if (editando) {
         await updateMission(idPartidaNum, numSesionNum, numMisionNum, {
-          descripcion: nuevaMision.descripcion.trim(),
-          dineroTotal: dineroNum,
-          xpTotal: xpNum,
+          descripcion: validacion.data.descripcion,
+          dineroTotal: validacion.data.dineroTotal,
+          xpTotal: validacion.data.xpTotal,
           asistenciaGrupoGrande: Number(nuevaMision.asistenciaGrupoGrande),
         });
       } else {
         await createMission({
           idPartida: idPartidaNum,
           numSesion: numSesionNum,
-          descripcion: nuevaMision.descripcion.trim(),
-          dineroTotal: dineroNum,
-          xpTotal: xpNum,
+          descripcion: validacion.data.descripcion,
+          dineroTotal: validacion.data.dineroTotal,
+          xpTotal: validacion.data.xpTotal,
           asistenciaGrupoGrande: Number(nuevaMision.asistenciaGrupoGrande),
         });
       }
@@ -208,8 +222,8 @@ export function MissionsPage() {
       setAviso(editando ? 'Misión actualizada.' : 'Misión creada.');
       setNuevaMision(estadoInicialMision);
       setEditando(false);
-    } catch (e: unknown) {
-      const msg = formatMissionError(getErrorMessage(e));
+    } catch (err: unknown) {
+      const msg = formatMissionError(getErrorMessage(err));
       setErrorFormulario(msg);
       setErrorAvisoModal(msg);
     }
@@ -334,7 +348,7 @@ export function MissionsPage() {
 
   return (
     <div className="module-page">
-      <div style={{ marginBottom: '1.25rem' }}>
+      <div className="missions-page-s1">
         <p className="app-eyebrow">Objetivos y Recompensas</p>
         <h1>Gestión de Misiones</h1>
       </div>
@@ -346,25 +360,8 @@ export function MissionsPage() {
       )}
 
       {/* Selector de Partida */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '1rem',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          marginBottom: '1.25rem',
-          background: 'var(--bg-card)',
-          padding: '0.85rem 1rem',
-          borderRadius: 'var(--radius-sm)',
-          border: '1px solid var(--border)',
-          boxSizing: 'border-box',
-          width: '100%',
-        }}
-      >
-        <label
-          htmlFor="filtro-partida-misiones"
-          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}
-        >
+      <div className="missions-page-s2">
+        <label htmlFor="filtro-partida-misiones" className="missions-page-s3">
           <span>Partida:</span>
         </label>
         <select
@@ -372,15 +369,7 @@ export function MissionsPage() {
           aria-label="Filtrar por Partida"
           value={filtroPartida}
           onChange={(e) => setFiltroPartida(e.target.value)}
-          style={{
-            padding: '0.45rem 0.75rem',
-            borderRadius: 'var(--radius-sm)',
-            border: '1px solid var(--border)',
-            background: 'var(--bg-card-secondary)',
-            color: 'var(--text-h)',
-            maxWidth: '100%',
-            boxSizing: 'border-box',
-          }}
+          className="missions-page-s4"
         >
           <option value="">Todas mis partidas ({partidasDelUsuario.length})</option>
           {partidasDelUsuario.map((p) => (
@@ -392,16 +381,15 @@ export function MissionsPage() {
         {filtroPartida && (
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary missions-page-s5"
             onClick={() => setFiltroPartida('')}
-            style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem' }}
           >
             Mostrar todas las partidas
           </button>
         )}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
+      <div className="missions-page-s6">
         <div className="tabla-scroll">
           <table className="app-table">
             <thead>
@@ -419,49 +407,24 @@ export function MissionsPage() {
               {misionesFiltradas.map((m) => {
                 return (
                   <tr key={`${m.idPartida}-${m.numSesion}-${m.numMision}`}>
-                    <td style={{ fontWeight: 600, color: 'var(--text-h)' }}>
+                    <td className="missions-page-s7">
                       {partidas.find((p) => p.idPartida === m.idPartida)?.nombre ||
                         `Partida #${m.idPartida}`}
                     </td>
                     <td>S{m.numSesion}</td>
                     <td>M{m.numMision}</td>
                     <td>{m.descripcion}</td>
-                    <td style={{ fontWeight: 600 }}>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.2rem',
-                          color: 'var(--success-text)',
-                        }}
-                      >
+                    <td className="missions-page-s8">
+                      <span className="missions-page-s9">
                         <CoinIcon size={14} /> {m.dineroTotal}
                       </span>
-                      <span
-                        style={{ color: 'var(--text-muted)', margin: '0 0.35rem', fontWeight: 400 }}
-                      >
-                        |
-                      </span>
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.2rem',
-                          color: 'var(--accent-text)',
-                        }}
-                      >
+                      <span className="missions-page-s10">|</span>
+                      <span className="missions-page-s11">
                         <ZapIcon size={14} /> {m.xpTotal} XP
                       </span>
                     </td>
                     <td>
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'flex-start',
-                          gap: '0.35rem',
-                        }}
-                      >
+                      <div className="missions-page-s12">
                         {m.estado ? (
                           <span className="badge badge-success">Completada</span>
                         ) : (
@@ -486,7 +449,7 @@ export function MissionsPage() {
                     </td>
                     <td>
                       {!m.estado && esAnfitrionDePartida(m.idPartida) && (
-                        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <div className="missions-page-s13">
                           <button
                             className="btn-primary btn-small"
                             onClick={() => handleSeleccionar(m)}
@@ -527,18 +490,9 @@ export function MissionsPage() {
         </div>
 
         {host && (
-          <div
-            style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border)',
-              borderRadius: 'var(--radius-md)',
-              padding: '1.5rem',
-              marginTop: '1.5rem',
-              boxShadow: 'var(--shadow)',
-            }}
-          >
+          <div className="missions-page-s14">
             <form onSubmit={(e) => void handleCrearOActualizar(e)} className="app-form">
-              <h3 style={{ marginTop: 0 }}>
+              <h3 className="missions-page-s15">
                 {editando ? `Editar Misión #${nuevaMision.numMision}` : 'Crear Misión'}
               </h3>
               <label>
@@ -553,6 +507,7 @@ export function MissionsPage() {
                   }
                   onChange={(e) => {
                     setErrorFormulario('');
+                    setErroresCampo((prev) => ({ ...prev, sesion: undefined }));
                     if (!e.target.value) {
                       setNuevaMision({ ...nuevaMision, idPartida: '', numSesion: '' });
                     } else {
@@ -577,6 +532,7 @@ export function MissionsPage() {
                       </option>
                     ))}
                 </select>
+                {erroresCampo.sesion && <span className="campo-error">{erroresCampo.sesion}</span>}
               </label>
               <label>
                 Descripción:
@@ -586,11 +542,15 @@ export function MissionsPage() {
                   value={nuevaMision.descripcion}
                   onChange={(e) => {
                     setNuevaMision({ ...nuevaMision, descripcion: e.target.value });
+                    setErroresCampo((prev) => ({ ...prev, descripcion: undefined }));
                     setErrorFormulario('');
                   }}
                 />
+                {erroresCampo.descripcion && (
+                  <span className="campo-error">{erroresCampo.descripcion}</span>
+                )}
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="missions-page-s16">
                 <label>
                   Dinero Total:
                   <input
@@ -601,9 +561,13 @@ export function MissionsPage() {
                     value={nuevaMision.dineroTotal}
                     onChange={(e) => {
                       setNuevaMision({ ...nuevaMision, dineroTotal: Number(e.target.value) });
+                      setErroresCampo((prev) => ({ ...prev, dineroTotal: undefined }));
                       setErrorFormulario('');
                     }}
                   />
+                  {erroresCampo.dineroTotal && (
+                    <span className="campo-error">{erroresCampo.dineroTotal}</span>
+                  )}
                 </label>
                 <label>
                   XP Total:
@@ -615,12 +579,16 @@ export function MissionsPage() {
                     value={nuevaMision.xpTotal}
                     onChange={(e) => {
                       setNuevaMision({ ...nuevaMision, xpTotal: Number(e.target.value) });
+                      setErroresCampo((prev) => ({ ...prev, xpTotal: undefined }));
                       setErrorFormulario('');
                     }}
                   />
+                  {erroresCampo.xpTotal && (
+                    <span className="campo-error">{erroresCampo.xpTotal}</span>
+                  )}
                 </label>
               </div>
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
+              <div className="missions-page-s17">
                 <button type="submit" className="btn-primary">
                   {editando ? 'Guardar Cambios' : 'Crear Misión'}
                 </button>
@@ -639,7 +607,7 @@ export function MissionsPage() {
                 )}
               </div>
               {errorFormulario && (
-                <div style={{ marginTop: '1rem' }}>
+                <div className="missions-page-s18">
                   <Alert
                     type="warning"
                     message={errorFormulario}

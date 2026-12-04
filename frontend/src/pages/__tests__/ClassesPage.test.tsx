@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ClassesPage } from '../ClassesPage';
+import { ClassFormPage } from '../ClassFormPage';
 import type { Clase } from '../../interfaces';
 
 const mocks = vi.hoisted(() => {
@@ -21,19 +22,23 @@ vi.mock('../../context/UserContext', () => ({
 
 vi.mock('../../services/class.service', () => ({
   getClasses: vi.fn().mockImplementation(() => Promise.resolve(mocks.mockClases)),
+  getClassById: vi.fn().mockImplementation((id: number) => {
+    const found = mocks.mockClases.find((c) => c.idClase === id);
+    return found ? Promise.resolve(found) : Promise.reject(new Error('Clase no encontrada'));
+  }),
   createClass: vi.fn().mockImplementation((data) => Promise.resolve({ idClase: 3, ...data })),
   updateClass: vi.fn().mockImplementation((id, data) => Promise.resolve({ idClase: id, ...data })),
   deleteClass: vi.fn().mockResolvedValue(undefined),
 }));
 
-// La vista (listado / formulario) depende de la ruta, igual que en App.tsx.
+// La vista (listado / formulario) usa componentes separados por ruta, igual que en App.tsx.
 function renderEn(ruta = '/classes') {
   return render(
     <MemoryRouter initialEntries={[ruta]}>
       <Routes>
         <Route path="/classes" element={<ClassesPage />} />
-        <Route path="/classes/new" element={<ClassesPage modo="nueva" />} />
-        <Route path="/classes/:id/edit" element={<ClassesPage modo="editar" />} />
+        <Route path="/classes/new" element={<ClassFormPage />} />
+        <Route path="/classes/:id/edit" element={<ClassFormPage />} />
       </Routes>
     </MemoryRouter>,
   );

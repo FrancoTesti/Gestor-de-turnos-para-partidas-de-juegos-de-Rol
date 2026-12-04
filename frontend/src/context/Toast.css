@@ -20,9 +20,7 @@
   border-radius: 8px;
   background: var(--bg-card, #1e1e24);
   color: var(--text-h, #ffffff);
-  box-shadow:
-    0 10px 25px -5px rgba(0, 0, 0, 0.4),
-    0 8px 10px -6px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-toast);
   border: 1px solid var(--border, #333);
   animation: toast-slide-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   font-size: 0.92rem;

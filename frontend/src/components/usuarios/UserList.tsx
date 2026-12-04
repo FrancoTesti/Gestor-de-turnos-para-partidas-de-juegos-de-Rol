@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Usuario } from '../../interfaces';
 import { Loading } from '../ui/Loading';
+import { DonorTitleBadge } from '../donaciones/DonorTitleBadge';
 import './users.css';
 
 export function UserAvatar({ imagen, nickname }: { imagen?: string; nickname: string }) {
@@ -108,6 +109,7 @@ export function UserList({
                 <h3 title={usuario.nickname}>{usuario.nickname}</h3>
                 <p title={usuario.nombreUsuario}>{usuario.nombreUsuario}</p>
                 <small>Usuario #{usuario.idUsuario}</small>
+                <DonorTitleBadge titulo={usuario.tituloDonador} />
               </div>
 
               {(onEditar || onEliminar) && (

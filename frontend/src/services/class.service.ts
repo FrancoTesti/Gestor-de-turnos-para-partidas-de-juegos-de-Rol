@@ -10,6 +10,10 @@ export async function getClasses(): Promise<Clase[]> {
   return api<Clase[]>(CLASES_URL);
 }
 
+export async function getClassById(idClase: number): Promise<Clase> {
+  return api<Clase>(`${CLASES_URL}/${idClase}`);
+}
+
 export async function createClass(data: CreateClassData): Promise<Clase> {
   return api<Clase>(CLASES_URL, 'POST', data);
 }

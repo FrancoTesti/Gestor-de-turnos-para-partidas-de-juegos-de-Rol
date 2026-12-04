@@ -14,7 +14,7 @@ export const createClassSchema = z
 export const updateClassSchema = createClassSchema
   .partial()
   .strict()
-  .refine((v) => Object.keys(v).length > 0, 'Enviá al menos un campo');
+  .refine((values) => Object.keys(values).length > 0, 'Enviá al menos un campo');
 
 export const crearClaseSchema = createClassSchema;
 export const actualizarClaseSchema = updateClassSchema;

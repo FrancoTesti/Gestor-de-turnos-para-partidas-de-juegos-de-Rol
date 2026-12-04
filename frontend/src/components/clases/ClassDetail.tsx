@@ -1,6 +1,7 @@
 import type { Clase, BaseDetailProps } from '../../interfaces';
 import { ShieldIcon } from '../ui';
 import './classes.css';
+import './ClassDetail.inline.css';
 
 export interface ClassDetailProps extends BaseDetailProps<Clase> {
   clase: Clase | null;
@@ -33,26 +34,15 @@ export function ClassDetail({ clase, onVolver, onCerrar, onEditar }: ClassDetail
         )}
       </div>
 
-      <div style={{ marginTop: '1rem' }}>
-        <h3
-          style={{
-            fontSize: '1.4rem',
-            color: 'var(--text-h)',
-            margin: '0.5rem 0',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-          }}
-        >
+      <div className="class-detail-s1">
+        <h3 className="class-detail-s2">
           <ShieldIcon size={20} /> {clase.nombreClase}
         </h3>
-        <p style={{ color: 'var(--text-muted)', lineHeight: 1.5, fontSize: '1rem' }}>
-          {clase.descripcionClase}
-        </p>
+        <p className="class-detail-s3">{clase.descripcionClase}</p>
       </div>
 
       {onEditar && (
-        <div className="clase-acciones" style={{ marginTop: '1.5rem' }}>
+        <div className="clase-acciones class-detail-s4">
           <button type="button" className="btn-primary" onClick={() => onEditar(clase)}>
             Editar esta Clase
           </button>

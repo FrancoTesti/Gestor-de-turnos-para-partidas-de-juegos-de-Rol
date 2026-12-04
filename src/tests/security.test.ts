@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { EntityManager } from '@mikro-orm/core';
+import type { Request, Response } from 'express';
 import { hashPassword, verifyPassword } from '../security/password';
 import { validatePayload } from '../shared/validate';
 import { buyItemSchema, updateItemSchema } from '../schemas/item.schema';
@@ -51,14 +53,14 @@ describe('contratos y seguridad', () => {
     expect(participationSchema.safeParse({ idPersonajes: [1, 1] }).success).toBe(false);
   });
   it('inhabilita a los anfitriones de poder comprar objetos en la tienda', async () => {
-    const em = {} as any;
+    const em = {} as EntityManager;
     const middleware = requireOwnedCharacterForCompra(em);
     const req = {
       identity: { idUsuario: 1, anfitrion: true, jugador: false },
       body: { idPersonaje: 1 },
       params: { id: '1' },
-    } as any;
-    const res = {} as any;
+    } as unknown as Request;
+    const res = {} as Response;
     await expect(middleware(req, res, vi.fn())).rejects.toMatchObject({
       status: 403,
       message: 'Los anfitriones no pueden comprar objetos de la tienda',
@@ -68,17 +70,17 @@ describe('contratos y seguridad', () => {
     const personaje = { idPersonaje: 1, jugador: { usuario: { idUsuario: 2 } } };
     const em = {
       findOne: vi.fn().mockResolvedValue(personaje),
-    } as any;
+    } as unknown as EntityManager;
     const middleware = requireOwnedCharacterForCompra(em);
     const req = {
       identity: { idUsuario: 2, anfitrion: false, jugador: true },
       body: { idPersonaje: 1 },
       params: { id: '1' },
-    } as any;
-    const res = {} as any;
-    let errorCapturado: any;
+    } as unknown as Request;
+    const res = {} as Response;
+    let errorCapturado: unknown;
     let nextLlamado = false;
-    const next = (err?: any) => {
+    const next = (err?: unknown) => {
       errorCapturado = err;
       if (!err) nextLlamado = true;
     };

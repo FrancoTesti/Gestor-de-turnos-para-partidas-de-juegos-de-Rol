@@ -2,7 +2,9 @@ import { useState } from 'react';
 import type { Usuario, BaseDetailProps } from '../../interfaces';
 import { Loading } from '../ui/Loading';
 import { CloseIcon } from '../ui';
+import { DonorTitleBadge } from '../donaciones/DonorTitleBadge';
 import './users.css';
+import './UserDetail.inline.css';
 
 export interface UserDetailProps extends BaseDetailProps<Usuario> {
   usuario?: Usuario | null;
@@ -52,7 +54,8 @@ export function UserDetail({
   }
 
   const rawUrl = usuario.imagen?.trim() || '';
-  const fallbackUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${usuario.nickname || usuario.nombreUsuario || 'user'}`;
+  const fallbackSeed = encodeURIComponent(usuario.nickname || usuario.nombreUsuario || 'user');
+  const fallbackUrl = `https://api.dicebear.com/7.x/bottts/svg?seed=${fallbackSeed}`;
   const avatarUrl = rawUrl && errorUrl !== rawUrl ? rawUrl : fallbackUrl;
 
   return (
@@ -91,9 +94,8 @@ export function UserDetail({
 
       <div className="detalle-body">
         <div
-          className="detalle-avatar-wrapper"
+          className="detalle-avatar-wrapper user-detail-s1"
           onClick={() => setIsImageOpen(true)}
-          style={{ cursor: 'pointer' }}
           title="Ampliar imagen"
         >
           <img
@@ -122,17 +124,17 @@ export function UserDetail({
             <span className="campo-valor nickname">@{usuario.nickname}</span>
           </div>
 
+          {usuario.tituloDonador && (
+            <div className="detalle-campo">
+              <span className="campo-etiqueta">Título de Donador:</span>
+              <DonorTitleBadge titulo={usuario.tituloDonador} />
+            </div>
+          )}
+
           <div className="detalle-campo">
             <span className="campo-etiqueta">URL de Imagen:</span>
             <span
-              className="campo-valor url"
-              style={{
-                wordBreak: 'break-all',
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-              }}
+              className="campo-valor url user-detail-s2"
               title={usuario.imagen || 'No especificada'}
             >
               {usuario.imagen || 'Avatar por defecto'}

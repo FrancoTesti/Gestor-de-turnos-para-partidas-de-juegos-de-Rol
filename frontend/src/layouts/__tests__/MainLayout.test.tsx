@@ -2,10 +2,16 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MainLayout } from '../MainLayout';
+import type { Usuario } from '../../interfaces';
 
 const mocks = vi.hoisted(() => ({
   logout: vi.fn(),
-  usuario: { idUsuario: 1, nickname: 'Gamer1' } as any,
+  usuario: {
+    idUsuario: 1,
+    nombreUsuario: 'Gamer One',
+    nickname: 'Gamer1',
+    imagen: '',
+  } as Usuario,
 }));
 
 vi.mock('../../context/UserContext', () => ({
@@ -37,6 +43,7 @@ describe('MainLayout', () => {
 
     expect(screen.getByText('Gestor de Rol')).toBeInTheDocument();
     expect(screen.getByText('Hola, Gamer1')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Donaciones/i })).toHaveAttribute('href', '/donations');
     expect(screen.getByText('Dashboard Content')).toBeInTheDocument();
   });
 

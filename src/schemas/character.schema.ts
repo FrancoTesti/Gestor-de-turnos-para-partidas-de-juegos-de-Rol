@@ -44,7 +44,10 @@ export const updateCharacterSchema: z.ZodType<ActualizarPersonajeDTO> = z
       .optional(),
     idClase: positiveId('idClase').optional(),
   })
-  .refine((v) => Object.keys(v).length > 0, 'Debe enviar al menos un campo para actualizar');
+  .refine(
+    (values) => Object.keys(values).length > 0,
+    'Debe enviar al menos un campo para actualizar',
+  );
 
 export const crearPersonajeSchema = createCharacterSchema;
 export const actualizarPersonajeSchema = updateCharacterSchema;

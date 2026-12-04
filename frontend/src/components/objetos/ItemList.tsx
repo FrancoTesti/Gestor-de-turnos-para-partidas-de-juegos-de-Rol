@@ -3,6 +3,7 @@ import type { ItemPublic, ObjetoPublico } from '../../services/item.service';
 import { Loading } from '../ui/Loading';
 import { CoinIcon, StarIcon } from '../ui';
 import './items.css';
+import './ItemList.inline.css';
 
 export interface ItemListProps {
   objetos: (ItemPublic | ObjetoPublico)[];
@@ -43,107 +44,40 @@ export function ItemList({
             title={tooltipText}
           >
             <button
-              className="objeto-card-contenido"
+              className="objeto-card-contenido item-list-s1"
               type="button"
               onClick={() => onSeleccionar(objeto as ItemPublic)}
               title={tooltipText}
-              style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}
             >
               {/* Arriba de todo: Tipo de item */}
-              <div
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
-              >
+              <div className="item-list-s2">
                 <span className="objeto-tipo">{objeto.tipoObjeto}</span>
               </div>
 
               {/* Mismo nivel: Nombre a la izquierda y Precio a la derecha */}
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                }}
-              >
-                <h3 style={{ margin: 0, fontSize: '1rem', color: 'var(--text-h)' }}>
-                  {objeto.nombre}
-                </h3>
-                <span
-                  style={{
-                    fontWeight: 700,
-                    color: 'var(--accent-text)',
-                    fontSize: '1rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.25rem',
-                    flexShrink: 0,
-                  }}
-                >
+              <div className="item-list-s3">
+                <h3 className="item-list-s4">{objeto.nombre}</h3>
+                <span className="item-list-s5">
                   <CoinIcon size={14} /> ${objeto.valor}
                 </span>
               </div>
 
               {/* Descripción si existe */}
-              {objeto.descripcion && (
-                <p
-                  style={{
-                    margin: '0.1rem 0 0.25rem 0',
-                    fontSize: '0.85rem',
-                    color: 'var(--text-muted)',
-                  }}
-                >
-                  {objeto.descripcion}
-                </p>
-              )}
+              {objeto.descripcion && <p className="item-list-s6">{objeto.descripcion}</p>}
 
               {/* Abajo: ID, Nivel, Único */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  marginTop: '0.25rem',
-                  fontSize: '0.8rem',
-                  color: 'var(--text-muted)',
-                  flexWrap: 'wrap',
-                }}
-              >
+              <div className="item-list-s7">
                 <span>ID: #{objeto.idObjeto}</span>
                 <span>•</span>
                 <span>Nivel {objeto.nivelObjeto}</span>
                 {objeto.esUnico && (
                   <>
                     <span>•</span>
-                    <span
-                      className="badge-unico"
-                      style={{
-                        fontSize: '0.75rem',
-                        padding: '0.1rem 0.4rem',
-                        borderRadius: '4px',
-                        background: 'rgba(168, 85, 247, 0.2)',
-                        color: 'var(--accent, #a855f7)',
-                        fontWeight: 700,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.2rem',
-                      }}
-                    >
+                    <span className="badge-unico item-list-s8">
                       <StarIcon size={12} /> Único
                     </span>
                     {objeto.idPersonaje !== null && (
-                      <span
-                        className="badge-comprado"
-                        style={{
-                          fontSize: '0.75rem',
-                          padding: '0.1rem 0.4rem',
-                          borderRadius: '4px',
-                          background: 'rgba(239, 68, 68, 0.2)',
-                          color: 'var(--error-solid, #ef4444)',
-                          fontWeight: 700,
-                        }}
-                      >
-                        Ya comprado
-                      </span>
+                      <span className="badge-comprado item-list-s9">Ya comprado</span>
                     )}
                   </>
                 )}
