@@ -20,7 +20,7 @@
   padding: 0.5rem 0.85rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: var(--bg-card-secondary);
+  background-color: var(--bg-card-secondary);
   color: var(--text-h);
   font-size: 0.95rem;
 }

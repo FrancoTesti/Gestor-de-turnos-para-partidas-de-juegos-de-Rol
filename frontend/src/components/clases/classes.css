@@ -72,7 +72,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   font-size: 0.95rem;
-  background: var(--bg-card-secondary);
+  background-color: var(--bg-card-secondary);
   color: var(--text-h);
   transition: all 0.2s ease;
 }
@@ -82,7 +82,7 @@
 .form-group select:focus {
   outline: none;
   border-color: var(--border-focus);
-  background: var(--bg-card);
+  background-color: var(--bg-card);
   box-shadow: var(--shadow-focus);
 }
 

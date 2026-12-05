@@ -15,7 +15,7 @@
   padding: 0.65rem 0.85rem;
   width: min(100%, 30rem);
   box-sizing: border-box;
-  background: var(--bg-card-secondary);
+  background-color: var(--bg-card-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text-h);
@@ -27,7 +27,7 @@
 .module-page input:not([type='checkbox']):focus,
 .module-page select:focus {
   border-color: var(--border-focus);
-  background: var(--bg-card);
+  background-color: var(--bg-card);
   box-shadow: var(--shadow-focus);
 }
 
