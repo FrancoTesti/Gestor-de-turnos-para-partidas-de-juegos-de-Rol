@@ -1,0 +1,46 @@
+/* Estilos extraídos de NotFoundPage.tsx (antes inline). */
+
+.not-found-page-s1 {
+  min-height: 80vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.not-found-page-s2 {
+  padding: 2.5rem 2rem;
+  max-width: 520px;
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+
+.not-found-page-s3 {
+  font-size: 1.85rem;
+  margin-bottom: 0.75rem;
+}
+
+.not-found-page-s4 {
+  color: var(--error-text);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+  font-weight: 500;
+}
+
+.not-found-page-s5 {
+  color: var(--text-muted);
+  margin-bottom: 1.5rem;
+  line-height: 1.5;
+}
+
+.not-found-page-action {
+  display: inline-flex;
+  padding: 0.65rem 1.25rem;
+}

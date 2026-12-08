@@ -1,0 +1,28 @@
+/* Estilos extraídos de ItemForm.tsx (antes inline). */
+
+.item-form-s1 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.item-form-s2 {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.item-form-s3 {
+  margin: 0.25rem 0 0.75rem 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.item-form-s4 {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.5rem;
+}

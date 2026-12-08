@@ -1,0 +1,18 @@
+/* Estilos extraídos de ItemDetail.tsx (antes inline). */
+
+.item-detail-s1 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.item-detail-s2 {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+.item-detail-s3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
